@@ -1,0 +1,33 @@
+services:
+  registro:
+    build: ./registro
+    restart: unless-stopped
+    volumes:
+      - ./registro/config.toml:/config/config.toml:ro
+      - ./registro/datos:/app/datos
+    environment:
+      - REGISTRO_TOKEN_MOTOR=${REGISTRO_TOKEN_MOTOR:-}
+    depends_on: [app]
+  app:
+    environment:
+      - REGISTRO_TOKEN_MOTOR=${REGISTRO_TOKEN_MOTOR:-}
+  historial:
+    build: ./historial
+    restart: unless-stopped
+    volumes:
+      - ./registro/config.toml:/config/config.toml:ro
+      - ./historial/datos:/app/datos
+    environment:
+      - REGISTRO_TOKEN_MOTOR=${REGISTRO_TOKEN_MOTOR:-}
+  lab:
+    build: ./lab
+    restart: unless-stopped
+    volumes:
+      - ./registro/datos:/fuentes/registro
+      - ./bot/datos:/fuentes/bot
+      - ./oficina:/salida
+      - ./lab/datos:/app/datos
+    environment:
+      - LAB_COSTO_R=${LAB_COSTO_R:-0.10}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}

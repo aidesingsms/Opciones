@@ -1,0 +1,56 @@
+# =============================================================
+# Registro de gatillos · Fase 1 · configuración
+# Ajusta la sección [mapa] a los nombres reales del JSON de tu motor.
+# Verifícalo con:  python registro.py config.toml --probar
+# =============================================================
+
+[motor]
+# URL interna del motor (dentro de docker compose) o ruta a un archivo JSON
+fuente = "http://app:3000/interno/estado"
+intervalo_seg = 15
+# Si el endpoint pide token, ponlo en esta variable de entorno (nunca aquí)
+token_env = "REGISTRO_TOKEN_MOTOR"
+
+[mapa]
+# Dónde están los tickers dentro del JSON. Puede ser un objeto
+# {"NVDA": {...}, "SPY": {...}} o una lista [{"ticker":"NVDA",...}]
+ruta_tickers = "tickers"
+campo_ticker = "ticker"          # solo se usa si es una lista
+campo_precio = "precio"
+# Gatillo activo del ticker (objeto, lista de objetos o null)
+campo_gatillo = "gatillo"
+gatillo_id = "id"                # déjalo "" si el motor no da id
+gatillo_direccion = "direccion"  # CALL / PUT
+gatillo_modo = "modo"            # ruptura / retest / rescate
+gatillo_entrada = "entrada"
+gatillo_stop = "stop"
+gatillo_objetivo = "objetivo"
+
+# Campos de contexto que se guardan con cada gatillo (ruta dentro del ticker).
+# "score" y "regimen_gex" se usan en las estadísticas.
+[contexto]
+score = "score"
+regimen_gex = "gex.regimen"
+gex_flip = "gex.flip"
+call_wall = "gex.call_wall"
+put_wall = "gex.put_wall"
+vwap = "vwap"
+ema9 = "ema9"
+ema21 = "ema21"
+bb_superior = "bollinger.superior"
+bb_inferior = "bollinger.inferior"
+
+[seguimiento]
+horizontes_min = [5, 15, 30, 60]
+max_min = 60                 # tiempo máximo de seguimiento por gatillo
+cierre_0dte = "16:00"        # hora ET en que se cierra todo lo que no sea 24h
+cooldown_min = 15            # mismo gatillo (sin id) no se repite antes de esto
+tickers_24h = ["BTC", "BTCUSD", "BTCUSDT"]
+solo_horario_mercado = true  # ignora gatillos de acciones fuera de 9:30-16:00
+retencion_precios_dias = 30
+
+[reglas]
+version = "MIXTO-v1"         # súbela cada vez que cambies las reglas del motor
+
+[db]
+ruta = "datos/registro.db"

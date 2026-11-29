@@ -1,0 +1,22 @@
+{
+  "orlando": {
+    "hash": "$2a$12$sCvgYhVrrTdO0QnNxxnfXecClM2nEZ5urlpIxT/qXsfxFK9hJPwcC",
+    "role": "admin",
+    "createdAt": "2026-11-11T22:33:57.057Z"
+  },
+  "sandra": {
+    "hash": "$2a$12$ptjlD8H9jKvNVzg/bHddjOmnmyd76xRuMVNSCKZ8b48Sz13mJrrlS",
+    "role": "lectura",
+    "createdAt": "2026-11-11T22:33:57.851Z"
+  },
+  "user2": {
+    "hash": "$2a$12$Q6milPBbZQcGYthJlmFBRuTT53dnX9EAxx2Y4I3WlWDYOc0C41Uu2",
+    "role": "lectura",
+    "createdAt": "2026-11-11T22:33:58.624Z"
+  },
+  "motor": {
+    "hash": "$2a$12$L0RXEJLjGnFido9lLJ6jIOw7beMe6atLOBcjD5Ra8wZmyn3vihRwi",
+    "role": "motor",
+    "createdAt": "2026-11-12T16:39:49.252Z"
+  }
+}

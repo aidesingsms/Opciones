@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investigador SEC · AIDESING</title>
+<style>
+:root{--bg:#05060b;--panel:#0b0e18;--line:#1c2236;--txt:#d7def0;--dim:#6f7894;--amb:#ffb020;--call:#2bf07a;--put:#ff4d6a;--cyan:#38d8ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:12px/1.35 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px 14px;padding:8px 14px;border-bottom:1px solid var(--line);background:#070912;flex-wrap:wrap;flex:0 0 auto}
+header h1{margin:0;font-size:14px;letter-spacing:.18em;color:var(--amb)}
+.chip{padding:3px 8px;border:1px solid var(--line);border-radius:3px;white-space:nowrap}
+.chip b{color:#fff}
+.up{color:var(--call)}.dn{color:var(--put)}
+.tabs{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.tabs button,.seg button{background:#0e1322;color:var(--dim);border:1px solid var(--line);padding:5px 10px;font:inherit;cursor:pointer;letter-spacing:.08em}
+.tabs button.on,.seg button.on{color:#000;background:var(--amb);border-color:var(--amb)}
+#est{color:var(--dim)}
+main{position:relative;flex:1 1 auto;min-height:0}
+.vista{position:absolute;inset:0;display:none}.vista.on{display:block}
+canvas{display:block;width:100%;height:100%}
+#mapa{padding:10px 12px}
+.seg{display:flex;gap:4px;margin-bottom:8px;align-items:center}
+.seg .nota{margin-left:12px;color:var(--dim)}
+#tm{position:absolute;top:44px;left:12px;right:300px;bottom:10px}
+.cel{position:absolute;overflow:hidden;border:1px solid #000;padding:4px 5px;cursor:pointer;transition:filter .15s}
+.cel:hover{filter:brightness(1.35);z-index:2;outline:1px solid var(--amb)}
+.cel .t{font-weight:700;color:#fff;text-shadow:0 0 6px rgba(0,0,0,.8)}
+.cel .s{font-size:10px;color:rgba(255,255,255,.85)}
+#lado{position:absolute;top:44px;right:12px;width:276px;bottom:10px;overflow:auto;border-left:1px solid var(--line);padding-left:10px}
+#lado h3{margin:6px 0 4px;font-size:11px;letter-spacing:.12em;color:var(--amb)}
+.fila{display:flex;justify-content:space-between;padding:2px 0;cursor:pointer}
+.fila:hover{color:#fff}
+#tarjeta{position:fixed;top:0;right:0;bottom:30px;width:min(560px,100%);background:rgba(8,10,18,.97);border-left:2px solid var(--amb);padding:14px 16px;overflow:auto;transform:translateX(105%);transition:transform .25s;z-index:20;box-shadow:-20px 0 40px rgba(0,0,0,.6)}
+#tarjeta.on{transform:none}
+#tarjeta .x{position:absolute;right:12px;top:10px;cursor:pointer;color:var(--dim);font-size:16px}
+.tk{font-size:26px;font-weight:800;color:#fff;letter-spacing:.04em}
+.sub{color:var(--dim)}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.kp>div{border:1px solid var(--line);background:#0a0f1c;padding:8px;border-radius:3px}
+.kp .l{font-size:10px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.kp .v{font-size:18px;font-weight:700;color:#fff;margin:2px 0}
+.kp .c{font-size:10px}
+.fl{border:1px solid var(--line);border-left:3px solid var(--cyan);padding:7px 9px;margin:6px 0;background:#090d18}
+.fl .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fl .f{font-weight:700;color:var(--amb)}
+.fl a{color:var(--cyan);text-decoration:none}
+.bad{padding:1px 6px;border-radius:2px;font-weight:700;font-size:10px}
+.bad.CALL{background:var(--call);color:#000}.bad.PUT{background:var(--put);color:#000}.bad.NEUTRAL{background:#3a4258;color:#fff}
+.it{color:var(--dim);font-size:11px}
+footer{position:relative;flex:0 0 30px;height:30px;background:var(--amb);color:#000;overflow:hidden;white-space:nowrap;display:flex;align-items:center}
+footer .lb{background:#000;color:var(--amb);padding:0 10px;height:100%;display:flex;align-items:center;font-weight:700;letter-spacing:.1em}
+#cinta{display:inline-block;padding-left:100%;animation:cinta 80s linear infinite;font-weight:600}
+@keyframes cinta{to{transform:translateX(-100%)}}
+#vacio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);pointer-events:none}
+@media(max-width:800px){#tm{right:12px;bottom:230px;top:52px}#lado{top:auto;height:220px;width:auto;left:12px;border-left:0;border-top:1px solid var(--line)}
+ header h1{font-size:13px;width:100%}.tabs{margin-left:0;width:100%}.tabs button{flex:1;padding:8px 4px}#est{width:100%;font-size:10px}
+ .seg{flex-wrap:wrap}.seg .nota{margin-left:0;width:100%;font-size:10px}}
+/* ---------- LECTOR (la araña) */
+#lector{position:absolute;inset:0;display:none;background:radial-gradient(ellipse at 30% 20%,#0d1426,#05060b 70%);z-index:10;overflow:hidden}
+#lector.on{display:block}
+#lec-doc{position:absolute;left:14px;top:14px;bottom:14px;width:48%;border:1px solid var(--line);background:#f4f1e8;color:#222;overflow:hidden;padding:14px 16px 14px 18px;font:11px/1.55 Georgia,serif;box-shadow:0 0 40px rgba(56,216,255,.12)}
+#lec-doc .tit{font:700 12px ui-monospace,monospace;color:#000;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:8px;letter-spacing:.06em}
+#lec-doc .ln{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 3px;transition:background .3s,color .3s}
+#lec-doc .ln.gris{height:7px;margin:6px 0;background:#cfcabd;border-radius:2px;padding:0}
+#lec-doc .ln.val{display:flex;justify-content:space-between;font-family:ui-monospace,monospace}
+#lec-doc .ln.hl{background:#ffe27a;color:#000}
+#lec-doc .ln.leido{background:rgba(56,216,255,.18)}
+#arana{position:absolute;left:-6px;width:34px;height:34px;transition:top .45s ease-in-out;z-index:3;filter:drop-shadow(0 0 6px #ffb020)}
+#arana .pata{transform-origin:17px 17px;animation:pata .25s ease-in-out infinite alternate}
+#arana .pata:nth-child(even){animation-delay:.12s}
+@keyframes pata{to{transform:rotate(9deg)}}
+#lec-haz{position:absolute;left:0;right:0;height:22px;background:linear-gradient(180deg,transparent,rgba(255,176,32,.25),transparent);transition:top .45s ease-in-out;pointer-events:none}
+#lec-der{position:absolute;right:14px;top:14px;bottom:14px;width:calc(52% - 42px);display:flex;flex-direction:column;gap:10px}
+#lec-cab .tk{font-size:22px}
+#lec-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{border:1px solid var(--line);background:#0a0f1c;padding:8px;border-radius:3px;opacity:.25;transition:opacity .4s,border-color .4s,box-shadow .4s}
+.tile.on{opacity:1;border-color:var(--cyan);box-shadow:0 0 14px rgba(56,216,255,.35)}
+.tile .l{font-size:10px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}.tile .v{font-size:17px;font-weight:700;color:#fff}.tile .c{font-size:10px}
+#lec-hall{border:1px solid var(--line);border-left:3px solid var(--amb);padding:8px 10px;background:#090d18;min-height:60px;font-size:12px}
+#lec-hall .h{color:var(--amb);font-size:10px;letter-spacing:.12em;margin-bottom:4px}
+#lec-sello{font:800 30px ui-monospace,monospace;letter-spacing:.1em;padding:6px 14px;border:4px solid;align-self:flex-start;transform:scale(2.5) rotate(-12deg);opacity:0;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+#lec-sello.on{transform:scale(1) rotate(-6deg);opacity:1}
+#lec-svg{position:absolute;inset:0;pointer-events:none;z-index:4}
+#lec-svg path{fill:none;stroke:var(--cyan);stroke-width:1.6;filter:drop-shadow(0 0 4px #38d8ff)}
+#lec-cerrar{position:absolute;right:16px;top:8px;z-index:6;cursor:pointer;color:var(--dim);font-size:18px}
+#lec-pie{position:absolute;left:14px;bottom:2px;font-size:10px;color:var(--dim);z-index:5}
+@media(max-width:800px){#lec-doc{width:auto;right:14px;bottom:52%}#lec-der{left:14px;width:auto;top:50%;gap:6px}#lec-tiles{grid-template-columns:repeat(3,1fr)}.tile .v{font-size:14px}#lec-sello{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>INVESTIGADOR · SEC</h1>
+  <span class="chip" id="c-SPY">SPY —</span><span class="chip" id="c-QQQ">QQQ —</span><span class="chip" id="c-IWM">IWM —</span>
+  <span id="est">conectando…</span>
+  <div class="tabs"><button data-v="crawler" class="on">CRAWLER</button><button data-v="mapa">MAPA ETF</button><button id="b-rec">▶ RECORRIDO</button></div>
+</header>
+<main>
+  <section class="vista on" id="crawler"><canvas id="cv"></canvas><div id="vacio">Esperando el primer escaneo de EDGAR…</div></section>
+  <section class="vista" id="mapa">
+    <div class="seg" id="seg"><button data-e="SPY" class="on">SPY</button><button data-e="QQQ">QQQ</button><button data-e="IWM">IWM</button><button data-e="WATCH">WATCHLIST</button><span class="nota" id="nota"></span></div>
+    <div id="tm"></div>
+    <div id="lado"></div>
+  </section>
+  <section id="lector">
+    <span id="lec-cerrar">✕</span>
+    <div id="lec-doc"><div id="lec-haz"></div><svg id="arana" viewBox="0 0 34 34"><g stroke="#ffb020" stroke-width="1.6" stroke-linecap="round">
+      <line class="pata" x1="17" y1="17" x2="3" y2="6"/><line class="pata" x1="17" y1="17" x2="31" y2="6"/><line class="pata" x1="17" y1="17" x2="1" y2="15"/><line class="pata" x1="17" y1="17" x2="33" y2="15"/>
+      <line class="pata" x1="17" y1="17" x2="2" y2="25"/><line class="pata" x1="17" y1="17" x2="32" y2="25"/><line class="pata" x1="17" y1="17" x2="6" y2="32"/><line class="pata" x1="17" y1="17" x2="28" y2="32"/></g>
+      <ellipse cx="17" cy="19" rx="6" ry="7" fill="#1a1a1a" stroke="#ffb020"/><circle cx="17" cy="11" r="4" fill="#1a1a1a" stroke="#ffb020"/><circle cx="15.5" cy="10.5" r="1" fill="#ff4d6a"/><circle cx="18.5" cy="10.5" r="1" fill="#ff4d6a"/></svg>
+      <div id="lec-lineas"></div></div>
+    <div id="lec-der"><div id="lec-cab"></div><div id="lec-tiles"></div><div id="lec-hall"><div class="h">HALLAZGOS</div><div id="lec-txt">…</div></div><div id="lec-sello"></div></div>
+    <svg id="lec-svg"></svg>
+    <div id="lec-pie">Lectura animada con los datos reales extraídos: cifras XBRL de la SEC + resumen del 8-K por Haiku</div>
+  </section>
+</main>
+<aside id="tarjeta"><span class="x" id="cerrar">✕</span><div id="tcont"></div></aside>
+<footer><span class="lb">EDGAR</span><span id="cinta">—</span></footer>
+<script>
+{
+const $ = s => document.querySelector(s);
+const API = 'api/estado';
+let D = null, etfSel = 'SPY', vista = 'crawler';
+const COLS = ['#38d8ff','#ff8a3d','#ffd23f','#ff4fd8','#2bf07a','#a77bff','#ff4d6a','#4dd0a6','#7aa2ff','#ffb020','#9be15d','#f78fb3'];
+const colSector = {};
+const colorDe = s => colSector[s] || (colSector[s] = COLS[Object.keys(colSector).length % COLS.length]);
+const fmtB = v => v == null ? '—' : (Math.abs(v) >= 1e9 ? '$' + (v/1e9).toFixed(1) + 'B' : Math.abs(v) >= 1e6 ? '$' + (v/1e6).toFixed(0) + 'M' : '$' + v.toFixed(2));
+const pct = v => v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+const cls = v => v == null ? '' : v >= 0 ? 'up' : 'dn';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  vista = b.dataset.v;
+  document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === vista));
+  if (vista === 'mapa') pintarMapa(); else ajustar();
+});
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+  etfSel = b.dataset.e; pintarMapa();
+});
+$('#cerrar').onclick = () => $('#tarjeta').classList.remove('on');
+
+async function cargar() {
+  try {
+    const r = await fetch(API, {cache: 'no-store'});
+    D = await r.json();
+    pintarCabecera(); armarCrawler();
+    if (vista === 'mapa') pintarMapa();
+  } catch (e) { $('#est').textContent = 'sin conexión con el servicio'; }
+}
+
+function pintarCabecera() {
+  for (const e of ['SPY','QQQ','IWM']) {
+    const x = D.etfs[e] || {};
+    $('#c-' + e).innerHTML = `${e} <b>${x.precio ? x.precio.toFixed(2) : '—'}</b> <span class="${cls(x.cambio)}">${pct(x.cambio)}</span>`;
+  }
+  const es = D.estado, hace = es.ultimo_escaneo ? Math.round((D.ahora - es.ultimo_escaneo) / 60) : null;
+  $('#est').textContent = `${D.empresas.length} empresas · ${D.filings.length} filings · escaneo ${hace == null ? 'pendiente' : 'hace ' + hace + ' min'} · resúmenes hoy ${es.resumenes_hoy}`;
+  const cinta = D.log.slice().reverse().map(l => `${l.hora} ${l.msg}`).join('   ▪   ');
+  if ($('#cinta').dataset.t !== cinta) { $('#cinta').textContent = cinta || '—'; $('#cinta').dataset.t = cinta; }
+}
+
+/* ------------------------------------------------ CRAWLER (canvas) */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1, nodos = [], filasF = [], sectores = [], estrellas = [], parts = [], hover = null, t0 = performance.now();
+function ajustar() {
+  dpr = window.devicePixelRatio || 1;
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  estrellas = Array.from({length: 260}, () => [Math.random() * W, Math.random() * H, Math.random()]);
+  if (D) armarCrawler();
+}
+window.addEventListener('resize', ajustar);
+
+function armarCrawler() {
+  if (!D || !W) return;
+  $('#vacio').style.display = D.filings.length ? 'none' : 'flex';
+  const porT = Object.fromEntries(D.empresas.map(e => [e.ticker, e]));
+  const secs = [...new Set(D.empresas.map(e => e.sector))].sort();
+  const cx = W * 0.62, top = 40, alto = H - 80;
+  sectores = secs.map((s, i) => {
+    const a = -1.15 + (2.3 * (i + .5) / secs.length);
+    return {s, x: cx + Math.cos(a) * W * 0.2 + W * 0.06, y: H / 2 + Math.sin(a) * alto * 0.46, col: colorDe(s)};
+  });
+  const secPos = Object.fromEntries(sectores.map(s => [s.s, s]));
+  nodos = D.empresas.map((e, i) => {
+    const s = secPos[e.sector]; const ang = (i * 2.399) % (Math.PI * 2), rad = 18 + (i % 5) * 9;
+    return {e, x: s.x + Math.cos(ang) * rad - 40, y: s.y + Math.sin(ang) * rad * .7 + 16, col: s.col};
+  });
+  const n = Math.min(D.filings.length, Math.max(6, Math.floor(alto / 17)));
+  filasF = D.filings.slice(0, n).map((f, i) => ({f, x: 20, y: top + 26 + i * ((alto - 20) / Math.max(n, 1)), e: porT[f.ticker]}));
+}
+
+function curva(x1, y1, x2, y2, t) { // bezier horizontal
+  const mx = (x1 + x2) / 2, u = 1 - t;
+  return [u*u*u*x1 + 3*u*u*t*mx + 3*u*t*t*mx + t*t*t*x2, u*u*u*y1 + 3*u*u*t*y1 + 3*u*t*t*y2 + t*t*t*y2];
+}
+function linea(x1, y1, x2, y2, col, a) {
+  ctx.strokeStyle = col; ctx.globalAlpha = a; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(x1, y1); const mx = (x1 + x2) / 2;
+  ctx.bezierCurveTo(mx, y1, mx, y2, x2, y2); ctx.stroke(); ctx.globalAlpha = 1;
+}
+function dibujar(now) {
+  requestAnimationFrame(dibujar);
+  if (vista !== 'crawler' || !W) return;
+  const t = (now - t0) / 1000;
+  ctx.fillStyle = '#05060b'; ctx.fillRect(0, 0, W, H);
+  for (const [x, y, b] of estrellas) { ctx.fillStyle = `rgba(200,210,255,${.15 + .5 * b * (0.6 + .4 * Math.sin(t * 2 + x))})`; ctx.fillRect(x, y, 1.2, 1.2); }
+  if (!D) return;
+  const crX = W * 0.36, crY = H / 2;
+  ctx.font = '700 11px ui-monospace,monospace';
+  ctx.fillStyle = '#ffb020'; ctx.fillText('FILINGS LEÍDOS', 20, 34);
+  ctx.fillStyle = '#ffb020'; ctx.fillRect(12, 40, 2, H - 70);
+  const porTk = Object.fromEntries(nodos.map(n => [n.e.ticker, n]));
+  // filings -> crawler
+  for (const r of filasF) {
+    const col = r.e ? colorDe(r.e.sector) : '#888', hl = hover && hover.e && hover.e.ticker === r.f.ticker;
+    linea(150, r.y - 4, crX, crY, col, hl ? .95 : .35);
+    ctx.fillStyle = '#8a93ad'; ctx.font = '11px ui-monospace,monospace';
+    ctx.fillText(r.f.fecha.slice(5), 20, r.y);
+    ctx.fillStyle = hl ? '#fff' : '#ffd27a'; ctx.font = '700 11px ui-monospace,monospace'; ctx.fillText(r.f.ticker, 62, r.y);
+    ctx.fillStyle = r.f.form.startsWith('8') ? '#ff9b5c' : '#2bf07a'; ctx.fillText(r.f.form, 112, r.y);
+    if (r.f.sesgo) { const s = r.f.sesgo.split('|')[0]; ctx.fillStyle = s === 'CALL' ? '#2bf07a' : s === 'PUT' ? '#ff4d6a' : '#6f7894'; ctx.fillRect(152, r.y - 8, 4, 8); }
+  }
+  // crawler -> empresas
+  for (const n of nodos) {
+    const reciente = filasF.some(r => r.f.ticker === n.e.ticker);
+    linea(crX, crY, n.x, n.y, n.col, reciente ? .28 : .07);
+  }
+  // partículas
+  if (filasF.length && Math.random() < .5) {
+    const r = filasF[Math.floor(Math.random() * filasF.length)], n = porTk[r.f.ticker];
+    parts.push({r, n, t: 0, v: .006 + Math.random() * .008});
+  }
+  parts = parts.filter(p => p.t < 2);
+  for (const p of parts) {
+    p.t += p.v;
+    let x, y;
+    if (p.t < 1) [x, y] = curva(150, p.r.y - 4, crX, crY, p.t);
+    else if (p.n) [x, y] = curva(crX, crY, p.n.x, p.n.y, p.t - 1); else continue;
+    ctx.fillStyle = '#fff'; ctx.shadowColor = p.n ? p.n.col : '#fff'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  }
+  // núcleo
+  const g = ctx.createRadialGradient(crX, crY, 0, crX, crY, 26 + 4 * Math.sin(t * 3));
+  g.addColorStop(0, '#fff6d0'); g.addColorStop(.3, '#ffb020'); g.addColorStop(1, 'rgba(255,176,32,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(crX, crY, 30, 0, 7); ctx.fill();
+  etiqueta(crX - 30, crY + 34, 'CRAWLER', '#ffb020', '#ffb020');
+  // empresas
+  for (const n of nodos) {
+    const hl = hover === n;
+    ctx.fillStyle = n.col; ctx.shadowColor = n.col; ctx.shadowBlur = hl ? 14 : 6;
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.e.watch ? 3.6 : 2.4, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    if (hl) etiqueta(n.x + 8, n.y - 8, `${n.e.ticker} ${n.e.nombre || ''}`.slice(0, 34), n.col, null);
+  }
+  for (const s of sectores) etiqueta(s.x - 40, s.y - 4, `${s.s.toUpperCase()} ${nodos.filter(n => n.e.sector === s.s).length}`, s.col, null);
+}
+function etiqueta(x, y, txt, col, fondo) {
+  ctx.font = '700 10px ui-monospace,monospace';
+  const w = ctx.measureText(txt).width + 10;
+  ctx.fillStyle = fondo || 'rgba(5,6,11,.85)'; ctx.fillRect(x, y - 11, w, 15);
+  ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y - 10.5, w - 1, 14);
+  ctx.fillStyle = fondo ? '#000' : col; ctx.fillText(txt, x + 5, y);
+}
+cv.addEventListener('mousemove', ev => {
+  const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  hover = nodos.find(n => Math.hypot(n.x - x, n.y - y) < 9) || null;
+  const f = filasF.find(f => x < 160 && Math.abs(f.y - 4 - y) < 8);
+  if (f) hover = nodos.find(n => n.e.ticker === f.f.ticker) || {e: {ticker: f.f.ticker}};
+  cv.style.cursor = hover ? 'pointer' : 'default';
+});
+function hit(x, y) {
+  const f = filasF.find(f => x < 175 && Math.abs(f.y - 4 - y) < 9);
+  if (f) return {fil: f.f};
+  const n = nodos.find(n => Math.hypot(n.x - x, n.y - y) < 14);
+  return n ? {tk: n.e.ticker} : null;
+}
+cv.addEventListener('click', ev => {
+  const r = cv.getBoundingClientRect(), h = hit(ev.clientX - r.left, ev.clientY - r.top);
+  if (h && h.fil) leer(h.fil); else if (h && h.tk) abrir(h.tk);
+});
+
+/* ------------------------------------------------ TREEMAP */
+function squarify(items, x, y, w, h, out) {
+  if (!items.length) return;
+  const total = items.reduce((a, b) => a + b.v, 0);
+  if (items.length === 1) { out.push({...items[0], x, y, w, h}); return; }
+  const corto = Math.min(w, h); let fila = [], suma = 0, peor = Infinity, i = 0;
+  for (; i < items.length; i++) {
+    const s2 = suma + items[i].v, area = s2 / total * w * h, lado = area / corto;
+    const mx = Math.max(...fila.concat(items[i]).map(it => it.v)), mn = Math.min(...fila.concat(items[i]).map(it => it.v));
+    const k = Math.max((lado * lado) / (mn / total * w * h), (mx / total * w * h) / (lado * lado));
+    if (k > peor && fila.length) break;
+    fila.push(items[i]); suma = s2; peor = k;
+  }
+  const frac = suma / total;
+  if (w >= h) { const ww = w * frac; let yy = y; for (const it of fila) { const hh = h * it.v / suma; out.push({...it, x, y: yy, w: ww, h: hh}); yy += hh; } squarify(items.slice(i), x + ww, y, w - ww, h, out); }
+  else { const hh = h * frac; let xx = x; for (const it of fila) { const ww = w * it.v / suma; out.push({...it, x: xx, y, w: ww, h: hh}); xx += ww; } squarify(items.slice(i), x, y + hh, w, h - hh, out); }
+}
+function colorCambio(c) {
+  if (c == null) return '#2a3045';
+  const k = Math.min(Math.abs(c) / 3, 1);
+  return c >= 0 ? `rgb(${12 + 10 * k},${70 + 150 * k},${55 + 40 * k})` : `rgb(${90 + 150 * k},${25 + 25 * k},${40 + 30 * k})`;
+}
+function pintarMapa() {
+  if (!D) return;
+  const tm = $('#tm'), W2 = tm.clientWidth, H2 = tm.clientHeight;
+  let lista;
+  if (etfSel === 'WATCH') lista = D.empresas.filter(e => e.watch && !['SPY','QQQ','IWM'].includes(e.ticker)).map(e => ({e, v: e.cap || 1}));
+  else lista = D.empresas.filter(e => e.etfs[etfSel] != null).map(e => ({e, v: e.etfs[etfSel] || (e.cap || 1) / 1e9}));
+  lista.sort((a, b) => b.v - a.v);
+  const out = []; squarify(lista.filter(x => x.v > 0), 0, 0, W2, H2, out);
+  tm.innerHTML = out.map(c => {
+    const e = c.e, pb = e.contrib_pb[etfSel], grande = c.w > 70 && c.h > 40;
+    return `<div class="cel" data-t="${e.ticker}" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;background:${colorCambio(e.cambio)}">
+      <div class="t" style="font-size:${Math.max(10, Math.min(22, c.w / 6))}px">${e.ticker}</div>
+      ${grande ? `<div class="s">${pct(e.cambio)}${pb != null ? ' · ' + (pb >= 0 ? '+' : '') + pb.toFixed(1) + ' pb' : ''}</div>
+      <div class="s">${etfSel !== 'WATCH' && e.etfs[etfSel] ? 'peso ' + e.etfs[etfSel].toFixed(2) + '%' : ''}</div>` : ''}</div>`;
+  }).join('');
+  tm.querySelectorAll('.cel').forEach(c => c.onclick = () => abrir(c.dataset.t));
+  const x = D.etfs[etfSel] || {};
+  $('#nota').innerHTML = etfSel === 'WATCH' ? 'tamaño = capitalización · color = cambio del día'
+    : `tamaño = peso en ${etfSel} (${!x.fuente || x.fuente === 'respaldo' ? 'lista de respaldo, sin pesos' : 'pesos: ' + x.fuente}) · pb = puntos básicos que esa acción le suma/resta a ${etfSel}`;
+  // lado: quién empuja
+  let lado = '';
+  if (etfSel !== 'WATCH') {
+    const con = D.empresas.filter(e => e.contrib_pb[etfSel] != null).sort((a, b) => b.contrib_pb[etfSel] - a.contrib_pb[etfSel]);
+    const tot = con.reduce((a, e) => a + e.contrib_pb[etfSel], 0);
+    lado += `<h3>${etfSel} ${pct(x.cambio)} · top ${con.length} aportan <span class="${cls(tot)}">${tot >= 0 ? '+' : ''}${tot.toFixed(1)} pb</span></h3>`;
+    lado += '<h3>EMPUJAN ▲</h3>' + con.filter(e => e.contrib_pb[etfSel] > 0).slice(0, 6).map(filaC).join('');
+    lado += '<h3>FRENAN ▼</h3>' + con.filter(e => e.contrib_pb[etfSel] < 0).reverse().slice(0, 6).map(filaC).join('');
+  }
+  const tks = new Set(lista.map(l => l.e.ticker));
+  lado += '<h3>FILINGS RECIENTES</h3>' + D.filings.filter(f => tks.has(f.ticker)).slice(0, 14).map(f =>
+    `<div class="fila" data-t="${f.ticker}"><span>${f.fecha.slice(5)} <b>${f.ticker}</b> ${f.form}</span>${f.sesgo ? `<span class="bad ${f.sesgo.split('|')[0]}">${f.sesgo.split('|')[0]}</span>` : ''}</div>`).join('');
+  $('#lado').innerHTML = lado;
+  $('#lado').querySelectorAll('.fila').forEach(f => f.onclick = () => abrir(f.dataset.t));
+  function filaC(e) { const v = e.contrib_pb[etfSel]; return `<div class="fila" data-t="${e.ticker}"><span><b>${e.ticker}</b> ${pct(e.cambio)}</span><span class="${cls(v)}">${v >= 0 ? '+' : ''}${v.toFixed(1)} pb</span></div>`; }
+}
+window.addEventListener('resize', () => vista === 'mapa' && pintarMapa());
+
+/* ------------------------------------------------ TARJETA */
+function abrir(tk) {
+  if (!D) return;
+  const e = D.empresas.find(x => x.ticker === tk) || {ticker: tk, etfs: {}, contrib_pb: {}};
+  const k = e.kpis || {anual: {}, trimestre: {}};
+  const caja = (lab, s, eps) => s ? `<div><div class="l">${lab}</div><div class="v">${eps ? '$' + s.valor.toFixed(2) : fmtB(s.valor)}</div>
+     <div class="c ${cls(s.var)}">${s.var != null ? pct(s.var) + ' a/a' : 'sin comparación'} · ${s.fin}</div></div>` : `<div><div class="l">${lab}</div><div class="v">—</div></div>`;
+  const pesos = Object.entries(e.etfs).map(([x, p]) => `${x} ${p ? p.toFixed(2) + '%' : ''}`).join(' · ');
+  const fs = D.filings.filter(f => f.ticker === tk);
+  $('#tcont').innerHTML = `
+    <div class="tk">${esc(tk)} <span class="${cls(e.cambio)}" style="font-size:16px">${e.precio ? e.precio.toFixed(2) : ''} ${pct(e.cambio)}</span></div>
+    <div class="sub">${esc(e.nombre || '')} · ${esc(e.sector || '')}${pesos ? ' · ' + pesos : ''}${e.watch ? ' · watchlist' : ''}</div>
+    <h3 style="color:var(--amb);font-size:11px;letter-spacing:.12em;margin:14px 0 0">AÑO FISCAL (10-K)</h3>
+    <div class="kp">${caja('Ingresos', k.anual.ingresos)}${caja('Utilidad neta', k.anual.utilidad)}${caja('EPS diluido', k.anual.eps, 1)}
+      ${caja('Flujo operativo', k.anual.flujo_op)}${caja('Recompras', k.anual.recompras)}${caja('Capex', k.anual.capex)}</div>
+    <h3 style="color:var(--amb);font-size:11px;letter-spacing:.12em;margin:6px 0 0">ÚLTIMO TRIMESTRE</h3>
+    <div class="kp">${caja('Ingresos', k.trimestre.ingresos)}${caja('Utilidad neta', k.trimestre.utilidad)}${caja('EPS diluido', k.trimestre.eps, 1)}</div>
+    <h3 style="color:var(--amb);font-size:11px;letter-spacing:.12em;margin:6px 0 0">FILINGS (${fs.length})</h3>
+    ${fs.map(f => {
+      const [s, imp] = (f.sesgo || '').split('|');
+      const its = (f.items || '').split(',').filter(Boolean).map(i => `${i} ${D.items8k[i] || ''}`).join(' · ');
+      return `<div class="fl"><div class="h"><span class="f">${f.form}</span><span>${f.fecha}</span>${s ? `<span class="bad ${s}">${s}</span>` : ''}${imp ? `<span class="it">impacto ${esc(imp)}</span>` : ''}<a href="${f.url}" target="_blank" rel="noopener">SEC ↗</a><a href="#" data-acc="${f.acc}" class="leer">🕷 LEER</a></div>
+        ${its ? `<div class="it">${esc(its)}</div>` : ''}${f.resumen ? `<div style="margin-top:4px">${esc(f.resumen)}</div>` : ''}</div>`;
+    }).join('') || '<div class="sub">Sin filings en el periodo.</div>'}`;
+  $('#tarjeta').classList.add('on');
+  $('#tcont').querySelectorAll('.leer').forEach(a => a.onclick = ev => { ev.preventDefault(); $('#tarjeta').classList.remove('on'); leer(D.filings.find(f => f.acc === a.dataset.acc)); });
+}
+
+/* ------------------------------------------------ LECTOR: la araña lee el reporte */
+let lecTimers = [], recorrido = null, recIdx = 0, sesion = 0;
+const pausa = ms => new Promise(r => lecTimers.push(setTimeout(r, ms)));
+function cerrarLector() { sesion++; lecTimers.forEach(clearTimeout); lecTimers = []; $('#lector').classList.remove('on'); }
+$('#lec-cerrar').onclick = () => { pararRecorrido(); cerrarLector(); };
+function lineasDe(f, e) {
+  const L = [], k = (e && e.kpis) || {anual: {}, trimestre: {}};
+  const gris = n => { for (let i = 0; i < n; i++) L.push({t: 'gris'}); };
+  L.push({t: 'txt', s: `UNITED STATES SECURITIES AND EXCHANGE COMMISSION`});
+  L.push({t: 'txt', s: `FORM ${f.form} · ${e && e.nombre ? e.nombre : f.ticker} (${f.ticker}) · ${f.fecha}`});
+  gris(2);
+  for (const i of (f.items || '').split(',').filter(Boolean)) { L.push({t: 'txt', s: `Item ${i}  ${D.items8k[i] || ''}`, item: 1}); gris(2); }
+  const val = (lab, s, key, eps) => { if (s && s.valor != null) L.push({t: 'val', lab, v: eps ? '$' + s.valor.toFixed(2) : fmtB(s.valor), s, key, eps}); };
+  if (f.form.startsWith('10-K')) { val('Ingresos totales', k.anual.ingresos, 'a-ing'); gris(1); val('Utilidad neta', k.anual.utilidad, 'a-uti'); val('EPS diluido', k.anual.eps, 'a-eps', 1); gris(2); val('Flujo de operación', k.anual.flujo_op, 'a-flu'); val('Recompra de acciones', k.anual.recompras, 'a-rec'); val('Compras de PP&E (capex)', k.anual.capex, 'a-cap'); }
+  else { val('Ingresos (trimestre)', k.trimestre.ingresos, 't-ing'); gris(1); val('Utilidad neta (trimestre)', k.trimestre.utilidad, 't-uti'); val('EPS diluido (trimestre)', k.trimestre.eps, 't-eps', 1); gris(2);
+         val('Flujo de operación (año)', k.anual.flujo_op, 'a-flu'); val('Recompras (año)', k.anual.recompras, 'a-rec'); val('Capex (año)', k.anual.capex, 'a-cap'); }
+  gris(2);
+  if (f.resumen) { const pal = f.resumen.split(/(?<=\.)\s+/); for (const p of pal) { L.push({t: 'txt', s: p, res: 1}); gris(1); } }
+  gris(3);
+  return L;
+}
+async function leer(f) {
+  if (!f || !D) return;
+  cerrarLector(); $('#lector').classList.add('on'); const yo = sesion;
+  const e = D.empresas.find(x => x.ticker === f.ticker) || {};
+  const L = lineasDe(f, e);
+  $('#lec-lineas').innerHTML = `<div class="tit">${esc(f.form)} · ${esc(f.ticker)}</div>` + L.map((l, i) => l.t === 'gris' ? `<div class="ln gris" style="width:${55 + (i * 37) % 45}%"></div>`
+    : l.t === 'val' ? `<div class="ln val" data-i="${i}"><span>${esc(l.lab)}</span><span>${l.v}</span></div>` : `<div class="ln" data-i="${i}">${esc(l.s)}</div>`).join('');
+  const vals = L.map((l, i) => ({...l, i})).filter(l => l.t === 'val');
+  const pesos = Object.entries(e.etfs || {}).map(([x, p]) => `${x} ${p ? p.toFixed(2) + '%' : ''}`).join(' · ');
+  $('#lec-cab').innerHTML = `<div class="tk">${esc(f.ticker)} <span class="${cls(e.cambio)}" style="font-size:14px">${pct(e.cambio)}</span></div><div class="sub">${esc(e.nombre || '')} · ${esc(e.sector || '')}${pesos ? ' · ' + pesos : ''}</div>`;
+  $('#lec-tiles').innerHTML = (vals.length ? vals : [{lab: 'Sin cifras XBRL', key: 'x'}]).slice(0, 6).map(v => `<div class="tile" data-k="${v.key}"><div class="l">${esc(v.lab)}</div><div class="v">—</div><div class="c"></div></div>`).join('');
+  $('#lec-txt').textContent = '…'; const sello = $('#lec-sello'); sello.className = ''; sello.textContent = '';
+  $('#lec-svg').innerHTML = '';
+  const doc = $('#lec-doc'), lin = $('#lec-lineas'), ar = $('#arana'), haz = $('#lec-haz');
+  lin.style.transform = 'translateY(0)';
+  const filas = [...lin.querySelectorAll('.ln')];
+  for (let i = 0; i < filas.length; i++) {
+    const el = filas[i], top = el.offsetTop - Math.max(0, el.offsetTop - doc.clientHeight * .55);
+    const desplaza = Math.max(0, el.offsetTop - doc.clientHeight * .55);
+    lin.style.transition = 'transform .45s'; lin.style.transform = `translateY(${-desplaza}px)`;
+    ar.style.top = (el.offsetTop - desplaza - 8) + 'px'; haz.style.top = (el.offsetTop - desplaza - 6) + 'px';
+    const l = L[+el.dataset.i];
+    if (!l) { await pausa(110); continue; }
+    el.classList.add('hl'); await pausa(l.t === 'val' ? 420 : 260);
+    if (yo !== sesion) return;
+    if (l.t === 'val') await volar(el, l);
+    if (yo !== sesion) return;
+    if (l.res) $('#lec-txt').textContent = ($('#lec-txt').textContent === '…' ? '' : $('#lec-txt').textContent + ' ') + l.s;
+    el.classList.remove('hl'); el.classList.add('leido');
+  }
+  if (!f.resumen) $('#lec-txt').textContent = f.form.startsWith('8') ? 'Sin resumen de IA para este 8-K (fuera del tope diario o del historial inicial).' : 'Cifras tomadas de los datos XBRL que la empresa reporta a la SEC.';
+  if (f.sesgo) { const [sg, imp] = f.sesgo.split('|'); const col = sg === 'CALL' ? 'var(--call)' : sg === 'PUT' ? 'var(--put)' : '#8a93ad';
+    sello.textContent = sg + (imp ? ' · ' + imp.toUpperCase() : ''); sello.style.color = col; sello.style.borderColor = col; await pausa(150); sello.className = 'on'; }
+}
+async function volar(el, l) {
+  const tile = $(`#lec-tiles .tile[data-k="${l.key}"]`); if (!tile) return;
+  const base = $('#lector').getBoundingClientRect(), a = el.getBoundingClientRect(), b = tile.getBoundingClientRect();
+  const x1 = a.right - base.left, y1 = a.top + a.height / 2 - base.top, x2 = b.left - base.left, y2 = b.top + b.height / 2 - base.top;
+  const svg = $('#lec-svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const mx = (x1 + x2) / 2; p.setAttribute('d', `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+  svg.appendChild(p); const len = p.getTotalLength(); p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
+  p.getBoundingClientRect(); p.style.transition = 'stroke-dashoffset .5s ease-out'; p.style.strokeDashoffset = 0;
+  await pausa(500);
+  tile.classList.add('on'); const v = tile.querySelector('.v'), fin = l.s.valor, t0 = performance.now();
+  await new Promise(res => { const paso = now => { const k = Math.min(1, (now - t0) / 450), x = fin * k;
+      v.textContent = l.eps ? '$' + x.toFixed(2) : fmtB(x); if (k < 1) requestAnimationFrame(paso); else res(); }; requestAnimationFrame(paso); });
+  tile.querySelector('.c').innerHTML = l.s.var != null ? `<span class="${cls(l.s.var)}">${pct(l.s.var)} a/a</span>` : '';
+  p.style.transition = 'opacity .6s'; p.style.opacity = .25;
+}
+function pararRecorrido() { recorrido = null; $('#b-rec').textContent = '▶ RECORRIDO'; $('#b-rec').classList.remove('on'); }
+$('#b-rec').onclick = async () => {
+  if (recorrido) { pararRecorrido(); cerrarLector(); return; }
+  recorrido = Symbol(); const yo = recorrido; $('#b-rec').textContent = '■ PARAR'; $('#b-rec').classList.add('on');
+  while (recorrido === yo && D) {
+    const lista = D.filings.filter(f => f.resumen || /^10-[QK]/.test(f.form)).slice(0, 12);
+    if (!lista.length) break;
+    const f = lista[recIdx++ % lista.length];
+    await leer(f); if (recorrido !== yo) break;
+    await new Promise(r => setTimeout(r, 3500));
+  }
+};
+
+ajustar(); requestAnimationFrame(dibujar); cargar(); setInterval(cargar, 30000);
+}
+</script>
+<script src="/oficina/nav.js" defer></script><!-- nav v1 -->
+</body>
+</html>

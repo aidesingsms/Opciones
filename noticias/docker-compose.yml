@@ -1,0 +1,22 @@
+# Agente de Noticias (proyecto aparte: no toca app, motor ni Vigía)
+services:
+  noticias:
+    build: .
+    container_name: noticias
+    restart: unless-stopped
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+    volumes:
+      - ./config.toml:/config/config.toml:ro
+      - ./app:/app:ro
+      - ./datos:/datos
+      - /opt/opciones/registro/datos:/fuentes/registro
+    networks:
+      red:
+        aliases: [noticias]
+networks:
+  red:
+    external: true
+    name: opciones_default

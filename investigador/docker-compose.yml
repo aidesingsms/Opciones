@@ -1,0 +1,25 @@
+# investigador v1 — proyecto aparte (no toca app, motor ni Vigía)
+services:
+  investigador:
+    build: .
+    container_name: investigador
+    restart: unless-stopped
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      SEC_CONTACTO: ${SEC_CONTACTO:-}
+      PUERTO: "8300"
+    volumes:
+      - ./app:/app:ro
+      - ./config.toml:/config/config.toml:ro
+      - ./datos:/datos
+    networks:
+      red:
+        aliases: [investigador]
+    logging:
+      options: {max-size: "5m", max-file: "3"}
+networks:
+  red:
+    external: true
+    name: ${RED_OPCIONES:-opciones_default}

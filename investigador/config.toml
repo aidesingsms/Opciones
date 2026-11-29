@@ -1,0 +1,36 @@
+# Investigador SEC — ajustes. Los cambios se leen solos en el siguiente ciclo (no hace falta reiniciar).
+
+[universo]
+# Tu watchlist: se revisan TODOS sus filings
+watchlist = ["QQQ", "SPY", "TSLA", "NVDA", "SPCX", "AAPL", "AMZN", "GOOGL", "MSFT", "META", "AMD", "MRVL"]
+
+[etfs]
+# Cuántas empresas (las de mayor peso) se vigilan de cada ETF
+top_spy = 15
+top_qqq = 15
+top_iwm = 15
+# Respaldo si el emisor no deja bajar los pesos ese día (sin pesos, solo para no quedar ciegos)
+respaldo_spy = ["NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "AVGO", "TSLA", "BRK-B", "JPM", "LLY", "V", "XOM", "WMT", "MA"]
+respaldo_qqq = ["NVDA", "AAPL", "MSFT", "AMZN", "AVGO", "META", "GOOGL", "TSLA", "NFLX", "COST", "PLTR", "AMD", "CSCO", "TMUS", "PEP"]
+respaldo_iwm = ["GKOS:0.51", "FROG:0.41", "HZN:0.40", "BTSG:0.38", "MOG-A:0.35", "UMBF:0.34", "TGTX:0.33", "RHP:0.33", "KYMR:0.33", "CTRE:0.32"]  # top 10 IWM al 23-nov-2026
+
+[sec]
+# La SEC exige identificarse con nombre + correo. El correo se toma de SEC_CONTACTO en /opt/opciones/.env
+nombre = "AIDESING Opciones"
+cada_min = 10          # cada cuánto se revisa EDGAR
+dias_historial = 45    # cuántos días hacia atrás se muestran
+
+[datos]
+url = "http://datos:8000/tool"
+cada_seg = 60          # precios para la contribución al ETF (4:00–20:00 ET)
+
+[ia]
+activo = true
+modelo = "claude-haiku-5-5"
+max_tokens = 8000
+max_resumenes_dia = 25   # tope diario de resúmenes de 8-K
+max_caracteres = 24000   # texto del filing que se manda a Haiku
+resumir_al_instalar = 6  # 8-K recientes de la watchlist que se resumen al instalar (sin alertar)
+
+[telegram]
+activo = true            # alerta cuando aparece un filing nuevo (solo sendMessage)

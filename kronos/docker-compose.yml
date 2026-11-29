@@ -1,0 +1,24 @@
+# Servicio Kronos (proyecto aparte: no toca app, motor, cadena ni Vigía)
+services:
+  kronos:
+    build: .
+    container_name: kronos
+    restart: unless-stopped
+    environment:
+      - PUERTO=8400
+      - KRONOS_DIR=/kronos
+      - TZ=America/New_York
+    volumes:
+      - ./app:/app:ro
+      - /root/Kronos:/kronos:ro
+      - ./hf:/root/.cache/huggingface
+      - ./datos:/datos
+    cpus: "1.5"
+    mem_limit: 2g
+    networks:
+      red:
+        aliases: [kronos]
+networks:
+  red:
+    external: true
+    name: opciones_default

@@ -1,0 +1,89 @@
+# =============================================================
+# Vigía · bot de señales CALL/PUT (solo avisa, nunca opera)
+# Prueba:      docker compose run --rm bot python bot.py /config/config.toml --probar
+# Calibrar:    docker compose run --rm bot python bot.py /config/config.toml --analizar
+# Tras editar: docker compose restart bot
+# =============================================================
+
+[bot]
+db = "/app/datos/bot.db"
+intervalo_seg = 5
+
+[fuentes]
+registro_db = "/registro/registro.db"            # gatillos, resultados, noticias (servicio registro)
+estado_url  = "http://app:3000/interno/estado"   # motor en vivo
+panel_json  = "/panel/registro.json"             # documentos del panel
+datos_url   = "http://datos:8000"                # precios en vivo (streaming Webull del servicio datos)
+
+[riesgo]                       # reglas duras: se revisan antes que nada y no cuestan tokens
+inicio = "09:35"               # hora ET
+fin    = "15:30"
+zona_muerta = ["12:00", "13:30"]
+bloquear_zona_muerta = true    # false = la señal llega con aviso y baja un nivel de convicción
+rr_parcial_min = 0.5           # (parcial - entrada) / (entrada - stop)
+rr_final_min   = 1.2
+stop_atr_max   = 4.0
+cooldown_min   = 15            # misma acción y lado
+max_senales_dia = 10
+vela_min = 3                   # el gatillo se fecha con la apertura de la vela de 3 min
+max_minutos_retraso = 2        # minutos tras el cierre de la vela; más tarde ya no es señal
+bloquear_gex_viejo = false
+ruptura_hasta = "10:30"         # RUPTURA solo en la apertura; "" = sin límite
+max_por_vela = 1               # señales por vela de 3 min (ráfagas); 0 = sin límite
+tickers_24h = ["BTC", "BTCUSD", "BTCUSDT"]
+
+[contexto]
+indices = ["SPY", "QQQ"]
+noticias_min = 60
+historial_dias = 30
+
+[analista]
+enviar_desde = "BAJA"          # BAJA = te llega todo lo que pasa el filtro, con su convicción
+score_min = 50                 # score del motor por debajo de esto resta un nivel
+historial_min_n = 10           # muestras mínimas para que el historial cuente
+historial_r_malo = -0.15
+historial_r_bueno = 0.25
+perseguir_atr = 1.0            # si el precio ya se alejó más de esto de la entrada, baja un nivel
+indice_dia_pct = 0.8           # SPY/QQQ moviéndose más de esto en contra en el día, baja un nivel
+
+[ia]                           # segunda opinión con Claude (apagada)
+activo = true                 # true + ANTHROPIC_API_KEY en .env para encenderla
+modelo = "claude-sonnet-5-5"
+solo_desde = "MEDIA"           # solo gasta tokens en señales MEDIA o ALTA
+tope_diario_usd = 1.0
+usd_mtok_entrada = 2.0
+usd_mtok_salida = 10.0
+
+[avisos]
+parcial = true
+cierre = true
+seguimiento_de_todas = false   # false = parciales/cierres solo de señales que te llegaron
+resumen = true
+resumen_hora = "16:10"
+
+[salud]
+max_segundos_sin_publicar = 120
+
+[seguimiento]
+retencion_precios_dias = 10
+
+[revision]
+diaria = true
+hora_diaria = "16:20"          # después del cierre del registro (16:05)
+semanal = true
+dia_semanal = 6                # 0=lunes ... 6=domingo
+hora_semanal = "18:00"
+dias_aprendizaje = 60
+
+[analista_ia]
+plan = true                    # plan pre-mercado automático
+hora_plan = "09:00"
+puerto_http = 8080             # para el recuadro del panel (solo red interna de Docker)
+
+[corredor]                     # dejar correr las señales enviadas (solo avisos, nunca opera)
+activo = true
+activar_r = 1.0                # antes de +1R: stop del plan (sin FALLIDA)
+distancia_r = 1.0              # después: stop a 1R del mejor precio, solo se mueve a favor
+paso_r = 0.25                  # avisa cuando el trailing asegura +0.25R más (máx. 1 aviso por vela)
+hora_cierre = "15:55"          # aviso de cierre del día (acciones)
+avisar_cierre_motor = true     # al cerrar el motor (FALLIDA, etc.) recuerda que el corredor sigue

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contexto · VIX y calendario</title>
+<style>
+:root{--f:#0d1117;--p:#161b22;--b:#30363d;--t:#e6edf3;--m:#8b949e;--v:#3fb950;--a:#d29922;--r:#f85149;--z:#58a6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:14px/1.45 system-ui,Segoe UI,sans-serif;padding:16px}
+h1{font-size:18px;margin:0 0 4px}.sub{color:var(--m);font-size:12px;margin-bottom:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.c{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:10px}
+.c .k{color:var(--m);font-size:12px}.c .n{font-size:22px;font-weight:600}.c .d{font-size:12px}
+.up{color:var(--r)}.dn{color:var(--v)}
+.ban{padding:10px 12px;border-radius:8px;margin-bottom:14px;border:1px solid var(--b);background:var(--p)}
+.ban.on{border-color:var(--r);background:#3d1214}
+ul{margin:6px 0 0 18px;padding:0}table{width:100%;border-collapse:collapse;background:var(--p);border:1px solid var(--b);border-radius:8px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--b);text-align:left;font-size:13px}th{color:var(--m);font-weight:500}
+.alto{color:var(--r);font-weight:600}.medio{color:var(--a)}.bajo{color:var(--m)}
+.pas{opacity:.45}h2{font-size:15px;margin:18px 0 8px}.err{color:var(--r);font-size:12px}
+</style></head><body>
+<h1>Contexto · VIX y calendario</h1>
+<div class="sub" id="sub">cargando…</div>
+<div id="ventana" class="ban">—</div>
+<div class="g" id="vix"></div>
+<div class="c" id="reg"></div>
+<h2>Calendario económico (hora ET)</h2>
+<table><thead><tr><th>Hora</th><th>Evento</th><th>Imp.</th><th>Pron.</th><th>Prev.</th><th>Real</th></tr></thead><tbody id="ev"></tbody></table>
+<div class="err" id="err"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function cargar(){
+  try{
+    const r=await fetch('api/contexto',{cache:'no-store'}); const d=await r.json();
+    const edad=d.vix_ts?Math.round((Date.now()/1000-d.vix_ts)/60):null;
+    $('sub').textContent=`${d.ahora_et} ET · VIX vía ${d.vix_fuente||'—'}${d.vix_fuente==='cboe'?' (~15 min retraso)':''}${edad!==null?' · actualizado hace '+edad+' min':''}${d.dia_habil?'':' · mercado cerrado hoy'}`;
+    const v=d.ventana_evento||{};
+    $('ventana').className='ban'+(v.activa?' on':'');
+    $('ventana').innerHTML=v.activa?`⚠️ <b>Ventana de cuidado activa</b>: ${esc(v.evento)} (${esc(v.hora_et.slice(11))} ET) hasta ${esc(v.hasta_et)} ET`:'Sin ventana de evento activa';
+    $('vix').innerHTML=['VIX','VIX9D','VIX3M','VVIX'].map(s=>{
+      const x=d.vix?.[s],p=d.vix_prev?.[s];
+      const ch=x&&p?((x/p-1)*100):null;
+      return `<div class="c"><div class="k">${s}</div><div class="n">${x?x.toFixed(2):'—'}</div><div class="d ${ch>0?'up':'dn'}">${ch!==null?(ch>0?'+':'')+ch.toFixed(1)+'%':''}</div></div>`}).join('');
+    const g=d.regimen||{},m=d.movimiento_esperado||{};
+    $('reg').innerHTML=`<b>Régimen: ${esc(g.banda||'—')}</b> · VIX9D/VIX ${g.ratio_9d_vix??'—'} · VIX/VIX3M ${g.ratio_vix_3m??'—'}
+      <ul>${(g.notas||[]).map(n=>`<li>${esc(n)}</li>`).join('')}${Object.entries(m).map(([t,x])=>`<li>Movimiento esperado ${t}: ±${x.pct}% (±$${x.usd.toFixed(2)})</li>`).join('')}</ul>`;
+    const ahora=Date.now()/1000;
+    $('ev').innerHTML=(d.eventos||[]).map(e=>`<tr class="${e.ts_utc<ahora?'pas':''}"><td>${esc(e.hora_et.slice(5))}</td><td>${esc(e.nombre)}${e.fed?' 🏛️':''}</td><td class="${e.impacto}">${esc(e.impacto)}</td><td>${esc(e.pronostico)}</td><td>${esc(e.previo)}</td><td>${esc(e.real)}</td></tr>`).join('')||'<tr><td colspan="6">Sin eventos</td></tr>';
+    $('err').textContent=(d.errores||[]).length?'Últimos errores: '+d.errores.map(x=>x.msg).join(' | '):'';
+  }catch(e){$('sub').textContent='Error leyendo el servicio: '+e}
+}
+cargar(); setInterval(cargar,60000);
+}
+</script><script src="/oficina/nav.js" defer></script><!-- nav v1 -->
+</body></html>

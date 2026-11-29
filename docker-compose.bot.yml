@@ -1,0 +1,18 @@
+# Vigía: bot de señales CALL/PUT (solo avisa). Cargado vía COMPOSE_FILE en .env
+services:
+  bot:
+    build: ./bot
+    restart: unless-stopped
+    environment:
+      REGISTRO_TOKEN_MOTOR: ${REGISTRO_TOKEN_MOTOR}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ./bot/config.toml:/config/config.toml:ro
+      - ./bot/datos:/app/datos
+      - ./registro/datos:/registro          # el bot abre registro.db en solo lectura
+      - ./data/registro.json:/panel/registro.json:ro
+    depends_on:
+      - app
+      - registro

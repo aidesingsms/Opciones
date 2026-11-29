@@ -1,0 +1,15 @@
+# agentes fase0 v1
+.env*
+*.pem
+*.key
+*.db
+*.db-*
+*.sqlite*
+/*/datos/
+data/registro.json
+*.bak*
+respaldo.*
+__pycache__/
+node_modules/
+*.log
+kronos/hf/

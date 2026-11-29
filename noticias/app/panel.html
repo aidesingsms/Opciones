@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📰 Noticias · agente 24/7</title>
+<style>
+:root{--bg:#070b14;--pan:#0d1424;--pan2:#111a2e;--line:#1c2a44;--tx:#dfe9ff;--dim:#7f93b5;--cyan:#3ff0ff;--call:#3ee08f;--put:#ff4d6d;--warn:#ffb547;--fed:#b98cff;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#12203d 0,transparent 60%),var(--bg);color:var(--tx);font:14px/1.45 Inter,system-ui,Segoe UI,Roboto,sans-serif}
+a{color:var(--cyan);text-decoration:none}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(7,11,20,.85);position:sticky;top:0;z-index:5;backdrop-filter:blur(6px)}
+h1{font-size:18px;margin:0;letter-spacing:.02em}
+h1 small{color:var(--dim);font-weight:400;font-size:12px;margin-left:6px}
+.pill{font:600 11px var(--mono);padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim);display:inline-flex;gap:6px;align-items:center}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.pill.ok i{background:var(--call);box-shadow:0 0 8px var(--call)}.pill.bad i{background:var(--put);box-shadow:0 0 8px var(--put)}.pill.warn i{background:var(--warn)}
+.sp{flex:1}
+main{padding:16px 20px 40px;display:grid;gap:16px;max-width:1700px;margin:0 auto}
+.card{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{margin:0 0 10px;font-size:12px;letter-spacing:.14em;color:var(--dim);font-weight:600;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.card h2 .n{color:var(--tx);font-family:var(--mono)}
+.g2{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:1100px){.g2,.g3{grid-template-columns:1fr}}
+.sesgos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tk{background:#0a1120;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
+.tk.sel{outline:1px solid var(--cyan)}
+.tk .top{display:flex;justify-content:space-between;align-items:baseline}
+.tk b{font-size:15px}.tk .s{font:700 12px var(--mono)}
+.bar{height:6px;background:#16223a;border-radius:4px;position:relative;margin:7px 0 6px;overflow:hidden}
+.bar span{position:absolute;top:0;bottom:0;border-radius:4px}
+.bar:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#3a4d70}
+.tk .h{color:var(--dim);font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:34px}
+.CALL{color:var(--call)}.PUT{color:var(--put)}.NEUTRAL{color:var(--dim)}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.filtros input,.filtros select{background:#0a1120;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:6px 9px;font:13px inherit}
+.filtros input{min-width:220px}
+.chip{font:600 11px var(--mono);padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:#0a1120;color:var(--dim);cursor:pointer;user-select:none}
+.chip.on{color:#001018;background:var(--cyan);border-color:var(--cyan)}
+.feed{display:flex;flex-direction:column;gap:6px;max-height:900px;overflow:auto;padding-right:4px}
+.nt{display:grid;grid-template-columns:62px 54px 1fr;gap:10px;padding:9px 10px;border-radius:9px;background:#0a1120;border:1px solid transparent}
+.nt:hover{border-color:var(--line)}
+.nt.alta{border-color:rgba(255,181,71,.45);box-shadow:0 0 0 1px rgba(255,181,71,.15) inset}
+.nt .hora{font:12px var(--mono);color:var(--dim)}
+.nt .hora small{display:block;font-size:10px}
+.imp{font:700 13px var(--mono);text-align:center;border-radius:7px;padding:4px 0;height:fit-content}
+.nt .t{font-weight:600}
+.nt .o{color:var(--dim);font-size:12px;margin-top:2px}
+.nt .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center;font-size:11px}
+.tag{font:600 10px var(--mono);padding:2px 7px;border-radius:5px;background:#16223a;color:#a9bbdc}
+.tag.FED{background:rgba(185,140,255,.18);color:var(--fed)}.tag.PETROLEO{background:rgba(255,181,71,.15);color:var(--warn)}
+.tag.MACRO{background:rgba(63,240,255,.12);color:var(--cyan)}.tag.GEOPOLITICA,.tag.ARANCELES{background:rgba(255,77,109,.14);color:#ff8ea3}
+.tag.COMPRAS{background:rgba(62,224,143,.14);color:var(--call)}
+.tag.ia{background:rgba(63,240,255,.12);color:var(--cyan)}.tag.reglas{background:#1a2338;color:var(--dim)}
+.razon{color:#b8c7e3;font-size:12px;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{color:var(--dim);font-weight:600;text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.04em}
+td{padding:6px;border-bottom:1px solid #121c31}
+td.n,th.n{text-align:right;font-family:var(--mono)}
+.ev.alto td:first-child{border-left:2px solid var(--warn)}.ev.fed td:first-child{border-left:2px solid var(--fed)}
+.ev.pasado{opacity:.45}
+.cd{font:700 12px var(--mono)}
+.mk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.mk div{background:#0a1120;border:1px solid var(--line);border-radius:9px;padding:8px}
+.mk small{color:var(--dim);display:block;font-size:11px}.mk b{font:700 16px var(--mono)}
+.vacio{color:var(--dim);font-size:13px;padding:8px 0}
+.err{color:#ff8ea3;font:12px var(--mono)}
+.alerta{white-space:pre-wrap;font-size:12px;background:#0a1120;border-radius:8px;padding:8px;margin-bottom:6px;border-left:2px solid var(--cyan)}
+.alerta.no{border-left-color:var(--dim);opacity:.7}
+.scroll{max-height:380px;overflow:auto}
+.nota{color:var(--dim);font-size:12px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>📰 Noticias <small>agente 24/7 · solo contexto, no opera</small></h1>
+  <span class="pill" id="pCiclo"><i></i>—</span>
+  <span class="pill" id="pIA"><i></i>IA —</span>
+  <span class="pill" id="pTG"><i></i>Telegram —</span>
+  <span class="pill" id="pHoy"><i></i>—</span>
+  <span class="sp"></span>
+  <a class="pill" href="/oficina">← Oficina</a>
+  <span class="pill" id="reloj">—</span>
+</header>
+<main>
+  <section class="card">
+    <h2>Sesgo por noticias ahora <span class="nota" style="margin:0;letter-spacing:0;text-transform:none">(últimos 90 min, impacto ≥ 50 · clic para filtrar el feed)</span></h2>
+    <div class="sesgos" id="sesgos"><div class="vacio">Cargando…</div></div>
+    <p class="nota" id="eventoCerca"></p>
+  </section>
+
+  <div class="g2">
+    <section class="card">
+      <h2>Titulares <span class="n" id="nFeed"></span></h2>
+      <div class="filtros">
+        <input id="fBuscar" placeholder="Buscar: Fed, oil, NVDA…">
+        <select id="fTicker"><option value="">Todos los tickers</option></select>
+        <select id="fImp"><option value="0">Todo impacto</option><option value="30">≥ 30</option><option value="50" selected>≥ 50</option><option value="70">≥ 70 (alto)</option></select>
+        <select id="fHoras"><option value="6">6 h</option><option value="24" selected>24 h</option><option value="72">3 días</option><option value="168">7 días</option></select>
+        <select id="fSesgo"><option value="">CALL y PUT</option><option>CALL</option><option>PUT</option><option>NEUTRAL</option></select>
+      </div>
+      <div class="filtros" id="fCats"></div>
+      <div class="feed" id="feed"><div class="vacio">Cargando…</div></div>
+    </section>
+
+    <div style="display:grid;gap:16px;align-content:start">
+      <section class="card">
+        <h2>Calendario macro</h2>
+        <div class="scroll"><table><thead><tr><th>Hora ET</th><th>Evento</th><th class="n">Previo</th><th class="n">Pronóst.</th><th class="n">Actual</th><th class="n">Falta</th></tr></thead><tbody id="eventos"></tbody></table></div>
+      </section>
+      <section class="card">
+        <h2>Petróleo · tasas · dólar</h2>
+        <div class="mk" id="mercado"></div>
+        <h2>Compras grandes · flujo de capital (órdenes grandes, neto)</h2>
+        <table><thead><tr><th>Ticker</th><th>Fecha</th><th class="n">Grandes</th><th class="n">Medianas</th><th class="n">Total</th></tr></thead><tbody id="flujo"></tbody></table>
+        <h2 style="margin-top:14px">Actividad inusual (Webull)</h2>
+        <div class="scroll" style="max-height:200px"><table><tbody id="inusual"></tbody></table></div>
+      </section>
+      <section class="card">
+        <h2>Avisos a Telegram</h2>
+        <div class="scroll" id="alertas"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>¿Las noticias ayudan? · gatillos del motor con su contexto</h2>
+    <p class="nota">Opción A: cada gatillo nuevo guarda la noticia activa al momento de dispararse. Las reglas no cambian; aquí se mide si conviene usarlas.</p>
+    <div class="g3" style="margin:10px 0" id="stats"></div>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Hora</th><th>Ticker</th><th>Gatillo</th><th>Noticias</th><th class="n">Score</th><th>Relación</th><th>Evento cerca</th><th class="n">R final</th></tr></thead><tbody id="gatillos"></tbody></table></div>
+  </section>
+  <section class="card" id="cErr" hidden><h2>Fuentes y errores</h2><div id="errores"></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const BASE=location.pathname.replace(/\/?(index\.html)?$/,'/');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=['FED','PETROLEO','MACRO','GEOPOLITICA','ARANCELES','COMPRAS','EMPRESA'];
+const CAT_ES={FED:'Fed',PETROLEO:'Petróleo',MACRO:'Macro',GEOPOLITICA:'Geopolítica',ARANCELES:'Aranceles',COMPRAS:'Compras/fusiones',EMPRESA:'Empresas'};
+const REL={A_FAVOR:['A favor','CALL'],EN_CONTRA:['En contra','PUT'],SIN_NOTICIA:['Sin noticia','NEUTRAL'],NEUTRAL:['Noticia neutral','NEUTRAL']};
+let EST=null,NOT=[],EXT=null,catOn=new Set(),tkSel='';
+function hm(s){const d=new Date(s);return isNaN(d)?'—':d.toLocaleTimeString('es-US',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/New_York'})}
+function dia(s){const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('es-US',{weekday:'short',day:'numeric',timeZone:'America/New_York'})}
+function hoyET(s){const f=d=>d.toLocaleDateString('en-CA',{timeZone:'America/New_York'});return f(new Date(s))===f(new Date())}
+function impCol(i){return i>=70?'background:rgba(255,181,71,.2);color:#ffb547':i>=50?'background:rgba(63,240,255,.13);color:#3ff0ff':'background:#16223a;color:#7f93b5'}
+function money(v){if(v==null)return'—';const a=Math.abs(v),s=v<0?'-':'+';return a>=1e9?s+'$'+(a/1e9).toFixed(2)+'B':a>=1e6?s+'$'+(a/1e6).toFixed(0)+'M':s+'$'+a.toFixed(0)}
+function pct(v){return v==null?'—':(v>=0?'+':'')+(+v).toFixed(2)+'%'}
+function setPill(id,cls,txt){const p=$(id);p.className='pill '+cls;p.innerHTML='<i></i>'+esc(txt)}
+async function get(p){const r=await fetch(BASE+p,{cache:'no-store',credentials:'same-origin'});const ct=r.headers.get('content-type')||'';
+  if(r.status===401||r.status===403||!ct.includes('json'))throw new Error('sesion');return r.json()}
+function sesion(){document.body.innerHTML='<main><section class="card"><h2>Sesión cerrada</h2><p>Entra de nuevo en <a href="/login">/login</a> y vuelve a esta página.</p></section></main>'}
+
+async function cargarEstado(){
+  try{EST=await get('api/estado')}catch(e){if(e.message==='sesion')return sesion();setPill('#pCiclo','bad','Sin conexión con el agente');return}
+  const e=EST,ult=e.ultimo_ciclo?Math.round((Date.now()-new Date(e.ultimo_ciclo))/1000):null,lim=e.en_sesion?300:1200;
+  setPill('#pCiclo',ult==null?'warn':ult>lim?'bad':'ok',e.trabajando?'Leyendo noticias…':ult==null?'Arrancando…':`Ciclo ${e.ciclo} · hace ${ult<90?ult+' s':Math.round(ult/60)+' min'}`);
+  setPill('#pIA',e.ia.activa?'ok':'warn',`IA ${e.ia.llamadas}/${e.ia.max_llamadas} · $${(+e.ia.usd).toFixed(3)}${e.ia.activa?'':' · apagada/tope'}`);
+  setPill('#pTG',e.telegram.listo?'ok':'warn',`Telegram ${e.telegram.listo?e.telegram.enviados_hoy+' hoy':'sin configurar'}`);
+  setPill('#pHoy','',`Hoy ${e.hoy.noticias} titulares · ${e.hoy.altas} alto impacto`);
+  renderSesgos();
+  const errs=(e.errores||[]),fu=Object.entries(e.fuentes||{}).filter(([k,v])=>v!=='ok');
+  $('#cErr').hidden=!errs.length&&!fu.length;
+  $('#errores').innerHTML=fu.map(([k,v])=>`<div class="err">✖ ${esc(k)}: ${esc(v)}</div>`).join('')+errs.map(x=>`<div class="err">${esc(x)}</div>`).join('');
+}
+function renderSesgos(){
+  const c=EST&&EST.contexto;if(!c){$('#sesgos').innerHTML='<div class="vacio">El agente todavía no calcula el contexto.</div>';return}
+  const nucleo=['SPY','QQQ','TSLA','NVDA'],tks=Object.keys(c.por_ticker).sort((a,b)=>(nucleo.includes(b)-nucleo.includes(a))||Math.abs(c.por_ticker[b].score)-Math.abs(c.por_ticker[a].score));
+  const vis=tks.filter(t=>nucleo.includes(t)||c.por_ticker[t].noticias.length);
+  $('#sesgos').innerHTML=vis.map(t=>{const v=c.por_ticker[t],w=Math.abs(v.score)/2,col=v.score>0?'var(--call)':'var(--put)';
+    const n=v.noticias[0];
+    return`<div class="tk ${tkSel===t?'sel':''}" data-t="${t}"><div class="top"><b>${t}</b><span class="s ${v.sesgo}">${v.sesgo} ${v.score>0?'+':''}${v.score}</span></div>
+    <div class="bar"><span style="left:${v.score>=0?50:50-w}%;width:${w}%;background:${col}"></span></div>
+    <div class="h">${n?`${esc(n.t)} · ${esc(n.titulo)}`:'Sin noticias fuertes en 90 min'}</div></div>`}).join('');
+  document.querySelectorAll('.tk').forEach(el=>el.onclick=()=>{tkSel=tkSel===el.dataset.t?'':el.dataset.t;$('#fTicker').value=tkSel;renderSesgos();renderFeed()});
+  const pr=(c.eventos_proximos||[])[0];
+  $('#eventoCerca').innerHTML=c.evento_en_30min?`⏰ <b style="color:var(--warn)">Dato macro en menos de 30 min:</b> ${esc(c.evento_cerca)}`:pr?`Próximo dato fuerte: ${dia(pr.ts)} ${hm(pr.ts)} ET · ${esc(pr.nombre)}`:'Sin datos macro fuertes en las próximas 24 h.';
+}
+async function cargarNoticias(){
+  try{NOT=await get(`api/noticias?horas=${$('#fHoras').value}&impacto=0`)}catch(e){if(e.message==='sesion')return sesion();return}
+  const tks=new Set();NOT.forEach(n=>JSON.parse(n.afecta||'[]').forEach(t=>tks.add(t)));
+  const sel=$('#fTicker'),v=sel.value;sel.innerHTML='<option value="">Todos los tickers</option>'+[...tks].sort().map(t=>`<option ${t===v?'selected':''}>${t}</option>`).join('');
+  renderFeed();
+}
+function renderFeed(){
+  const q=$('#fBuscar').value.trim().toLowerCase(),imp=+$('#fImp').value,tk=$('#fTicker').value,ss=$('#fSesgo').value;
+  tkSel=tk;
+  const L=NOT.filter(n=>n.impacto>=imp&&(!tk||JSON.parse(n.afecta||'[]').includes(tk)||n.consulta===tk)&&(!ss||n.sesgo===ss)
+    &&(!catOn.size||(n.categoria||'').split(',').some(c=>catOn.has(c)))
+    &&(!q||[n.titulo,n.titulo_es,n.resumen,n.categoria,n.afecta].join(' ').toLowerCase().includes(q)));
+  $('#nFeed').textContent=`${L.length} de ${NOT.length}`;
+  $('#feed').innerHTML=L.length?L.map(n=>{const ts=n.ts_pub||n.ts_visto,af=JSON.parse(n.afecta||'[]');
+    return`<div class="nt ${n.impacto>=70&&n.juez!=='VIEJA'?'alta':''}"><div class="hora">${hm(ts)}<small>${hoyET(ts)?'hoy':esc(dia(ts))}</small></div>
+    <div class="imp" style="${impCol(n.impacto)}">${n.impacto}</div>
+    <div><div class="t">${n.url?`<a href="${esc(n.url)}" target="_blank" rel="noopener" style="color:inherit">`:''}${esc(n.titulo_es||n.titulo)}${n.url?'</a>':''}</div>
+      ${n.titulo_es?`<div class="o">${esc(n.titulo)}</div>`:''}
+      ${n.razon&&n.juez==='IA'?`<div class="razon">→ ${esc(n.razon)}</div>`:''}
+      <div class="meta"><b class="${esc(n.sesgo)}">${esc(n.sesgo)}</b>${af.length?`<span>· ${esc(af.join(', '))}</span>`:''}
+      ${(n.categoria||'').split(',').filter(Boolean).map(c=>`<span class="tag ${c}">${esc(CAT_ES[c]||c)}</span>`).join('')}
+      <span class="tag ${n.juez==='IA'?'ia':'reglas'}">${n.juez==='IA'?'IA':n.juez==='VIEJA'?'previa':'reglas'}</span>
+      ${n.enviado?'<span class="tag ia">📨 Telegram</span>':''}<span style="color:var(--dim)">${esc(n.fuente||'')}</span></div></div></div>`}).join(''):'<div class="vacio">Nada con estos filtros.</div>';
+}
+async function cargarExtras(){
+  try{EXT=await get('api/extras')}catch(e){if(e.message==='sesion')return sesion();return}
+  const ahora=Date.now();
+  $('#eventos').innerHTML=EXT.eventos.filter(e=>e.alto).map(e=>{const t=new Date(e.ts),f=Math.round((t-ahora)/60000);
+    return`<tr class="ev alto ${e.fed?'fed':''} ${f<-1?'pasado':''}"><td>${esc(dia(e.ts))} ${hm(e.ts)}</td><td>${e.fed?'<span class="tag FED">FED</span> ':''}${esc(e.nombre)}</td>
+    <td class="n">${esc(e.previo??'')}</td><td class="n">${esc(e.pronostico??'')}</td><td class="n">${esc(e.actual??'')}</td>
+    <td class="n cd" style="color:${f>=0&&f<=30?'var(--warn)':'var(--dim)'}">${f<-1?'pasó':f<60?f+' min':Math.floor(f/60)+' h'}</td></tr>`}).join('')||'<tr><td colspan="6" class="vacio">Sin datos macro fuertes en 3 días.</td></tr>';
+  const m=(EST&&EST.contexto&&EST.contexto.mercado)||{};
+  $('#mercado').innerHTML=['USO','TLT','UUP'].map(s=>{const v=m[s];return`<div><small>${v?esc(v.nombre):s} · ${s}</small><b class="${v&&v.dia_pct>0?'CALL':v&&v.dia_pct<0?'PUT':''}">${v?pct(v.dia_pct):'—'}</b><small>15 min: ${v?pct(v.m15_pct):'—'} · ${v?(+v.precio).toFixed(2):''}</small></div>`}).join('');
+  $('#flujo').innerHTML=EXT.flujo.map(f=>`<tr><td><b>${esc(f.ticker)}</b></td><td>${esc(f.fecha)}</td><td class="n ${f.grande_neto>0?'CALL':'PUT'}">${money(f.grande_neto)}</td><td class="n">${money(f.mediano_neto)}</td><td class="n ${f.total_neto>0?'CALL':'PUT'}">${money(f.total_neto)}</td></tr>`).join('')||'<tr><td colspan="5" class="vacio">Sin datos de flujo todavía (se lee en horario de mercado).</td></tr>';
+  $('#inusual').innerHTML=EXT.inusual.map(x=>`<tr><td>${hm(x.ts)}</td><td><b>${esc(x.ticker)}</b></td><td>${esc(String(x.tipo||'').replace(/_/g,' ').toLowerCase())}</td><td class="n">${x.volumen?(+x.volumen).toLocaleString('es'):''}</td></tr>`).join('')||'<tr><td class="vacio">Sin alertas inusuales recientes.</td></tr>';
+  $('#alertas').innerHTML=EXT.alertas.map(a=>`<div class="alerta ${a.enviado?'':'no'}"><span style="color:var(--dim);font:11px var(--mono)">${hm(a.ts)} · ${esc(a.tipo)}${a.enviado?'':' · no enviado'}</span>\n${esc(a.texto.replace(/<[^>]+>/g,''))}</div>`).join('')||'<div class="vacio">Sin avisos todavía.</div>';
+  const S=EXT.stats||{};
+  $('#stats').innerHTML=['A_FAVOR','EN_CONTRA','SIN_NOTICIA'].map(k=>{const s=S[k];return`<div class="mk" style="grid-template-columns:1fr;margin:0"><div><small>Noticia ${REL[k][0].toLowerCase()}</small><b class="${REL[k][1]}">${s?(s.r_prom>0?'+':'')+s.r_prom+' R':'—'}</b><small>${s?`${s.n} gatillos cerrados · ${s.acierto}% ganadores · total ${s.r>0?'+':''}${s.r} R`:'Sin gatillos cerrados todavía'}</small></div></div>`}).join('');
+  $('#gatillos').innerHTML=EXT.gatillos.map(g=>{const ns=JSON.parse(g.noticias||'[]'),r=REL[g.relacion]||[g.relacion,''];
+    return`<tr><td>${g.gatillo_id}</td><td>${esc(dia(g.ts))} ${hm(g.ts)}</td><td><b>${esc(g.ticker)}</b></td><td class="${esc(g.direccion)}">${esc(g.direccion)}</td>
+    <td style="max-width:380px">${ns.length?esc(ns[0].t+' '+ns[0].titulo):'<span style="color:var(--dim)">—</span>'}</td><td class="n ${g.sesgo}">${g.score>0?'+':''}${g.score}</td>
+    <td class="${r[1]}">${esc(r[0])}</td><td>${esc(g.evento_cerca||'')}</td><td class="n ${g.r_final>0?'CALL':g.r_final<0?'PUT':''}">${g.r_final==null?(g.estado||'abierto'):(g.r_final>0?'+':'')+(+g.r_final).toFixed(2)}</td></tr>`}).join('')||'<tr><td colspan="9" class="vacio">Todavía no hay gatillos nuevos desde que arrancó el agente.</td></tr>';
+}
+$('#fCats').innerHTML=CATS.map(c=>`<span class="chip" data-c="${c}">${CAT_ES[c]}</span>`).join('');
+document.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{const c=el.dataset.c;catOn.has(c)?catOn.delete(c):catOn.add(c);el.classList.toggle('on');renderFeed()});
+['#fBuscar','#fImp','#fTicker','#fSesgo'].forEach(s=>$(s).addEventListener('input',()=>{renderFeed();if(s==='#fTicker')renderSesgos()}));
+$('#fHoras').onchange=cargarNoticias;
+setInterval(()=>$('#reloj').textContent=new Date().toLocaleTimeString('es-US',{timeZone:'America/New_York',hour12:false})+' ET',1000);
+async function todo(){await cargarEstado();await Promise.all([cargarNoticias(),cargarExtras()])}
+todo();setInterval(todo,20000);
+</script>
+<script src="/oficina/nav.js" defer></script><!-- nav v1 -->
+</body>
+</html>

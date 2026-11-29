@@ -1,0 +1,45 @@
+# Noticias · configuración (se puede editar; luego: docker restart noticias)
+
+[general]
+db = "/datos/noticias.db"
+contexto_json = "/datos/contexto.json"      # lo que el motor / Vigía pueden leer (opción A: solo contexto)
+puerto = 8200
+horario_activo = ["07:00", "17:00"]          # ET, lunes a viernes: ciclo rápido
+ciclo_sesion_s = 120                         # titulares cada 2 min en horario activo
+ciclo_fuera_s = 900                          # cada 15 min fuera de horario y fines de semana
+mercado_s = 60                               # USO / TLT / UUP cada minuto
+inusual_s = 300                              # actividad inusual cada 5 min
+flujo_s = 600                                # flujo de capital cada 10 min
+edad_max_min = 240                           # titulares más viejos que esto no se juzgan ni avisan
+ventana_contexto_min = 90                    # noticias que cuentan para el sesgo por ticker
+vida_media_min = 45                          # el peso de una noticia se reduce a la mitad cada 45 min
+impacto_min_contexto = 50
+
+[fuentes]
+datos_url = "http://datos:8000"
+registro_db = "/fuentes/registro/registro.db"
+tickers = ["SPY", "QQQ", "IWM", "TSLA", "NVDA", "SPCX", "AAPL", "AMZN", "GOOGL", "MSFT", "META", "AMD",
+           "MRVL", "MSTR", "PLTR", "MU"]
+nucleo = ["SPY", "QQQ", "TSLA", "NVDA"]      # se revisan en cada ciclo; el resto rota
+flujo = ["SPY", "QQQ", "TSLA", "NVDA"]
+temas = ["Fed", "Powell", "FOMC", "oil prices", "OPEC", "crude", "tariffs", "inflation", "CPI",
+         "jobs report", "Treasury yields", "Iran", "China", "war", "acquisition", "stock buyback"]
+
+[ia]
+activo = true
+modelo = "claude-haiku-5-5"
+max_llamadas_dia = 80
+tope_diario_usd = 0.50
+lote = 8                                     # titulares por llamada
+max_tokens = 4000
+usd_mtok_entrada = 1.0
+usd_mtok_salida = 5.0
+
+[telegram]
+activo = true
+umbral_impacto = 70                          # solo noticias con impacto >= 70
+solo_ia = true                               # solo avisa noticias juzgadas por la IA
+max_dia = 25
+
+[alertas]
+mov_15m_pct = { USO = 1.5, TLT = 0.6, UUP = 0.4 }

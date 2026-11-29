@@ -1,0 +1,26 @@
+services:
+  contexto:
+    image: python:3.12-slim
+    container_name: contexto
+    restart: unless-stopped
+    command: ["python", "-u", "/app/contexto.py"]
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - DATOS_URL=http://datos:8000/tool
+      - TZ=America/New_York
+    volumes:
+      - ./app:/app:ro
+      - ./config.toml:/config/config.toml:ro
+      - ./datos:/datos
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    ports:
+      - "127.0.0.1:8301:8300"
+    networks:
+      red:
+        aliases: [contexto]
+
+networks:
+  red:
+    external: true
+    name: opciones_default

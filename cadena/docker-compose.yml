@@ -1,0 +1,25 @@
+services:
+  cadena:
+    image: python:3.12-slim
+    container_name: cadena
+    restart: unless-stopped
+    command: ["python", "-u", "/app/cadena.py"]
+    environment:
+      - TZ=America/New_York
+      - CADENA_CONFIG=/config/config.toml
+      - CADENA_DB=/datos/cadena.db
+    volumes:
+      - ./app:/app:ro
+      - ./config.toml:/config/config.toml:ro
+      - ./datos:/datos
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    ports:
+      - "127.0.0.1:8300:8300"
+    networks:
+      red:
+        aliases: [cadena]
+
+networks:
+  red:
+    external: true
+    name: ${RED_OPCIONES:-opciones_default}

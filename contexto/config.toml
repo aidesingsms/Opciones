@@ -1,0 +1,35 @@
+# contexto v1 — ajustes. Después de cambiar: docker restart contexto
+
+# Feriados NYSE (sin resumen ni avisos)
+feriados = ["2026-11-26", "2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26",
+            "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]
+
+[general]
+puerto = 8300
+vix_cada_seg = 120          # cada cuánto lee el VIX en horario (4:00–20:00 ET)
+calendario_cada_min = 30
+dias_calendario = 10
+
+[telegram]
+activo = true
+resumen_hora = "08:45"      # resumen del día (VIX + eventos) en días hábiles
+aviso_min_antes = 10        # aviso antes de cada evento de alto impacto (7:00–16:00 ET)
+ventana_min_antes = 10      # ventana de cuidado (solo informativa, Vigía no cambia)
+ventana_min_despues = 10
+avisar_regimen = true       # avisa si el VIX cambia de banda o la curva se invierte (9:00–16:00)
+enfriamiento_regimen_min = 30
+
+[vix]
+bandas = [15, 20, 30]       # CALMA < 15 ≤ NORMAL < 20 ≤ TENSIÓN < 30 ≤ PÁNICO
+simbolos = ["VIX", "VIX9D", "VIX3M", "VVIX"]
+fuentes = ["yahoo", "cboe"]  # orden de preferencia: Yahoo (casi en vivo), CBOE (~15 min de retraso)
+
+[eventos]
+fed_es_alto = true
+excluir = ["MBA", "Mortgage", "Dallas Fed", "Richmond Fed", "KC Fed", "Chicago Fed"]
+alto = ["Non-Farm Payrolls", "Unemployment Rate", "CPI", "Core CPI", "PPI", "PCE", "Core PCE",
+        "FOMC", "Fed Funds", "Interest Rate Decision", "Powell", "GDP", "Retail Sales",
+        "ISM Mfg PMI", "ISM Manufacturing", "ISM Manuf", "ISM N-Mfg PMI", "JOLTS", "Average Earnings MM"]
+medio = ["ADP", "Initial Jobless", "Jobless Claims", "U Mich Sentiment", "Consumer Confidence",
+         "Durable Goods", "New Home Sales", "Existing Home Sales", "EIA Wkly Crude Stk",
+         "Philly Fed", "NY Empire", "Empire State"]

@@ -1,0 +1,54 @@
+services:
+  # HTTPS reverse proxy: gets and renews the Let's Encrypt certificate for the domain by itself.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  # Panel backend: login, users, and (next phases) market data + trigger engine.
+  app:
+    build: ./app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - BRIDGE_URL=http://datos:8000
+    volumes:
+      - ./data:/data
+    expose:
+      - "3000"
+    depends_on:
+      - datos
+
+  # Internal Webull bridge (official Python SDK). Not published to the internet: only the app can reach it.
+  datos:
+    build: ./datos
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data
+    expose:
+      - "8000"
+
+  # 24/7 trigger engine: the panel running headless as user "motor" (internal network only).
+  motor:
+    build: ./motor
+    restart: unless-stopped
+    environment:
+      - APP_URL=http://app:3000
+      - MOTOR_USER=motor
+      - MOTOR_PASS=${MOTOR_PASS}
+    depends_on:
+      - app
+    shm_size: "512mb"
+
+volumes:
+  caddy_data:
+  caddy_config:

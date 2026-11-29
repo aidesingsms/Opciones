@@ -1,0 +1,29 @@
+# =============================================================
+# Registro de gatillos v2 · configuración
+# Verifica la lectura con:  python registro.py config.toml --probar
+# =============================================================
+version_config = 2
+
+[motor]
+fuente = "http://app:3000/interno/estado"
+intervalo_seg = 15
+token_env = "REGISTRO_TOKEN_MOTOR"   # el token vive en /opt/opciones/.env
+
+[precios]
+# Dónde están los precios en vivo dentro del JSON del motor.
+# Vacío = autodetectar (quotes, precios, prices, px, last, spot).
+# Si no hay precios, igual se registra todo; solo faltan MAE y horizontes.
+ruta = ""
+
+[seguimiento]
+horizontes_min = [5, 15, 30, 60]
+cierre_dia = "16:05"         # hora ET: lo que siga abierto se cierra como FIN_DIA
+espera_sin_log_seg = 120     # si sale de ACTIVADO sin cierre en el log -> SIN_LOG
+tickers_24h = ["BTC", "BTCUSD", "BTCUSDT"]
+retencion_precios_dias = 30
+
+[reglas]
+version = "MIXTO-v1"         # súbela cada vez que cambies las reglas del motor
+
+[db]
+ruta = "datos/registro.db"
