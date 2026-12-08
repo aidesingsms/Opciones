@@ -100,6 +100,7 @@ TOOLS = {
     'get_market_sectors_detail': S.get_market_sectors_detail,
     'get_fear_and_greed': S.get_fear_and_greed_index,
     'get_stock_news': N.get_stock_news,
+    'search_news': N.get_news_search,  # search-news v1: noticias por tema (keyword, start_date, end_date)
     'get_analyst_rating': I.get_analyst_rating,
     'get_analyst_target_price': I.get_analyst_target_price,
 }

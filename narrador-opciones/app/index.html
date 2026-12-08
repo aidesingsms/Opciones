@@ -402,7 +402,7 @@ function renderWins() {
     q('.cl').innerHTML = ''; q('.cl').append(el('b', lock ? (lock.side === 'UP' ? 'up' : 'down') : 'muted', lock ? 'Veredicto ' + (pSide * 100).toFixed(1) + '%' : 'Veredicto —'));
     q('.pu').textContent = C && C.p != null ? 'CALL ' + (C.p * 100).toFixed(1) + '%' : 'CALL —'; q('.pd').textContent = C && C.p != null ? 'PUT ' + ((1 - C.p) * 100).toFixed(1) + '%' : 'PUT —';
     { const h = C && C.p != null ? histDe(W, C.p, C.f || 0) : null, M = MODEL && MODEL.horizontes && MODEL.horizontes[W], bl = M && M.bloqueo, bt = M && M.bloqueo_ticker && M.bloqueo_ticker[S.tk];
-      q('.hist').textContent = (h ? 'Historial: con ' + Math.round(h.desde * 100) + '–' + Math.round(Math.min(1, h.hasta) * 100) + '% en fase ' + h.fase + ', el lado favorito acertó ' + (h.acierto * 100).toFixed(0) + '% (' + h.n + ').' : 'Historial: cargando…') +
+      q('.hist').textContent = (h ? 'Historial: con ' + Math.round(h.desde * 100) + '–' + Math.round(Math.min(1, h.hasta) * 100) + '% en fase ' + h.fase + ', el lado favorito acertó ' + (h.acierto * 100).toFixed(0) + '% (' + h.n + ').' : (C && C.p != null ? 'Historial: cargando…' : 'Historial: fuera de sesión (vuelve a las 9:30 ET)')) + /* fuera-sesion v1 */
         (bl && bl.n ? ' Bloqueos: ' + (bl.acierto * 100).toFixed(0) + '% de ' + bl.n + (bt ? ' · ' + S.tk + ' ' + (bt.acierto * 100).toFixed(0) + '% de ' + bt.n : '') + '.' : ''); }
     const ex = q('.ex'); ex.replaceChildren();
     if (lock && pSide >= HIT) ex.append(el('span', 'hit', lado(lock.side === 'UP') + ' cobro LISTO · ' + Math.round(pSide * 100) + '%'));

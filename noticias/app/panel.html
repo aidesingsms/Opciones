@@ -23,6 +23,7 @@ main{padding:16px 20px 40px;display:grid;gap:16px;max-width:1700px;margin:0 auto
 .g2{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 @media(max-width:1100px){.g2,.g3{grid-template-columns:1fr}}
+@media(max-width:600px){main{padding:10px 8px 32px}main>*,.g2>*,.g3>*,.card,.card *{min-width:0}.filtros input{min-width:0;width:100%}select{max-width:100%}.sesgos{grid-template-columns:1fr}.mk{grid-template-columns:1fr 1fr}a,.h,.nota{overflow-wrap:anywhere}} /* movil-noticias v1 */
 .sesgos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .tk{background:#0a1120;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
 .tk.sel{outline:1px solid var(--cyan)}

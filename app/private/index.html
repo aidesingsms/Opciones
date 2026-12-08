@@ -40,6 +40,7 @@
   header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
   .status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--panel); white-space: nowrap; }
+  @media (max-width: 600px) { .pill { white-space: normal; max-width: 100%; } } /* movil-gatillos v1: la etiqueta de Webull no empuja la página */
   .pill.ok { background: var(--upbg); color: var(--up); border-color: transparent; }
   .pill.bad { background: var(--downbg); color: var(--down); border-color: transparent; }
   .pill.wait { background: var(--warnbg); color: var(--warn); border-color: transparent; }
@@ -1599,12 +1600,12 @@
     if (tk === S.sel) renderNews();
   }
   async function loadTvNews(tk) {
-    if (!mcp) return;
+    if (!mcp || NEWS.tvOff) return; // tvnews-off v1: el servidor aún no tiene mcp-tv-get-news
     try {
       const a = payload(await mcp.callTool(TVS, 'mcp-tv-get-news', { symbol: TVSYM[tk], limit: 15 }));
       const h = (a && a.data && a.data.headlines) || [];
       NEWS.tv[tk] = h.map((x) => ({ id: x.id, title: x.title, src: x.provider ? x.provider.name : 'TradingView', at: x.published * 1000, urgent: x.urgency === 1, url: x.link }));
-    } catch (e) { /* headlines are a bonus */ }
+    } catch (e) { if (e && e.code === 'no_disponible') NEWS.tvOff = true; /* headlines are a bonus */ }
     if (tk === S.sel) renderNews();
   }
   // Recent (60 min) news tone for a ticker, used in the trigger row.
