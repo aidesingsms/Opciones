@@ -13,3 +13,6 @@ __pycache__/
 node_modules/
 *.log
 kronos/hf/
+.claude/settings.local.json
+data/webull-token/
+data/users.json
