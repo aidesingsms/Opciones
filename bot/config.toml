@@ -16,12 +16,12 @@ panel_json  = "/panel/registro.json"             # documentos del panel
 datos_url   = "http://datos:8000"                # precios en vivo (streaming Webull del servicio datos)
 
 [riesgo]                       # reglas duras: se revisan antes que nada y no cuestan tokens
-inicio = "09:35"               # hora ET
+inicio = "09:30"               # hora ET  # reglas-dic v1 (antes "09:35")
 fin    = "15:30"
 zona_muerta = ["12:00", "13:30"]
-bloquear_zona_muerta = true    # false = la señal llega con aviso y baja un nivel de convicción
-rr_parcial_min = 0.5           # (parcial - entrada) / (entrada - stop)
-rr_final_min   = 1.2
+bloquear_zona_muerta = false    # false = la señal llega con aviso y baja un nivel de convicción  # reglas-dic v1 (antes true)
+rr_parcial_min = 0.3           # (parcial - entrada) / (entrada - stop)  # reglas-dic v1 (antes 0.5)
+rr_final_min   = 0  # reglas-dic v1 (antes 1.2)
 stop_atr_max   = 4.0
 cooldown_min   = 15            # misma acción y lado
 max_senales_dia = 10
@@ -87,3 +87,11 @@ distancia_r = 1.0              # después: stop a 1R del mejor precio, solo se m
 paso_r = 0.25                  # avisa cuando el trailing asegura +0.25R más (máx. 1 aviso por vela)
 hora_cierre = "15:55"          # aviso de cierre del día (acciones)
 avisar_cierre_motor = true     # al cerrar el motor (FALLIDA, etc.) recuerda que el corredor sigue
+
+[pausas]  # reglas-dic v1
+retesteo_call = false  # pausa de RETESTEO CALL quitada; true = volver a pausar
+
+[etrade]                       # etrade v2 — cierre del día con tu cuenta real (solo lectura, nunca opera)
+cierre = true
+hora_cierre = "16:10"          # hora ET
+sin_trades = true              # true = también avisa los días sin operaciones

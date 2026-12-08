@@ -208,6 +208,22 @@ class H(BaseHTTPRequestHandler):
             return self._kronos()
         if ruta == "/oficina/investigador" or ruta.startswith("/oficina/investigador/"):  # investigador v1
             return self._investigador()
+        if ruta == "/oficina/narrador-opciones" or ruta.startswith("/oficina/narrador-opciones/"):  # narrador-opciones-ruta v1
+            return self._nopciones()
+        if ruta == "/oficina/narrador" or ruta.startswith("/oficina/narrador/"):  # narrador-oficina v1
+            return self._narrador()
+        if ruta in ("/oficina/mercado", "/oficina/mercado/", "/oficina/mercado/index.html"):  # narrador-mercado v1
+            if ruta == "/oficina/mercado":
+                self.send_response(302)
+                self.send_header("Location", "/oficina/mercado/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            try:
+                with open(os.path.join(AQUI, "mercado.html"), "rb") as f:
+                    return self._enviar(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                return self._enviar(500, b"falta mercado.html", "text/plain")
         if ruta == "/oficina/noticias" or ruta.startswith("/oficina/noticias/"):  # noticias-agente v1
             return self._noticias()
         if ruta == "/oficina/contexto" or ruta.startswith("/oficina/contexto/"):  # contexto-pagina v1
@@ -234,6 +250,8 @@ class H(BaseHTTPRequestHandler):
         return self._enviar(404, b"no", "text/plain")
 
     def do_POST(self):  # noqa: N802
+        if self.path.split("?")[0] in ("/oficina/narrador/bot/api/parar", "/oficina/narrador/bot/api/reanudar"):  # panel-bot-oficina v1
+            return self._bot_post()
         # Única escritura de la oficina: deja tu aprobación/rechazo para que el lab la aplique.
         if self.path.split("?")[0] != "/oficina/lab/decidir":
             return self._enviar(404, b"no", "text/plain")
@@ -339,6 +357,74 @@ class H(BaseHTTPRequestHandler):
             return self._enviar(e.code, e.read(), "application/json")
         except Exception as ex:  # noqa: BLE001
             return self._enviar(502, json.dumps({"error": f"Servicio contexto sin respuesta: {ex}"}).encode(),
+                                "application/json")
+
+    def _bot_post(self):
+        """Parar / reanudar el bot de Polymarket (VPS nuevo). panel-bot-oficina v1"""
+        org = self.headers.get("Origin")
+        if org and org.split("://")[-1] != (self.headers.get("X-Forwarded-Host") or self.headers.get("Host")):
+            return self._json(403, {"ok": False, "msg": "Origen no permitido"})
+        ruta = self.path.split("?")[0]
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(min(n, 2048)) or b"{}") if n else {}
+        except Exception:  # noqa: BLE001
+            body = {}
+        if ruta.endswith("/reanudar"):
+            ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
+            with _lock:
+                b = _bloqueo.get(ip, [0, 0.0])
+                if b[0] >= 5 and time.time() - b[1] < 600:
+                    return self._json(429, {"ok": False, "msg": "Demasiados PIN incorrectos. Espera 10 minutos."})
+            if not pin_ok(str(body.get("pin", ""))):
+                with _lock:
+                    b = _bloqueo.get(ip, [0, 0.0])
+                    _bloqueo[ip] = [b[0] + 1 if time.time() - b[1] < 600 else 1, time.time()]
+                return self._json(403, {"ok": False, "msg": "PIN incorrecto" if os.path.exists(PIN_F) else "No hay PIN configurado en la VPS"})
+            with _lock:
+                _bloqueo.pop(ip, None)
+        url = os.environ.get("NARRADOR_URL", "http://2.25.89.216:8500") + ruta
+        try:
+            req = urllib.request.Request(url, data=b"{}", method="POST", headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                return self._enviar(r.status, r.read(), "application/json")
+        except Exception as ex:  # noqa: BLE001
+            return self._json(502, {"ok": False, "msg": f"El VPS del bot no respondió: {ex}"})
+
+    def _nopciones(self):
+        """Pasa la página y la API de Narrador Opciones (servicio 'narrador-opciones', solo lectura). narrador-opciones-ruta v1"""
+        if self.path.split("?")[0] == "/oficina/narrador-opciones":
+            self.send_response(302)
+            self.send_header("Location", "/oficina/narrador-opciones/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        url = os.environ.get("NOPC_URL", "http://narrador-opciones:8650") + self.path
+        try:
+            with urllib.request.urlopen(url, timeout=15) as r:
+                return self._enviar(r.status, r.read(), r.headers.get("Content-Type", "application/json"))
+        except urllib.error.HTTPError as e:
+            return self._enviar(e.code, e.read(), "application/json")
+        except Exception as ex:  # noqa: BLE001
+            return self._enviar(502, json.dumps({"error": f"Narrador Opciones sin respuesta: {ex}"}).encode(),
+                                "application/json")
+
+    def _narrador(self):
+        """Pasa la página y la API de Narrador (VPS nuevo, modo sombra, solo lectura). narrador-oficina v1"""
+        if self.path.split("?")[0] == "/oficina/narrador":
+            self.send_response(302)
+            self.send_header("Location", "/oficina/narrador/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        url = os.environ.get("NARRADOR_URL", "http://2.25.89.216:8500") + self.path
+        try:
+            with urllib.request.urlopen(url, timeout=8) as r:
+                return self._enviar(r.status, r.read(), r.headers.get("Content-Type", "application/json"))
+        except urllib.error.HTTPError as e:
+            return self._enviar(e.code, e.read(), "application/json")
+        except Exception as ex:  # noqa: BLE001
+            return self._enviar(502, json.dumps({"error": f"Narrador sin respuesta: {ex}"}).encode(),
                                 "application/json")
 
     def _json(self, codigo, d):

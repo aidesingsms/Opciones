@@ -42,6 +42,22 @@ app.use(session({
   cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 3 * 24 * 3600e3 }, // secure on HTTPS (Caddy); plain on the internal network (engine)
 }));
 
+// rol-narrador v1: un usuario con rol 'narrador' solo ve Aidesing Market (/oficina/narrador/), sin el panel del bot
+const NARRADOR_HOME = '/oficina/narrador/';
+const narradorPuede = (uri) => {
+  const p = String(uri || '').split('?')[0];
+  if (!p || /\.\.|%|\/\/|\\/.test(p)) return false;            // nada de rutas raras o codificadas
+  const q = p.toLowerCase();
+  if (q === '/oficina/narrador' || q === '/oficina/nav.js') return true;
+  return q.startsWith('/oficina/narrador/') && q !== '/oficina/narrador/bot' && !q.startsWith('/oficina/narrador/bot/');
+};
+app.use((req, res, next) => {
+  if (req.session.user?.role !== 'narrador') return next();
+  if (['/login', '/salir', '/api/yo'].includes(req.path)) return next();
+  if (req.method === 'GET' && !req.path.startsWith('/api/')) return res.redirect(NARRADOR_HOME);
+  return res.status(403).json({ error: { code: 'solo_narrador', message: 'Este usuario solo tiene acceso a Aidesing Market' } });
+});
+
 // 5 failed logins per 15 min per IP, then wait.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60e3, limit: 5, skipSuccessfulRequests: true, requestWasSuccessful: (req) => !!req.loginOk, // failures redirect (302), so mark success by hand
@@ -80,7 +96,17 @@ app.post('/login', loginLimiter, (req, res) => {
 });
 app.post('/salir', (req, res) => req.session.destroy(() => { res.clearCookie('opc.sid'); res.redirect('/login'); }));
 
-app.get('/api/yo', needLogin, (req, res) => res.json({ ...req.session.user, claude: claudeReady() })); // claude: an Anthropic key is configured
+app.get('/api/yo', needLogin, (req, res) => { // claude: an Anthropic key is configured
+  const u = req.session.user;
+  if (u.role === 'narrador') { // rol-narrador v1: Caddy (forward_auth) manda la ruta pedida en X-Forwarded-Uri
+    const uri = req.get('x-forwarded-uri');
+    if (!narradorPuede(uri)) {
+      const esPagina = (req.get('x-forwarded-method') || 'GET') === 'GET' && uri && !/\/api\//.test(uri.split('?')[0]);
+      return esPagina ? res.redirect(NARRADOR_HOME) : res.status(403).json({ error: { code: 'solo_narrador' } });
+    }
+  }
+  res.json({ ...u, claude: claudeReady() });
+});
 
 // ---- market data for the panel ----
 const SERVERS = new Set(['Webull', 'Interactive Brokers (IBKR)', 'Trading view', 'Crypto.com']);

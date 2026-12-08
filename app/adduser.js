@@ -1,5 +1,5 @@
 // Manage panel users from the server shell.
-//   node adduser.js add <usuario> <admin|lectura>   -> creates/resets the user and prints a random password once
+//   node adduser.js add <usuario> <admin|lectura|narrador>   -> creates/resets the user and prints a random password once
 //   node adduser.js del <usuario>
 //   node adduser.js list
 import crypto from 'node:crypto';
@@ -23,7 +23,7 @@ try {
     for (const [u, r] of Object.entries(users)) console.log(`${u}\t${r.role}\tcreado ${r.createdAt}`);
     if (!Object.keys(users).length) console.log('(sin usuarios)');
   } else {
-    console.log('Uso: node adduser.js add <usuario> <admin|lectura> | del <usuario> | list');
+    console.log('Uso: node adduser.js add <usuario> <admin|lectura|narrador> | del <usuario> | list');
     process.exitCode = 1;
   }
 } catch (e) { console.error('Error: ' + e.message); process.exitCode = 1; }

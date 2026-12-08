@@ -27,3 +27,10 @@ version = "MIXTO-v1"         # súbela cada vez que cambies las reglas del motor
 
 [db]
 ruta = "datos/registro.db"
+
+[etrade]   # etrade v2 — prima real del contrato ATM al activarse cada gatillo (solo lectura, nunca opera)
+activo = true
+url = "http://etrade:8081"
+desde = "09:30"            # hora ET: solo se cotiza dentro de este horario
+hasta = "16:00"
+timeout_seg = 8

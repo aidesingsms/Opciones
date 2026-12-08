@@ -1,0 +1,25 @@
+# etrade v1 — generado por el instalador
+services:
+  etrade:
+    build: .
+    container_name: etrade
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      ETRADE_SANDBOX_API_KEY: ${ETRADE_SANDBOX_API_KEY:-}
+      ETRADE_SANDBOX_API_KEY_SECRET: ${ETRADE_SANDBOX_API_KEY_SECRET:-}
+      ETRADE_PROD_API_KEY: ${ETRADE_PROD_API_KEY:-}
+      ETRADE_PROD_API_SECRET: ${ETRADE_PROD_API_SECRET:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    volumes:
+      - ./app:/srv/app:ro
+      - ./config.toml:/config/config.toml:ro
+      - ./datos:/datos
+    networks:
+      r0:
+        aliases: [etrade]
+networks:
+  r0:
+    external: true
+    name: opciones_default

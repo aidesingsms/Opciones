@@ -1,0 +1,1 @@
+{"name":"etrade-puente","private":true,"type":"module","dependencies":{"etrade-mcp":"1.0.2","@modelcontextprotocol/sdk":"1.17.5"}}

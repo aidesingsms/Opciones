@@ -294,6 +294,7 @@ const AG=[
  {id:'noticias',name:'Noticias',svc:'noticias · webull + haiku',c:'#ffb547',x:8.2,y:4.2,d:1,role:'Lee titulares de Webull (Fed, petróleo, aranceles, guerra, compras grandes) y el calendario macro; Haiku juzga el impacto y deja el sesgo por ticker para el motor. Solo contexto.'},
  {id:'flujo',name:'Flujo',svc:'flujo · webull',c:'#3ee08f',x:15.8,y:4.2,d:1,role:'Sigue el dinero: flujo de capital por tamaño de orden (grandes, medianas, chicas) en SPY, QQQ, TSLA y NVDA, y la actividad inusual de Webull. Sin IA: solo datos.'},
  {id:'jefe',name:'Mensajero',svc:'vigía · telegram',c:'#5aa8ff',x:20,y:11,d:-1,role:'Redacta la señal CALL/PUT y la manda a Telegram, con su parcial y cierre.'},
+ {id:'narrador',name:'Aidesing Market',svc:'aidesing market · btc + polymarket',c:'#4fd1c5',x:12,y:4.2,d:1,always:true,role:'Modo sombra en el VPS nuevo: calcula las ventanas de BTC de 5 y 15 min, bloquea la llamada al 80% y la compara con el precio de Polymarket US. Solo registra; no envía órdenes.'}, /* narrador-oficina v1 */
 ];
 const A={};
 const seatOf=a=>a.brain?[a.x,a.y]:[a.x,a.y-a.d*0.95];
@@ -370,7 +371,7 @@ function screenContent(a,q,big){
   if(!on){ctx.restore();return}
   ctx.lineWidth=1;
   if(a.id==='tm'){const n=a.state==='work'?7:3;for(let k=0;k<n;k++){ctx.strokeStyle=['#3ee08f','#ff4d6d','#ffd166','#e9fbff','#3ff0ff','#b98cff','#ff7a4d'][k];ctx.beginPath();let v=.55;for(let i=0;i<=20;i++){v+=(Math.sin(i*1.7+k*2.3+T*(a.state==='work'?3:.6))*.07);v=Math.max(.1,Math.min(.9,v));const p=qpt(q,.06+i*.044,v);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}ctx.stroke()}}
-  else if(a.id==='precios'||a.id==='analista'){ // velas
+  else if(a.id==='precios'||a.id==='analista'||a.id==='narrador'){ // velas
     for(let i=0;i<14;i++){const s=.08+i*.062,o=.5+Math.sin(i*1.3+(a.state==='work'?T*2:0)+a.x)*.18,c2=o+Math.sin(i*2.1+a.x)*.1,up=c2<o;const p1=qpt(q,s,Math.min(o,c2)),p2=qpt(q,s,Math.max(o,c2)),w=Math.max(1,Math.abs(qpt(q,s+.03,.5)[0]-qpt(q,s,.5)[0]));ctx.fillStyle=up?'#3ee08f':'#ff4d6d';ctx.fillRect(p1[0],p1[1],w,Math.max(1,p2[1]-p1[1]))}}
   else if(a.id==='registro'||a.id==='noticias'||a.id==='flujo'){for(let i=0;i<6;i++){const y=.18+i*.13,len=.2+((i*37+(a.state==='work'?T*3|0:0))%7)/10;const p=qpt(q,.1,y),r=qpt(q,.1+len*.8,y);ctx.strokeStyle=i%3?rgba(col,.8):'#3ee08f';ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(r[0],r[1]);ctx.stroke()}}
   else if(a.id==='riesgo'){const v=.2+.6*Math.abs(Math.sin(T*(a.state==='work'?2:.4)));for(const[s,cl]of[[.25,'#3ee08f'],[.5,'#ffb547'],[.75,'#ff4d6d']]){const p=qpt(q,s-.08,.85),r=qpt(q,s+.08,.85-(cl==='#ffb547'?v:.3+s*.3)*.7);ctx.fillStyle=rgba(cl,.8);ctx.fillRect(p[0],r[1],Math.abs(r[0]-p[0]),p[1]-r[1])}}
@@ -534,6 +535,7 @@ function nextStep(a){
     case'precios':return a.state==='alert'?'Revisar el puente de Webull: no llegan precios nuevos.':'Seguir leyendo Webull y dejar el precio de cada ticker en las bases.';
     case'motor':return MOTOR_DEAD?'Volver a publicar estado: revisar el contenedor del motor y la sesión.':act.length?`Vigilar ${act.map(x=>x.tk+' '+x.lado+' ('+x.estado+')').slice(0,3).join(', ')} hasta ACTIVADO o invalidación.`:'Esperar un retesteo o una ruptura en los tickers vigilados.';
     case'registro':{const ab=(D&&D.gatillos||[]).filter(g=>g.estado==='ABIERTO').length;return ab?`Seguir ${ab} gatillo${ab>1?'s':''} abierto${ab>1?'s':''} hasta su R final.`:'Guardar el próximo gatillo que publique el motor.'}
+    case'narrador':{if(!NR)return'Revisar que el servicio pm-sombra corra en el VPS nuevo.';const V=NR.ventanas&&NR.ventanas[5];return V&&!V.lock?'Esperar que la ventana de 5 min llegue a 80% después del 35% del tiempo.':'Registrar el resultado al cierre y el settlement oficial de Polymarket.'}
     case'riesgo':return'Revisar R:R, stop en ATR y edad del próximo gatillo.';
     case'tm':return'Simular el próximo gatillo que pase Riesgo: 10,000 sesiones.';
     case'analista':return'Pedirle a Claude la convicción cuando un gatillo pase Riesgo y el Time Machine.';
@@ -553,12 +555,14 @@ function found(a){
     case'flujo':{const x=FL&&FL.inu[0];return x?`${hhmm(x.ts)} ${x.ticker} · ${inuTxt(x.tipo)}`:'Sin actividad inusual todavía.'}
     case'noticias':{const n=NW&&NW.ultimas&&NW.ultimas[0];return n?`${hhmm(n.ts_pub||n.ts_visto)} [${n.impacto}] ${n.titulo_es||n.titulo}`:'Sin titulares todavía.'}
     case'registro':{const g=(D&&D.gatillos||[])[0];return g?`#${g.id} ${g.ticker} ${g.direccion} · ${g.estado}${g.r_final!=null?' · '+(+g.r_final).toFixed(2)+'R':''}`:'Sin gatillos guardados.'}
+    case'narrador':{const e=NR&&NR.eventos&&NR.eventos[0];return e?`${hhmm(e.ts)} ${e.texto}`:'Sin llamadas desde que arrancó el servicio.'}
     case'motor':return a.log[0]?a.log[0]:'Sin transiciones nuevas.';
   }
 }
 function screenOf(a){
   const dec=(D&&D.decisiones||[]).slice().sort((p,q)=>q.id-p.id);
   switch(a.id){
+    case'narrador':{const R=NR&&NR.record||{},fila=w=>{const r=R[w]&&R[w].hoy;return r?`<li><b>${w}</b> ${r.w}W ${r.l}L · precio PM ${r.precio==null?'—':'$'+r.precio.toFixed(2)} · PnL/acc ${r.pnl==null?'—':(r.pnl>=0?'+':'')+r.pnl.toFixed(2)}</li>`:''};return{t:'Aidesing Market vs Polymarket · hoy',html:(NR?`<div style="font:12px var(--mono);margin:2px 0 6px">BTC ${f2(NR.px)} · ${esc(nrVent(5))} · ${esc(nrVent(15))}</div><ul class="mini">${fila('5m')}${fila('15m')}</ul>`:'<p class="mini">Sin datos del VPS de Narrador.</p>')+'<p class="mini"><a href="/oficina/narrador/" style="color:var(--cyan)">Abrir Aidesing Market →</a></p>'}}
     case'precios':return{t:'Precios en vivo · esta sesión',canvas:'precios'};
     case'tm':{const r=dec.find(x=>x.tm&&x.tm.parcial);return{t:r?`${r.ticker} ${r.direccion} · 10,000 sesiones`:'Simulaciones',canvas:'tm',r}}
     case'registro':return{t:'R de los gatillos de hoy',canvas:'registro'};
@@ -685,7 +689,7 @@ function telegram(){const j=A.jefe,src=here(j)?j:A.motor;if(here(j))j.ring=Date.
 function cheerAll(ms=3500){const t=Date.now()+ms;for(const a of AG)if(here(a))a.cheer=t}
 
 /* ---------- horario (ET) ---------- */
-function desired(a){if(a.brain)return'seat';const n=et();if(n.dow===0||n.dow===6)return'away';const m=n.min;if(m<a.arr||m>=a.dep)return'away';if(m>=960&&m<985)return'meeting';return'seat'}
+function desired(a){if(a.brain||a.always)return'seat';const n=et();if(n.dow===0||n.dow===6)return'away';const m=n.min;if(m<a.arr||m>=a.dep)return'away';if(m>=960&&m<985)return'meeting';return'seat'}
 let busy=false;
 async function lock(fn){while(busy)await sleep(250);busy=true;try{await fn()}catch(e){}finally{busy=false}}
 function placeNow(a){const w=desired(a);a.path=[];if(w==='away'){a.hidden=true;a.walking=true;a.loc='away';a.px=DOOR[0];a.py=DOOR[1]}else if(w==='meeting'){const s=SPOTS[AG.filter(x=>!x.brain).indexOf(a)];a.hidden=false;a.walking=true;a.loc='meeting';a.px=s[0];a.py=s[1];a.face=[0,-1]}else{a.hidden=false;a.walking=false;a.loc='seat';const s=seatOf(a);a.px=s[0];a.py=s[1]}}
@@ -722,11 +726,27 @@ async function poll(){
     const r=await fetch('/oficina/datos',{cache:'no-store',credentials:'same-origin'});
     const ct=r.headers.get('content-type')||'';
     if(r.status===401||r.status===403||(r.redirected&&/login/.test(r.url))||!ct.includes('json')){loggedOut();return}
-    D=await r.json();RONDA++;update(D);pollNoticias();pollFlujo();
+    D=await r.json();RONDA++;update(D);pollNoticias();pollFlujo();pollNarrador();
   }catch(e){setPill('#pMotor','bad','SIN CONEXIÓN · reintento en 5 s')}
 }
 /* noticias-agente v1 */
 let NW=null,NW_VISTAS=new Set(),NW_PRIMERA=true;
+/* narrador-oficina v1 */
+let NR=null,NR_T=0,NR_VISTOS=new Set(),NR_PRIMERA=true;
+const nrPc=x=>x==null?'—':Math.round(x*100)+'%';
+function nrRec(w){const r=NR&&NR.record&&NR.record[w]&&NR.record[w].hoy;return r?`${r.w}W ${r.l}L`:'—'}
+function nrVent(w){const V=NR&&NR.ventanas&&NR.ventanas[w];if(!V)return`${w}m —`;const L=V.lock;return L?`${w}m ${L.lado==='UP'?'↑':'↓'} ${nrPc(L.p)}🔒`:`${w}m ↑${nrPc(V.p_up)}`}
+async function pollNarrador(){const a=A.narrador;if(!a||Date.now()-NR_T<10000)return;NR_T=Date.now();
+  try{const r=await fetch('/oficina/narrador/api/estado',{cache:'no-store',credentials:'same-origin'});if(!(r.headers.get('content-type')||'').includes('json'))throw 0;NR=await r.json();if(!NR.ok)throw 0}
+  catch(e){NR=null;setState(a,'alert','Sin respuesta del VPS de Narrador');return}
+  if(Date.now()-NR.ts>60000){setState(a,'alert','Narrador sin datos nuevos hace más de 1 min');return}
+  const reciente=(NR.eventos||[]).find(e=>Date.now()-e.ts<60000);
+  setState(a,reciente?'alert':'work',`BTC ${f2(NR.px)} · ${nrVent(5)} · ${nrVent(15)} · hoy 5m ${nrRec('5m')} · 15m ${nrRec('15m')}`);
+  for(const e of (NR.eventos||[]).slice(0,10).reverse()){const k=e.ts+e.texto;if(NR_VISTOS.has(k))continue;NR_VISTOS.add(k);if(NR_PRIMERA)continue;
+    const cls=e.tipo==='res'?(e.res==='W'?'call':'put'):(e.lado==='UP'?'call':'put');
+    say(a,e.texto,cls,e.tipo==='lock'?8000:5000);log(a,e.texto,hhmm(e.ts))}
+  NR_PRIMERA=false;
+}
 /* flujo-agente v1 */
 let FL=null,FL_T=0,FL_VISTAS=new Set(),FL_PRIMERA=true;
 const INU={ACCELERATED_RALLY:'subida acelerada',ACCELERATED_DECLINE:'caída acelerada',HIGH_LEVEL_PULLBACK:'retroceso desde máximos',LOW_LEVEL_REBOUND:'rebote desde mínimos',LARGE_BUY:'compra grande',LARGE_SELL:'venta grande',BLOCK_BUY:'bloque comprado',BLOCK_SELL:'bloque vendido',VOLUME_SURGE:'volumen disparado',NEW_HIGH:'nuevo máximo',NEW_LOW:'nuevo mínimo'};

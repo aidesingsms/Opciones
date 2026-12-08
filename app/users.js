@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 
 const DATA_DIR = process.env.DATA_DIR || './data';
 const FILE = path.join(DATA_DIR, 'users.json');
-export const ROLES = ['admin', 'lectura', 'motor']; // motor = the server's own 24/7 engine (not a person)
+export const ROLES = ['admin', 'lectura', 'motor', 'narrador']; // motor = the server's own 24/7 engine (not a person)
 
 export function load() {
   try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return {}; }

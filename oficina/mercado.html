@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narrador Mercado · 5m · 15m</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Orbitron:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="/vendor/d3.min.js"></script>
+<script src="/shim.js"></script>
+<style>
+/* narrador-mercado v1 · misma lógica que el Narrador de Claude, con los tickers de la oficina (sin BTC) */
+:root{color-scheme:dark;--bg:#061210;--panel:#0b1c18;--panel2:#0e2420;--ink:#e8f5ef;--muted:#86a89c;--line:#1d3a33;--up:#3fe08f;--down:#ff5f7e;--gold:#f2c14e;--blue:#7fa8ff;--warn:#f2c14e;--accent:#4fd1c5;--display:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+body{background:radial-gradient(900px 500px at 50% -10%,rgb(63 224 143/.10),transparent 60%),var(--bg)}
+.num{font-family:var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}.warn{color:var(--warn)}.muted{color:var(--muted)}.small{font-size:12.5px}
+main{max-width:640px;margin:0 auto;padding:10px 10px 64px;display:grid;gap:8px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+button{font:600 13px var(--display);cursor:pointer;min-height:34px;padding:3px 10px;border-radius:8px;border:1px solid var(--line);background:#0a1a16;color:var(--ink)}
+button[aria-pressed=true]{background:rgb(63 224 143/.14);color:var(--up);border-color:var(--up)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.colL,.colR{display:contents}
+#hdr{order:-3}#wins{order:1}#chartc{order:2}#narrc{order:3}.walls{order:4}#evc{order:5}
+@media(min-width:1100px){
+  main{max-width:1600px;grid-template-columns:minmax(0,1fr) 470px;grid-template-areas:"hdr hdr" "l r";align-items:start;padding:14px 18px 64px}
+  #hdr{grid-area:hdr}
+  .colL{display:grid;gap:8px;grid-area:l}.colR{display:grid;gap:8px;grid-area:r;position:sticky;top:10px}
+  .feed{max-height:340px!important}
+}
+.brand{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+.logo{width:40px;height:40px}
+.brand h1{margin:0;font:800 17px Orbitron,sans-serif;letter-spacing:.04em}
+.brand .sub{font:700 11px Orbitron,sans-serif;color:var(--up);letter-spacing:.08em}
+.clockb{text-align:right}.clockb b{display:block;font:600 20px var(--display);background:#0a1a16;border:1px solid var(--line);border-radius:6px;padding:0 8px}
+.tks{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.tks button{flex:none;min-height:32px}
+@media(min-width:1100px){.tks{flex-wrap:wrap;overflow:visible}}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;align-items:end;padding-top:6px}
+.hero .lab{font-size:13px;color:var(--muted)}
+.px{font:700 clamp(26px,7.4vw,42px)/1.05 var(--display)}
+.cond{border-left:2px solid var(--warn);padding-left:10px}
+.cond b{display:block;font:700 clamp(19px,5vw,25px)/1.1 "IBM Plex Sans",sans-serif}
+.err{color:var(--down);font-size:12px}
+.wins{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.win{position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));padding:8px 10px;display:grid;gap:2px;transition:border-color .3s,box-shadow .3s}
+.win.lu{border-color:var(--up);box-shadow:0 0 18px rgb(63 224 143/.25) inset}
+.win.ld{border-color:var(--down);box-shadow:0 0 18px rgb(255 95 126/.22) inset}
+.wtop{display:flex;justify-content:space-between;gap:6px;align-items:start}
+.wtop b{font-size:15px;display:block;line-height:1.1}.wtop .src{font-size:11px;color:var(--muted)}
+.rec{border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:11px;line-height:1.3;color:var(--muted);background:#0a1a16;display:flex;flex-wrap:wrap;gap:0 6px;align-items:baseline}
+.rec b{font:600 14px var(--display);color:var(--up)}
+.cd{font:600 18px var(--display)}
+.call{display:flex;justify-content:space-between;align-items:end;gap:6px;margin-top:2px}
+.callb{font:800 clamp(21px,6.2vw,32px)/1 "IBM Plex Sans",sans-serif;letter-spacing:.01em;white-space:nowrap}
+.callb.wait{color:#9fb3ad}
+.st{text-align:right;font-size:12px;color:var(--muted);line-height:1.2}
+.wr{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;align-items:baseline}
+.tgt{font:700 clamp(15px,4.4vw,19px) var(--display)}
+.wr .pr{font:600 14px var(--display)}
+.hit{border:1px solid var(--up);border-radius:6px;padding:1px 6px;font-weight:700;color:var(--up);font-size:12.5px}
+.chips{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:4px;margin-top:4px;font-size:11.5px;align-items:center}
+.chip{text-align:center;border-radius:5px;padding:2px 0;font-weight:700;background:#0a1a16;color:var(--muted);border:1px solid var(--line)}
+.chip.W{color:var(--up);background:rgb(63 224 143/.12);border-color:rgb(63 224 143/.35)}.chip.L{color:var(--down);background:rgb(255 95 126/.12);border-color:rgb(255 95 126/.35)}
+.ovl{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;opacity:0}
+.ovl.on{animation:ovl 4s ease-out forwards}
+@keyframes ovl{0%{opacity:0;transform:scale(.6)}12%{opacity:.85;transform:scale(1)}70%{opacity:.6}100%{opacity:0}}
+@media(max-width:380px){.st{font-size:11px}}
+.chead{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.chead h2{margin:0;font-size:17px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{min-height:30px;padding:2px 8px}
+.lvrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:12.5px;margin-top:6px}
+.lvrow b{font-family:var(--display)}
+.lvrow div:nth-child(2){text-align:center}.lvrow div:nth-child(3){text-align:right}
+.obrow{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px;padding-top:3px}
+.obrow b.up{color:var(--up)}.obrow b.down{color:var(--down)}
+.fig{position:relative;margin-top:2px}
+.fig svg{display:block;width:100%;height:auto}
+.nar-co{animation:narfade 9s linear forwards}
+@keyframes narfade{0%{opacity:0}4%{opacity:1}78%{opacity:1}100%{opacity:0}}
+.reads{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12.5px;border-top:1px solid var(--line);padding-top:5px}
+.reads b{color:var(--up)}.reads b.dn{color:var(--down)}
+.pres{display:grid;gap:2px;margin-top:6px;font-size:13px}
+.pres .row{display:flex;justify-content:space-between;gap:8px}
+.bar{height:10px;border-radius:6px;background:var(--down);overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--up);transition:width .5s;box-shadow:0 0 10px rgb(63 224 143/.6)}
+@media(max-width:420px){.reads{grid-template-columns:1fr}}
+.narr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start}
+.bot{width:64px;height:64px}
+.nh{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.nh b{font:800 13.5px Orbitron,sans-serif;letter-spacing:.06em;color:var(--up)}
+.nh b::before{content:"● ";color:var(--up)}
+.narr p{margin:4px 0 0;font-size:15.5px;line-height:1.35}
+.walls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.walls .card{display:flex;justify-content:space-between;gap:6px;align-items:baseline;padding:8px 10px;font-size:13px}
+.walls b{font-family:var(--display);text-align:right}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:12.5px;max-height:200px;overflow:auto}
+.feed li{display:grid;grid-template-columns:3.3em minmax(0,1fr) auto;gap:8px;border-left:2px solid var(--line);padding:2px 8px}
+.feed li.u{border-left-color:var(--up)}.feed li.d{border-left-color:var(--down)}.feed li.n{border-left-color:var(--warn)}
+.note{font-size:12px;color:var(--muted);margin:0}
+details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<main>
+<header class="card" id="hdr">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#0a1a16" stroke="#3fe08f" stroke-width="2"/><path d="M11 25 L17 17 L22 21 L29 12" fill="none" stroke="#3fe08f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="12" r="2.6" fill="#f2c14e"/></svg>
+    <div><h1>AIDESING · NARRADOR MERCADO</h1><div class="sub">0DTE · VENTANAS 5M · 15M · GEX</div></div>
+    <div class="clockb"><span class="small muted" id="sesslab">Cierre de sesión</span><b id="sessclk">--:--:--</b></div>
+  </div>
+  <div class="tks" id="tks" role="group" aria-label="Ticker"></div>
+  <div class="hero">
+    <div><div class="lab" id="tkname">SPY · dólares</div><div class="px" id="px">—</div><div class="small num" id="chg"></div></div>
+    <div class="cond"><div class="lab">Condición del mercado · 1m <span id="condar"></span></div><b id="cond" class="warn">—</b></div>
+  </div>
+  <div class="err" id="err" hidden></div>
+</header>
+
+<div class="colL">
+<section class="card" id="chartc">
+  <div class="chead"><h2 id="chtitle">Velas de SPY</h2>
+    <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="5">5m</button><button data-tf="15">15m</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button></div></div>
+  <div class="lvrow"><div>Soporte 1m <b class="up" id="sup">—</b></div><div>Resist. 1m <b class="down" id="res">—</b></div><div>VWAP 1m <b id="vwap">—</b></div></div>
+  <div class="obrow"><span id="ob">Order block</span><span id="conf">Esperando confirmación</span></div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Velas con niveles y eventos"></svg></div>
+  <div class="reads"><div>Vela anterior: <b id="r1">—</b></div><div>Última vela cerrada: <b id="r2">—</b></div></div>
+  <div class="pres">
+    <div class="row"><span class="up" id="buyp">Compra —</span><span class="muted">Últimos 60 s</span><span class="down" id="sellp">Venta —</span></div>
+    <div class="bar"><i id="barb" style="width:50%"></i></div>
+    <div class="row num muted"><span id="buyv">—</span><span id="flowsrc" class="small"></span><span id="sellv">—</span></div>
+  </div>
+</section>
+</div>
+
+<div class="colR">
+<section class="wins" id="wins" aria-label="Ventanas de 5 y 15 minutos"></section>
+<section class="card" id="narrc">
+  <div class="narr">
+    <svg class="bot" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe9e2"/><stop offset="1" stop-color="#7fa59b"/></linearGradient></defs><line x1="32" y1="6" x2="32" y2="13" stroke="#7fa59b" stroke-width="2"/><circle cx="32" cy="5" r="3" fill="#3fe08f"/><rect x="12" y="13" width="40" height="30" rx="11" fill="url(#bg1)"/><rect x="17" y="19" width="30" height="17" rx="7" fill="#06221c"/><circle id="eyeL" cx="26" cy="27.5" r="3.4" fill="#3fe08f"/><circle id="eyeR" cx="38" cy="27.5" r="3.4" fill="#3fe08f"/><rect x="20" y="45" width="24" height="14" rx="6" fill="url(#bg1)"/><rect x="27" y="49" width="10" height="5" rx="2" fill="#06221c"/></svg>
+    <div><div class="nh"><b id="nt">VIGILANCIA DEL MERCADO</b><button id="voice" aria-pressed="false">Voz off</button></div><p id="nx">Esperando la próxima llamada o un movimiento grande.</p></div>
+  </div>
+</section>
+<div class="walls">
+  <div class="card"><span class="muted">Muro de compra (PUT)</span><b class="up" id="bw">—</b></div>
+  <div class="card"><span class="muted">Muro de venta (CALL)</span><b class="down" id="aw">—</b></div>
+</div>
+<section class="card" id="evc">
+  <div class="nh" style="margin-bottom:6px"><b style="color:var(--accent)">EVENTOS DE HOY</b><span class="small muted" id="stat"></span></div>
+  <ul class="feed" id="feed"></ul>
+  <details style="margin-top:8px"><summary>Cómo se calcula</summary><p class="note" style="margin-top:6px">Cada ventana empieza en el reloj (:00, :05… y :00, :15…). El <b>objetivo</b> es el precio de apertura de la ventana. La probabilidad de que la vela de 5 o 15 min cierre arriba del objetivo sale de la distancia al objetivo, el tiempo que falta y la volatilidad de las últimas 30 velas de 1 min (sin tendencia). La llamada se <b>bloquea</b> cuando un lado llega a 80% después de pasado el 35% de la ventana, y ya no cambia. <b>Win</b> = la vela cierra del lado bloqueado, <b>Loss</b> = cierra del otro lado, <b>Pass</b> = nunca se bloqueó. El récord del día incluye las ventanas anteriores recalculadas con velas de 1 min. <b>Cobro listo</b> = el lado bloqueado está en 99% o más. Los muros son el Put Wall y el Call Wall del GEX (Webull), y el imán es el strike con más gamma positiva cerca del precio. Datos de Webull a través del servidor de la oficina. Es información para tus 0DTE, no una orden.</p></details>
+</section>
+</div>
+</main>
+
+<script>
+{
+const WB = 'Webull';
+const TKS = ['SPY', 'QQQ', 'IWM', 'TSLA', 'NVDA', 'SPCX', 'AAPL', 'AMZN', 'GOOGL', 'MSFT', 'META', 'AMD', 'MRVL', 'MSTR', 'PLTR', 'MU'];
+const ETF = new Set(['SPY', 'QQQ', 'IWM']);
+const $ = (id) => document.getElementById(id);
+const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+const f2 = (n) => (n == null || !isFinite(n) ? '—' : d3.format(',.2f')(n));
+const money = (n) => { if (n == null || !isFinite(n)) return '—'; const a = Math.abs(n); return '$' + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : (a / 1e3).toFixed(1) + 'K'); };
+const etFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const etDayF = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }), etDay = (t) => etDayF.format(new Date(t));
+const wdF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' });
+const etMin = (t) => { const [h, m] = etFmt.format(new Date(t)).split(':').map(Number); return h * 60 + m; };
+const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const Phi = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp((-x * x) / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+const payload = (r) => { if (r && r.payload !== undefined) return typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload; const t = r && r.content && r.content[0] && r.content[0].text; if (!t) return null; const i = t.search(/[[{]/); return i >= 0 ? JSON.parse(t.slice(i)) : null; };
+const listOf = (a) => (Array.isArray(a) ? a : (a && (a.data || a.list || a.result)) || []);
+const NYSE_CLOSED = new Set(['2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24']);
+const NYSE_EARLY = new Set(['2026-12-24', '2027-11-26']);
+function rthNow(t) { const d = etDay(t), wd = wdF.format(new Date(t)); if (wd === 'Sat' || wd === 'Sun' || NYSE_CLOSED.has(d)) return null; const m = etMin(t), cl = NYSE_EARLY.has(d) ? 780 : 960; return m >= 570 && m < cl ? { close: cl } : null; }
+const LOCK = 0.8, LOCK_AFTER = 0.35, HIT = 0.99, LIFE = 9000;
+
+const S = { tk: 'SPY', bars: [], live: null, ticks: [], seenTk: new Set(), gex: null, gexAt: 0, gexErr: null, err: null, tf: 1, wide: false, zoom: false,
+  seen: new Map(), init: false, last: { p: null, t: 0 }, narr: { key: '', at: 0 }, voice: false, cur: { 5: null, 15: null }, mom: [] };
+try { S.voice = localStorage.getItem('nm-voz') === '1'; const t = localStorage.getItem('nm-tk'); if (TKS.includes(t)) S.tk = t; } catch (e) {}
+
+// ---------- velas e indicadores ----------
+function withVwap(rows) { let pv = 0, vv = 0; return rows.map((b) => { pv += ((b.h + b.l + b.c) / 3) * (b.v || 1); vv += b.v || 1; return { ...b, vwap: pv / vv }; }); }
+function agg(rows, tf) {
+  if (tf === 1) return rows;
+  const out = []; for (const b of rows) { const k = Math.floor(b.t / (tf * 60000)) * tf * 60000, l = out[out.length - 1];
+    if (l && l.t === k) { l.h = Math.max(l.h, b.h); l.l = Math.min(l.l, b.l); l.c = b.c; l.v += b.v; l.vwap = b.vwap; } else out.push({ ...b, t: k }); }
+  return out;
+}
+const closedBars = () => S.bars.filter((b) => b.t + 60000 <= Date.now());
+function atr1(B) { const r = B.slice(-15).map((b) => b.h - b.l); return r.length ? d3.mean(r) : 0; }
+function sigma1(B) { const c = B.slice(-31).map((b) => b.c), lr = c.slice(1).map((x, i) => Math.log(x / c[i])); return Math.max(lr.length > 4 ? d3.deviation(lr) : 0, 0.00025); }
+function pivots(B) {
+  const X = B.slice(-60); let hi = null, lo = null;
+  for (let i = 2; i < X.length - 2; i++) { const w = [X[i - 2], X[i - 1], X[i + 1], X[i + 2]]; if (w.every((x) => X[i].h >= x.h)) hi = X[i].h; if (w.every((x) => X[i].l <= x.l)) lo = X[i].l; }
+  return { r: hi ?? (X.length ? d3.max(X, (b) => b.h) : null), s: lo ?? (X.length ? d3.min(X, (b) => b.l) : null) };
+}
+function orderBlock(B) {
+  const A = atr1(B); if (!A || B.length < 10) return null; let ob = null;
+  for (let i = Math.max(0, B.length - 90); i < B.length - 1; i++) {
+    const b = B[i], nx = B.slice(i + 1, i + 4);
+    if (b.c < b.o && nx.some((n) => n.c >= b.h + 1.5 * A)) ob = { type: 'alcista', lo: b.l, hi: b.h, i };
+    if (b.c > b.o && nx.some((n) => n.c <= b.l - 1.5 * A)) ob = { type: 'bajista', lo: b.l, hi: b.h, i };
+  }
+  if (ob && B.slice(ob.i + 4).some((n) => (ob.type === 'alcista' ? n.c < ob.lo : n.c > ob.hi))) return null;
+  return ob;
+}
+
+// ---------- ventanas de 5 / 15 minutos ----------
+function probUp(px, target, B, msLeft) { const s = sigma1(B), m = Math.max(0.05, msLeft / 60000); return Phi(Math.log(px / target) / (s * Math.sqrt(m))); }
+function replay(W) {
+  const ms = W * 60000, B = closedBars(), out = new Map(); if (B.length < 5) return out;
+  const day = etDay(B[B.length - 1].t), byW = d3.group(B.filter((b) => etDay(b.t) === day), (b) => Math.floor(b.t / ms) * ms);
+  for (const [st, bs] of byW) {
+    if (st + ms > Date.now() || bs.length < W * 0.6) continue;
+    const target = bs[0].o; let lock = null;
+    for (const b of bs) {
+      const end = b.t + 60000, left = st + ms - end; if (left <= 0) break;
+      const i = B.indexOf(b), p = probUp(b.c, target, B.slice(Math.max(0, i - 31), i + 1), left), lead = p >= 0.5 ? 'UP' : 'DOWN', pl = Math.max(p, 1 - p);
+      if (!lock && (end - st) / ms >= LOCK_AFTER && pl >= LOCK) lock = { side: lead, p: pl };
+    }
+    const close = bs[bs.length - 1].c, res = !lock ? 'P' : (close > target) === (lock.side === 'UP') && close !== target ? 'W' : 'L';
+    out.set(st, { res, lock, target, close });
+  }
+  return out;
+}
+const histKey = (W) => 'nm-h-' + S.tk + '-' + W + '-' + etDay(Date.now());
+function liveHist(W) { try { return JSON.parse(localStorage.getItem(histKey(W)) || '{}'); } catch (e) { return {}; } }
+function saveLive(W, st, rec) { const h = liveHist(W); h[st] = rec; try { localStorage.setItem(histKey(W), JSON.stringify(h)); } catch (e) {} }
+function stepWindow(W) {
+  const ms = W * 60000, now = Date.now(), st = Math.floor(now / ms) * ms, px = S.last.p;
+  const open = rthNow(now);
+  let C = S.cur[W];
+  if (C && C.st !== st) {
+    const close = C.lastP, res = !C.lock ? 'P' : (close > C.target) === (C.lock.side === 'UP') && close !== C.target ? 'W' : 'L';
+    if (close != null && C.target != null) { saveLive(W, C.st, { res, lock: C.lock, target: C.target, close }); if (C.lock) flash(W, res); }
+    C = null;
+  }
+  if (!open || px == null) { S.cur[W] = C; return; }
+  if (!C) { const b0 = S.bars.find((b) => b.t >= st && b.t < st + ms); C = S.cur[W] = { st, target: b0 ? b0.o : px, lock: null, lastP: px }; }
+  const B = closedBars(), left = st + ms - now, p = probUp(px, C.target, B, left), lead = p >= 0.5 ? 'UP' : 'DOWN', pl = Math.max(p, 1 - p);
+  C.lastP = px; C.p = p;
+  if (!C.lock && (now - st) / ms >= LOCK_AFTER && pl >= LOCK) { C.lock = { side: lead, p: pl, at: now }; say(S.tk + ' · LLAMADA ' + W + ' MIN', S.tk + ': ventana de ' + W + ' minutos bloqueada ' + (lead === 'UP' ? 'arriba' : 'abajo') + ' con ' + Math.round(pl * 100) + ' por ciento. Objetivo ' + f2(C.target) + '.', 'lock' + W + st); }
+}
+function record(W) {
+  const R = replay(W), L = liveHist(W); for (const k in L) R.set(Number(k), L[k]);
+  const list = [...R.entries()].sort((a, b) => b[0] - a[0]).map((x) => x[1]);
+  const w = list.filter((x) => x.res === 'W').length, l = list.filter((x) => x.res === 'L').length, locks = list.filter((x) => x.lock);
+  return { list, w, l, rate: w + l ? w / (w + l) : null, avg: locks.length ? d3.mean(locks, (x) => x.lock.p) : null };
+}
+const winEls = {};
+function buildWins() {
+  for (const W of [5, 15]) {
+    const c = el('div', 'win'); c.innerHTML = '<div class="wtop"><div><b></b><span class="src"></span></div><div class="cd num"></div></div>' +
+      '<div class="rec"><b></b><span>efectividad hoy</span><span class="wl num"></span><span>bloqueo prom. <span class="avg num"></span></span></div>' +
+      '<div class="call"><div class="callb wait"></div><div class="st"><div class="lk"></div></div></div>' +
+      '<div class="wr"><span class="muted tl"></span><span class="tgt"></span></div><div class="wr"><span class="cl"></span><span class="muted df num"></span></div>' +
+      '<div class="wr"><span class="pr up pu"></span><span class="pr down pd"></span></div><div class="wr ex"></div>' +
+      '<div class="chips"><span class="muted">Nuevo → viejo</span><span class="chip"></span><span class="chip"></span><span class="chip"></span></div><div class="ovl"></div>';
+    c.querySelector('.wtop b').textContent = W + ' minutos'; c.querySelector('.src').textContent = W === 5 ? 'Vela de 5 min' : 'Vela de 15 min';
+    c.querySelector('.tl').textContent = W === 5 ? '— objetivo 5m' : '--- objetivo 15m';
+    c.querySelector('.tgt').style.color = W === 5 ? 'var(--gold)' : 'var(--blue)';
+    $('wins').append(c); winEls[W] = c;
+  }
+}
+function flash(W, res) {
+  const o = winEls[W] && winEls[W].querySelector('.ovl'); if (!o) return;
+  o.innerHTML = res === 'W' ? '<svg viewBox="0 0 100 100" width="78%"><path d="M14 54 L40 78 L88 22" fill="none" stroke="#3fe08f" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/></svg>' : '<svg viewBox="0 0 100 100" width="62%"><path d="M22 22 L78 78 M78 22 L22 78" fill="none" stroke="#ff5f7e" stroke-width="14" stroke-linecap="round" opacity=".7"/></svg>';
+  o.classList.remove('on'); void o.offsetWidth; o.classList.add('on');
+  say(res === 'W' ? 'GANADA ' + W + ' MIN' : 'PERDIDA ' + W + ' MIN', 'La ventana de ' + W + ' minutos cerró ' + (res === 'W' ? 'a favor de la llamada.' : 'en contra de la llamada.'), 'res' + W + Date.now());
+}
+function renderWins() {
+  for (const W of [5, 15]) {
+    const c = winEls[W], C = S.cur[W], R = record(W), ms = W * 60000, now = Date.now(), q = (s) => c.querySelector(s);
+    const open = rthNow(now);
+    q('.rec b').textContent = R.rate == null ? '—' : (R.rate * 100).toFixed(1) + '%'; q('.wl').textContent = R.w + 'W · ' + R.l + 'L';
+    q('.avg').textContent = R.avg == null ? '—' : (R.avg * 100).toFixed(1) + '%';
+    q('.cd').textContent = open ? mmss(Math.floor(now / ms) * ms + ms - now) : '--:--';
+    const lock = C && C.lock, cb = q('.callb');
+    cb.textContent = !open ? 'CERRADO' : lock ? (lock.side === 'UP' ? '↑ ARRIBA' : '↓ ABAJO') : 'ESPERA';
+    cb.className = 'callb ' + (lock ? (lock.side === 'UP' ? 'up' : 'down') : 'wait');
+    c.className = 'win' + (lock ? (lock.side === 'UP' ? ' lu' : ' ld') : '');
+    q('.lk').textContent = lock ? 'Bloqueada' : open ? 'Revisando' : 'Sin sesión';
+    q('.tgt').textContent = C ? '$' + f2(C.target) : '—';
+    const d = C && S.last.p != null ? S.last.p - C.target : null;
+    q('.df').textContent = d == null ? '' : (d >= 0 ? '+' : '−') + '$' + f2(Math.abs(d));
+    q('.df').className = 'num df ' + (d == null ? 'muted' : d >= 0 ? 'up' : 'down');
+    const pSide = lock && C.p != null ? (lock.side === 'UP' ? C.p : 1 - C.p) : null;
+    q('.cl').innerHTML = ''; q('.cl').append(el('b', lock ? (lock.side === 'UP' ? 'up' : 'down') : 'muted', lock ? 'Llamada ' + (pSide * 100).toFixed(1) + '%' : 'Llamada —'));
+    q('.pu').textContent = C && C.p != null ? '↑ ' + (C.p * 100).toFixed(1) + '%' : '↑ —'; q('.pd').textContent = C && C.p != null ? '↓ ' + ((1 - C.p) * 100).toFixed(1) + '%' : '↓ —';
+    const ex = q('.ex'); ex.replaceChildren();
+    if (lock && pSide >= HIT) ex.append(el('span', 'hit', (lock.side === 'UP' ? 'Cobro ↑' : 'Cobro ↓') + ' LISTO · ' + Math.round(pSide * 100) + '%'));
+    else ex.append(el('span', 'muted', 'Salida'), el('span', null, lock ? (pSide >= 0.95 ? 'En el techo' : 'Al cierre de la vela') : 'Tras la llamada'));
+    const ch = c.querySelectorAll('.chip'); R.list.slice(0, 3).forEach((x, i) => { ch[i].textContent = x.res === 'W' ? 'Win' : x.res === 'L' ? 'Loss' : 'Pass'; ch[i].className = 'chip ' + x.res; });
+    for (let i = R.list.length; i < 3; i++) { ch[i].textContent = '—'; ch[i].className = 'chip'; }
+  }
+}
+
+// ---------- niveles GEX ----------
+function levels() {
+  const G = S.gex, px = S.last.p; if (!G || !px) return {};
+  const st = G.strikes, near = st.filter((x) => Math.abs(x.strike - px) / px <= 0.015);
+  const pick = (f, up) => { let b = null; for (const s of st) if ((up ? s.strike >= px * 0.995 : s.strike <= px * 1.005) && f(s) > 0 && (!b || f(s) > f(b))) b = s; return b ? b.strike : null; };
+  const mag = near.filter((x) => x.net > 0).sort((a, b) => b.net - a.net)[0];
+  return { call: pick((s) => s.callOI, true), put: pick((s) => s.putOI, false), iman: mag ? mag.strike : null, flip: G.flip, total: G.total };
+}
+
+// ---------- eventos en cierres de 1 min ----------
+function events() {
+  const B = closedBars(), lv = levels(), A = atr1(B), out = []; if (B.length < 3 || !A) return { ev: out, A };
+  const day = etDay(B[B.length - 1].t), V = withVwap(B.filter((b) => etDay(b.t) === day)), i0 = B.length - V.length;
+  const push = (b, type, side, text, price, gap) => { const p = out.filter((e) => e.type === type).pop(); if (p && b.t - p.bt <= (gap || 0) * 60000) return; out.push({ k: type + '|' + b.t, bt: b.t, at: b.t + 60000, type, side, text, price }); };
+  let armC = true, armP = true, lastBrk = null, lastTight = -9;
+  for (let j = 1; j < V.length; j++) {
+    const p = V[j - 1], b = V[j], gi = i0 + j, prior = B.slice(Math.max(0, gi - 15), gi), R = d3.max(prior, (x) => x.h), Sp = d3.min(prior, (x) => x.l), body = Math.abs(b.c - b.o), rg = b.h - b.l || 1e-9;
+    if (lv.iman != null) { if (p.c <= lv.iman && b.c > lv.iman) push(b, 'ximan', 'u', 'CRUZÓ IMÁN ↑', lv.iman); else if (p.c >= lv.iman && b.c < lv.iman) push(b, 'ximan', 'd', 'CRUZÓ IMÁN ↓', lv.iman); }
+    if (p.c <= p.vwap && b.c > b.vwap) push(b, 'xvwap', 'u', 'CRUZÓ VWAP ↑', b.vwap); else if (p.c >= p.vwap && b.c < b.vwap) push(b, 'xvwap', 'd', 'CRUZÓ VWAP ↓', b.vwap);
+    if (prior.length >= 10) {
+      if (b.c > R && p.c <= R) { push(b, 'brk', 'u', 'RUPTURA ↑', R, 2); lastBrk = { side: 'u', lv: R, j }; }
+      else if (b.c < Sp && p.c >= Sp) { push(b, 'brk', 'd', 'RUPTURA ↓', Sp, 2); lastBrk = { side: 'd', lv: Sp, j }; }
+      else if (lastBrk && j - lastBrk.j <= 3 && (lastBrk.side === 'u' ? b.c < lastBrk.lv : b.c > lastBrk.lv)) { push(b, 'fail', lastBrk.side === 'u' ? 'd' : 'u', 'RUPTURA FALLIDA', lastBrk.lv); lastBrk = null; }
+      if (b.h >= R - 0.25 * A && (b.h - Math.max(b.o, b.c)) >= 2 * body && (b.h - Math.max(b.o, b.c)) / rg >= 0.55) push(b, 'star', 'd', 'ESTRELLA EN RESISTENCIA', b.h, 3);
+    }
+    if (rg < 0.3 * A && j - lastTight >= 6) { lastTight = j; push(b, 'tight', 'n', 'VELA ESTRECHA', b.c); }
+    if (lv.call != null && b.h >= lv.call) push(b, 'call', b.c > lv.call ? 'u' : 'd', b.c > lv.call ? 'ROMPIÓ CALL WALL' : 'RECHAZO EN CALL WALL', lv.call, 3);
+    if (lv.put != null && b.l <= lv.put) push(b, 'put', b.c < lv.put ? 'd' : 'u', b.c < lv.put ? 'ROMPIÓ PUT WALL' : 'REBOTE EN PUT WALL', lv.put, 3);
+    if (lv.call != null) { const d = lv.call - b.c; if (armC && d > 0 && d <= 0.6 * A && b.c > p.c) { armC = false; push(b, 'ncall', 'u', 'LLEGANDO A CALL WALL', lv.call); } else if (d > 1.5 * A) armC = true; }
+    if (lv.put != null) { const d = b.c - lv.put; if (armP && d > 0 && d <= 0.6 * A && b.c < p.c) { armP = false; push(b, 'nput', 'd', 'LLEGANDO A PUT WALL', lv.put); } else if (d > 1.5 * A) armP = true; }
+  }
+  return { ev: out, A };
+}
+const TITLE = { ximan: 'CRUCE DEL IMÁN', xvwap: 'CRUCE DEL VWAP', brk: 'CRUCE DE NIVEL', fail: 'RUPTURA FALLIDA', star: 'ESTRELLA EN RESISTENCIA', tight: 'VELA ESTRECHA', call: 'CALL WALL', put: 'PUT WALL', ncall: 'VIGILANCIA DE MURO', nput: 'VIGILANCIA DE MURO' };
+function why(e, lv) {
+  const u = e.side === 'u', pos = lv.total != null && lv.total >= 0;
+  switch (e.type) {
+    case 'ximan': return u ? 'El precio cerró encima del imán ' + f2(e.price) + '. Si se sostiene, el siguiente objetivo es el Call Wall ' + f2(lv.call) + '.' : 'El precio cerró debajo del imán ' + f2(e.price) + '. Si no lo recupera, el Put Wall ' + f2(lv.put) + ' queda a la vista.';
+    case 'xvwap': return u ? 'Cierre encima del VWAP ' + f2(e.price) + '. Los compradores del día toman el control; para un CALL, que el retesteo aguante aquí.' : 'Cierre debajo del VWAP ' + f2(e.price) + '. Los vendedores del día toman el control; para un PUT, que el retesteo falle aquí.';
+    case 'brk': return u ? 'El precio cerró por encima de la resistencia de un minuto en ' + f2(e.price) + '. Mira si la siguiente vela se sostiene arriba.' : 'El precio perdió el soporte de un minuto en ' + f2(e.price) + '. Mira si la siguiente vela se queda abajo.';
+    case 'fail': return 'La ruptura de ' + f2(e.price) + ' no se sostuvo: la vela cerró de vuelta del otro lado. Cuidado con la trampa.';
+    case 'star': return 'Mecha larga arriba cerca de la resistencia: los vendedores rechazaron el máximo en ' + f2(e.price) + '.';
+    case 'tight': return 'Vela muy pequeña: el mercado está comprimido. Suele venir un movimiento más grande; espera la dirección.';
+    case 'ncall': return 'El precio se acerca al Call Wall ' + f2(e.price) + '. ' + (pos ? 'Con GEX positivo lo normal es que frene aquí.' : 'Con GEX negativo, si rompe puede acelerar.');
+    case 'nput': return 'El precio se acerca al Put Wall ' + f2(e.price) + '. ' + (pos ? 'Con GEX positivo lo normal es que rebote aquí.' : 'Con GEX negativo, si lo pierde puede acelerar.');
+    case 'call': return u ? 'La vela cerró por encima del Call Wall ' + f2(e.price) + ': ruptura del muro.' : 'Tocó el Call Wall ' + f2(e.price) + ' y cerró adentro: rechazo.';
+    case 'put': return u ? 'Tocó el Put Wall ' + f2(e.price) + ' y cerró adentro: rebote.' : 'La vela cerró por debajo del Put Wall ' + f2(e.price) + ': ruptura del muro.';
+  }
+  return '';
+}
+function read(b) {
+  if (!b) return ['—', false]; const r = b.h - b.l || 1e-9, pos = (b.c - b.l) / r, top = (b.h - Math.max(b.o, b.c)) / r, bot = (Math.min(b.o, b.c) - b.l) / r;
+  if (top > 0.5 && pos < 0.4) return ['Cayó desde el máximo', true];
+  if (bot > 0.5 && pos > 0.6) return ['Rebotó desde el mínimo', false];
+  if (b.c > b.o) return [pos >= 0.8 ? 'Cerró cerca del máximo' : 'Cerró arriba', false];
+  if (b.c < b.o) return [pos <= 0.2 ? 'Cerró cerca del mínimo' : 'Cerró abajo', true];
+  return ['Indecisión', false];
+}
+function pressure() {
+  const now = Date.now(), w = S.ticks.filter((t) => now - t.at <= 60000 && t.t >= now - 120000), b = d3.sum(w.filter((t) => t.s > 0), (t) => t.v * t.p), s = d3.sum(w.filter((t) => t.s < 0), (t) => t.v * t.p);
+  return b + s > 0 ? { b, s, bp: b / (b + s) } : null;
+}
+
+// ---------- narrador (con voz) ----------
+function say(title, text, key) {
+  if (S.narr.key === key) return; S.narr = { key, at: Date.now(), title, text };
+  $('nt').textContent = title; $('nx').textContent = text;
+  for (const id of ['eyeL', 'eyeR']) { const e = $(id); e.setAttribute('r', 1.2); setTimeout(() => e.setAttribute('r', 3.4), 160); }
+  if (S.voice && window.speechSynthesis) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'es-US'; u.rate = 1.05; const v = speechSynthesis.getVoices().find((x) => /^es/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
+}
+function ambient(E, lv) {
+  if (Date.now() - S.narr.at < 18000) return;
+  const B = S.bars, lb = B[B.length - 1], P = pressure(), C5 = S.cur[5], opts = [];
+  if (lb && lb.t + 60000 > Date.now()) opts.push(['VELA FORMÁNDOSE', lb.c >= lb.o ? 'La vela de un minuto va arriba de su apertura. Mira si cierra cerca del máximo; eso apoyaría la continuación.' : 'La vela de un minuto va debajo de su apertura. Un cierre cerca del mínimo apoyaría a los vendedores.']);
+  if (P) opts.push(['FLUJO EJECUTADO', P.bp >= 0.55 ? 'Los compradores se llevaron ' + Math.round(P.bp * 100) + ' por ciento del valor negociado en el último minuto. Mira si el precio cierra arriba del rango.' : P.bp <= 0.45 ? 'Los vendedores se llevaron ' + Math.round((1 - P.bp) * 100) + ' por ciento del valor negociado en el último minuto. Mira si los compradores defienden el mínimo.' : 'Compra y venta casi empatadas en el último minuto. Un cierre fuera del rango daría una lectura más clara.']);
+  if (C5 && C5.p != null && S.last.p != null) opts.push(['VENTANA DE 5 MIN', 'Faltan ' + mmss(C5.st + 300000 - Date.now()).replace(':', ' minutos ') + ' segundos. El precio está ' + f2(Math.abs(S.last.p - C5.target)) + ' ' + (S.last.p >= C5.target ? 'arriba' : 'abajo') + ' del objetivo; probabilidad arriba ' + Math.round(C5.p * 100) + ' por ciento.']);
+  const pv = closedBars().slice(-6, -1);
+  if (pv.length === 5 && S.last.p != null) { const h = d3.max(pv, (b) => b.h), l = d3.min(pv, (b) => b.l); opts.push(['VIGILANCIA DE RANGO', S.last.p > h ? 'El precio está arriba del máximo de los cinco minutos previos. Un cierre de vuelta adentro sería señal de rechazo.' : S.last.p < l ? 'El precio está debajo del mínimo de los cinco minutos previos. Un cierre de vuelta adentro sería señal de rebote.' : 'El precio sigue dentro del rango de los últimos cinco minutos, entre ' + f2(l) + ' y ' + f2(h) + '.']); }
+  if (!opts.length) return;
+  const o = opts[Math.floor(Date.now() / 18000) % opts.length]; say(o[0], o[1], o[0] + Math.floor(Date.now() / 18000));
+}
+function momentum() {
+  const now = Date.now(), px = S.last.p; if (px == null) return; S.mom.push([now, px]); S.mom = S.mom.filter((m) => now - m[0] <= 10000);
+  const A = atr1(closedBars()), first = S.mom[0]; if (!A || !first) return; const d = px - first[1];
+  if (Math.abs(d) >= 0.8 * A) { say('MOMENTO RÁPIDO', (d > 0 ? 'Sube ' : 'Baja ') + f2(Math.abs(d)) + ' en ' + Math.max(1, Math.round((now - first[0]) / 1000)) + ' segundos. Movimiento sin confirmar: espera el cierre de la vela.', 'mom' + Math.floor(now / 20000)); S.mom = []; }
+}
+
+// ---------- gráfico ----------
+function draw() {
+  const svg = $('svg'), W = Math.max(300, $('fig').clientWidth); if (!S.bars.length) { svg.innerHTML = ''; return; }
+  const narrow = W < 520, big = W >= 760, H = narrow ? 330 : big ? Math.round(Math.min(640, Math.max(420, W * 0.5))) : 380, now = Date.now(), lv = levels(), E = events();
+  if (!S.init) { for (const e of E.ev) S.seen.set(e.k, 0); S.init = true; } else for (const e of E.ev) if (!S.seen.has(e.k)) { S.seen.set(e.k, now); say(TITLE[e.type], why(e, lv), e.k); }
+  const day = etDay(S.bars[S.bars.length - 1].t), all = agg(withVwap(S.bars.filter((b) => etDay(b.t) === day)), S.tf), ms = S.tf * 60000;
+  const n = S.zoom ? 3 : Math.min(all.length, (S.wide ? 2 : 1) * (narrow ? 14 : big ? 45 : 22)), bars = all.slice(-n).map((b) => ({ ...b })), lb = bars[bars.length - 1];
+  const B1 = closedBars(), pv = pivots(B1), C5 = S.cur[5], C15 = S.cur[15];
+  const tagW = narrow ? 114 : 132, m = { t: 10, b: 22, l: 4 }, pr = W - tagW - 6, lane = Math.max(narrow ? 92 : 140, Math.min(big ? 230 : 1e9, (pr - m.l) * 0.27)), xr = pr - lane;
+  const LV = [['call', 'Call Wall', lv.call, 'var(--up)', '7 5'], ['r', '1m R', pv.r, '#c98ba0', '4 4'], ['iman', 'Imán', lv.iman, 'var(--gold)', null], ['t5', '5m OBJETIVO', C5 && C5.target, 'var(--gold)', null], ['vwap', 'VWAP', lb.vwap, 'var(--accent)', '2 3'],
+    ['flip', 'Flip', lv.flip, '#b58cff', '2 5'], ['t15', '15m OBJETIVO', C15 && C15.target, 'var(--blue)', '9 4'], ['s', '1m S', pv.s, '#8fbfa7', '4 4'], ['put', 'Put Wall', lv.put, 'var(--down)', '7 5']].filter((l) => l[2] != null && isFinite(l[2]));
+  let lo = d3.min(bars, (b) => b.l), hi = d3.max(bars, (b) => b.h); const sp = hi - lo || lb.c * 0.002;
+  for (const l of LV) if (Math.abs(l[2] - lb.c) <= sp * 1.8 || l[0] === 't5' || l[0] === 't15') { lo = Math.min(lo, l[2]); hi = Math.max(hi, l[2]); }
+  const pad = (hi - lo) * 0.08 || 0.1, y = d3.scaleLinear([lo - pad, hi + pad], [H - m.b, m.t]), inY = (v) => v >= lo - pad && v <= hi + pad;
+  const x = d3.scaleBand(bars.map((b) => b.t), [m.l, xr]).padding(S.zoom ? 0.55 : 0.28), cx = (b) => x(b.t) + x.bandwidth() / 2;
+  const s = d3.select(svg).attr('viewBox', `0 0 ${W} ${H}`); s.selectAll('*').remove();
+  s.append('defs').append('filter').attr('id', 'glow').attr('x', '-60%').attr('y', '-60%').attr('width', '220%').attr('height', '220%').append('feGaussianBlur').attr('stdDeviation', 4);
+  for (const [k, , v, c, dash] of LV) if (inY(v)) s.append('line').attr('x1', m.l).attr('x2', pr + 4).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', c).attr('stroke-width', k === 't5' || k === 'iman' ? 2 : 1.2).attr('stroke-dasharray', dash).attr('stroke-opacity', k === 'r' || k === 's' ? 0.7 : 0.9);
+  const ob = orderBlock(B1); if (ob && S.tf === 1 && inY(ob.lo) && inY(ob.hi)) s.append('rect').attr('x', m.l).attr('width', xr - m.l).attr('y', y(ob.hi)).attr('height', Math.max(2, y(ob.lo) - y(ob.hi))).attr('fill', ob.type === 'alcista' ? 'var(--up)' : 'var(--down)').attr('fill-opacity', 0.08);
+  const vmax = d3.max(bars, (b) => b.v) || 1;
+  for (const b of bars) s.append('rect').attr('x', x(b.t)).attr('width', x.bandwidth()).attr('y', H - m.b - 22 * (b.v / vmax)).attr('height', 22 * (b.v / vmax)).attr('fill', b.c >= b.o ? 'var(--up)' : 'var(--down)').attr('fill-opacity', 0.22);
+  const bw = Math.max(2, Math.min(x.bandwidth(), S.zoom ? 70 : 34));
+  bars.forEach((b, i) => {
+    const up = b.c >= b.o, c = up ? 'var(--up)' : 'var(--down)', live = i === bars.length - 1 && b.t + ms > now, yt = y(Math.max(b.o, b.c)), h = Math.max(2, Math.abs(y(b.o) - y(b.c))), x0 = cx(b) - bw / 2;
+    if (live) s.append('rect').attr('x', x0 - 4).attr('y', yt - 4).attr('width', bw + 8).attr('height', h + 8).attr('fill', c).attr('opacity', 0.5).attr('filter', 'url(#glow)');
+    s.append('line').attr('x1', cx(b)).attr('x2', cx(b)).attr('y1', y(b.h)).attr('y2', y(b.l)).attr('stroke', c).attr('stroke-width', 1.5);
+    s.append('rect').attr('x', x0).attr('y', yt).attr('width', bw).attr('height', h).attr('rx', 2).attr('fill', c).attr('fill-opacity', live ? 0.95 : 0.85).attr('stroke', live ? '#fff' : c).attr('stroke-width', live ? 1.3 : 0.5);
+  });
+  const byT = new Map(bars.map((b) => [b.t, b])), stack = new Map(), anchor = new Map(), col = (sd) => (sd === 'u' ? 'var(--up)' : sd === 'd' ? 'var(--down)' : 'var(--warn)');
+  for (const e of E.ev) {
+    const b = byT.get(Math.floor(e.bt / ms) * ms); if (!b) continue;
+    const key = b.t + e.side, k = stack.get(key) || 0; stack.set(key, k + 1);
+    const up = e.side !== 'd', yy = up ? y(b.l) + 10 + k * 11 : y(b.h) - 10 - k * 11;
+    const mk = e.side === 'n' ? s.append('circle').attr('cx', cx(b)).attr('cy', yy).attr('r', 3.5).attr('fill', 'var(--warn)')
+      : s.append('path').attr('d', d3.symbol(d3.symbolTriangle, 44)()).attr('transform', `translate(${cx(b)},${yy})${up ? '' : ' rotate(180)'}`).attr('fill', col(e.side));
+    mk.append('title').text(etFmt.format(new Date(e.at)) + ' ET · ' + e.text + ' ' + f2(e.price)); anchor.set(e.k, [cx(b), yy]);
+  }
+  const act = E.ev.filter((e) => { const t = S.seen.get(e.k); return t && now - t < LIFE; }).slice(-4), cw = lane - 8, lx = xr + 5, fs = narrow ? 10.5 : 12, cpl = Math.max(8, Math.floor((cw - 12) / (fs * 0.62)));
+  const wrap = (t) => { if (t.length <= cpl) return [t]; const a = []; let cur = ''; for (const w of t.split(' ')) { if (cur && (cur + ' ' + w).length > cpl) { a.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } if (cur) a.push(cur); return a; };
+  const bx = act.map((e) => { const L = wrap(e.text.replace(/ ([↑↓])/, ' $1')), h = L.length * (fs + 4) + 10; return { e, L, h, y: Math.max(m.t, Math.min(H - m.b - h, y(e.price) - h / 2)) }; }).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < bx.length; i++) if (bx[i].y < bx[i - 1].y + bx[i - 1].h + 4) bx[i].y = bx[i - 1].y + bx[i - 1].h + 4;
+  { const ov = bx.length ? bx[bx.length - 1].y + bx[bx.length - 1].h - (H - m.b) : 0; if (ov > 0) bx.forEach((q) => (q.y = Math.max(m.t, q.y - ov))); }
+  for (const q of bx) {
+    const c = col(q.e.side), g = s.append('g').attr('class', 'nar-co').style('animation-delay', -(now - S.seen.get(q.e.k)) / 1000 + 's'), an = anchor.get(q.e.k);
+    if (an) g.append('path').attr('d', `M${an[0]},${an[1]} L${lx},${q.y + q.h / 2}`).attr('stroke', c).attr('stroke-opacity', 0.7).attr('fill', 'none').attr('stroke-dasharray', '3 3');
+    g.append('rect').attr('x', lx).attr('y', q.y).attr('width', cw).attr('height', q.h).attr('rx', 4).attr('fill', 'rgb(6 18 16 / .94)').attr('stroke', c).attr('stroke-width', 1.5);
+    q.L.forEach((t, i) => g.append('text').attr('x', lx + cw / 2).attr('y', q.y + 2 + (i + 1) * (fs + 4)).attr('text-anchor', 'middle').attr('font-size', fs).attr('font-weight', 700).attr('font-family', 'var(--display)').attr('fill', c).text(t));
+  }
+  const tags = [['px', S.tk, lb.c, 'var(--ink)'], ...LV].filter((t) => inY(t[2])).map((t) => ({ k: t[0], n: t[1], v: t[2], c: t[3], y: y(t[2]) })).sort((a, b) => a.y - b.y);
+  const th = (t) => (t.k === 't5' || t.k === 't15' ? 30 : 19);
+  for (let i = 1; i < tags.length; i++) { const minY = tags[i - 1].y + th(tags[i - 1]) / 2 + th(tags[i]) / 2 + 2; if (tags[i].y < minY) tags[i].y = minY; }
+  { const last = tags[tags.length - 1], ov = last ? last.y + th(last) / 2 - (H - 4) : 0; if (ov > 0) tags.forEach((t) => (t.y -= ov)); }
+  const tx = pr + 9;
+  for (const t of tags) {
+    const bigT = t.k === 'px', tgt = t.k === 't5' || t.k === 't15', h = th(t);
+    s.append('path').attr('d', `M${pr + 4},${y(t.v)} L${tx},${t.y}`).attr('stroke', t.c).attr('fill', 'none').attr('stroke-opacity', 0.6);
+    s.append('rect').attr('x', tx).attr('y', t.y - h / 2).attr('width', tagW - 3).attr('height', h).attr('rx', 3).attr('fill', tgt ? (t.k === 't5' ? 'rgb(242 193 78 / .22)' : 'rgb(127 168 255 / .2)') : bigT ? 'rgb(232 245 239 / .14)' : 'rgb(6 18 16 / .92)').attr('stroke', t.c).attr('stroke-width', tgt ? 1.6 : 1);
+    if (tgt) { s.append('text').attr('x', tx + 5).attr('y', t.y - 3).attr('font-size', 10).attr('font-weight', 700).attr('font-family', 'var(--display)').attr('fill', t.c).text(t.n); s.append('text').attr('x', tx + 5).attr('y', t.y + 11).attr('font-size', narrow ? 11.5 : 12.5).attr('font-weight', 700).attr('font-family', 'var(--display)').attr('fill', 'var(--ink)').text('$' + f2(t.v)); }
+    else s.append('text').attr('x', tx + 5).attr('y', t.y).attr('dy', '0.35em').attr('font-size', narrow ? 10.5 : 11.5).attr('font-weight', 600).attr('font-family', 'var(--display)').attr('fill', bigT ? 'var(--ink)' : t.c).text(t.n + ' ' + f2(t.v));
+  }
+  const st = Math.max(1, Math.ceil(bars.length / Math.max(2, Math.floor((xr - m.l) / 58))));
+  bars.forEach((b, i) => { const lab = S.zoom ? ['ANTERIOR', 'ÚLTIMA CERRADA', 'FORMÁNDOSE'][i + 3 - bars.length] : i % st === 0 ? etFmt.format(new Date(b.t)) : null;
+    if (lab) s.append('text').attr('x', Math.max(cx(b), m.l + 18)).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', narrow ? 10 : 11).attr('font-family', 'var(--display)').attr('fill', 'var(--muted)').text(lab); });
+  $('sup').textContent = '$' + f2(pv.s); $('res').textContent = '$' + f2(pv.r); $('vwap').textContent = '$' + f2(lb.vwap);
+  const obEl = $('ob'); obEl.replaceChildren(); if (ob) obEl.append(el('b', ob.type === 'alcista' ? 'up' : 'down', 'Order block ' + ob.type + ' '), el('span', 'num', '1m · ' + f2(ob.lo) + '–' + f2(ob.hi))); else obEl.textContent = 'Sin order block activo';
+  const le = E.ev[E.ev.length - 1]; $('conf').textContent = le && now - le.at < 180000 ? (le.type === 'fail' ? 'Ruptura fallida' : le.text.startsWith('RUPTURA') ? 'Esperando confirmación' : le.text) : 'Esperando confirmación';
+  const cl = B1, r1 = read(cl[cl.length - 2]), r2 = read(cl[cl.length - 1]);
+  $('r1').textContent = r1[0]; $('r1').className = r1[1] ? 'dn' : ''; $('r2').textContent = r2[0]; $('r2').className = r2[1] ? 'dn' : '';
+  $('feed').replaceChildren(...(E.ev.length ? E.ev.slice(-30).reverse().map((e) => { const li = el('li', e.side); li.append(el('span', 'num muted', etFmt.format(new Date(e.at))), el('b', null, e.text), el('span', 'num', f2(e.price))); return li; }) : [el('li', 'muted', 'Sin eventos hoy todavía.')]));
+  $('stat').textContent = E.ev.length + ' eventos';
+  const wall = (v) => (v == null ? 'Sin dato GEX' : Math.abs(v - S.last.p) / S.last.p > 0.006 ? 'Sin muro cerca · ' + f2(v) : f2(v) + ' · ' + d3.format('+.2f')(((v - S.last.p) / S.last.p) * 100) + '%');
+  $('bw').textContent = S.gexErr && !S.gex ? 'GEX: ' + S.gexErr : wall(lv.put); $('aw').textContent = S.gexErr && !S.gex ? '—' : wall(lv.call);
+  ambient(E, lv);
+}
+function header() {
+  const px = S.last.p, B = S.bars; if (px == null) return;
+  $('px').textContent = '$' + f2(px);
+  const day = B.length ? etDay(B[B.length - 1].t) : null, first = B.find((b) => etDay(b.t) === day);
+  if (first) { const d = px - first.o; $('chg').textContent = (d >= 0 ? '+' : '−') + f2(Math.abs(d)) + ' (' + d3.format('+.2f')((d / first.o) * 100) + '%) hoy'; $('chg').className = 'small num ' + (d >= 0 ? 'up' : 'down'); }
+  const P = pressure(), lb = B[B.length - 1];
+  const bp = P ? P.bp : lb ? (lb.c >= lb.o ? 0.55 : 0.45) : 0.5;
+  const c = bp >= 0.56 ? ['Presión compradora', 'up', '↑'] : bp <= 0.44 ? ['Presión vendedora', 'down', '↓'] : ['Presión mixta', 'warn', lb && lb.c >= lb.o ? '↑' : '↓'];
+  $('cond').textContent = c[0]; $('cond').className = c[1]; $('condar').textContent = c[2];
+  if (P) { $('barb').style.width = (P.bp * 100).toFixed(1) + '%'; $('buyp').textContent = 'Compra ' + (P.bp * 100).toFixed(1) + '%'; $('sellp').textContent = 'Venta ' + (100 - P.bp * 100).toFixed(1) + '%'; $('buyv').textContent = money(P.b); $('sellv').textContent = money(P.s); $('flowsrc').textContent = 'cinta Webull (muestra)'; }
+  else { $('buyp').textContent = 'Compra —'; $('sellp').textContent = 'Venta —'; $('buyv').textContent = $('sellv').textContent = '—'; $('flowsrc').textContent = 'sin operaciones en el último minuto'; }
+  const now = Date.now(), r = rthNow(now);
+  if (r) { const left = (r.close - etMin(now)) * 60000 - (now % 60000); $('sesslab').textContent = 'Cierre de sesión'; const sec = Math.max(0, Math.round(left / 1000)); $('sessclk').textContent = String(Math.floor(sec / 3600)).padStart(2, '0') + ':' + String(Math.floor((sec % 3600) / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
+  else { $('sesslab').textContent = 'Mercado'; $('sessclk').textContent = 'CERRADO'; }
+  $('err').hidden = !S.err; if (S.err) $('err').textContent = 'Webull: ' + S.err;
+}
+let raf = 0; const render = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; for (const W of [5, 15]) stepWindow(W); header(); renderWins(); draw(); }); };
+new ResizeObserver(render).observe($('fig'));
+
+// ---------- datos: el precio de cada tick también arma la vela de 1 min en curso ----------
+function onPrice(p, t, v) {
+  if (!(p > 0)) return; t = t || Date.now();
+  const k = Math.floor(t / 60000) * 60000, B = S.bars, l = B[B.length - 1];
+  if (!l || k > l.t) B.push({ t: k, o: p, h: p, l: p, c: p, v: v || 0, syn: true });
+  else if (k === l.t) { l.c = p; l.h = Math.max(l.h, p); l.l = Math.min(l.l, p); if (v) l.v += v; }
+  S.last = { p, t }; momentum();
+}
+function mergeBars(rows) {
+  const map = new Map(S.bars.map((b) => [b.t, b])); for (const r of rows) map.set(r.t, r);
+  S.bars = [...map.values()].sort((a, b) => a.t - b.t).slice(-900);
+  const l = S.bars[S.bars.length - 1]; if (S.last.p == null && l) S.last = { p: l.c, t: l.t };
+}
+let mcp = null, gen = 0;
+const wbBars = (a, tk) => { const x = listOf(a).find((y) => y.symbol === tk); return ((x && x.result) || []).map((b) => ({ t: Date.parse(b.time), o: +b.open, h: +b.high, l: +b.low, c: +b.close, v: +b.volume })).filter((b) => isFinite(b.t) && b.c > 0); };
+async function call(server, tool, input) { return payload(await mcp.callTool(server, tool, input)); }
+function loop(fn, ms, g) { const run = async () => { if (g !== gen) return; try { if (!document.hidden) await fn(); S.err = null; } catch (e) { S.err = (e && (e.message || e.code)) || 'error'; } if (g === gen) setTimeout(run, ms); }; run(); }
+async function startLive(tk) {
+  const g = ++gen;
+  const cat = ETF.has(tk) ? 'US_ETF' : 'US_STOCK';
+  const hist = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: 'US_STOCK', timespan: 'M1', count: 800, trading_sessions: 'RTH' }), tk);
+  if (g !== gen) return; mergeBars(hist); render();
+  loop(async () => { mergeBars(wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: 'US_STOCK', timespan: 'M1', count: 5, trading_sessions: 'RTH', real_time_required: true }), tk)); render(); }, 15000, g);
+  loop(async () => { if (!rthNow(Date.now())) return; const q = listOf(await call(WB, 'get_stock_snapshot', { symbols: tk, category: cat, extend_hour_required: false, overnight_required: false }))[0];
+    if (q) onPrice(Number(q.price || q.close), Number(q.last_trade_time) || Date.now()); render(); }, 2000, g);
+  loop(async () => { if (!rthNow(Date.now())) return; const a = listOf(await call(WB, 'get_stock_tick', { symbol: tk, category: cat, count: '500', trading_sessions: 'RTH' }));
+    for (const x of a) { const k = x.time + '|' + x.price + '|' + x.volume + '|' + x.side; if (S.seenTk.has(k)) continue; S.seenTk.add(k); S.ticks.push({ at: Date.now(), t: Number(x.time), p: +x.price, v: +x.volume, s: x.side === 'B' ? 1 : x.side === 'S' ? -1 : 0 }); }
+    S.ticks = S.ticks.filter((x) => Date.now() - x.at <= 120000); if (S.seenTk.size > 50000) S.seenTk = new Set(); render(); }, 4000, g);
+  loop(async () => { if (S.gexAt && Date.now() - S.gexAt < 300000) return; await loadGex(tk, g); render(); }, 30000, g);
+}
+// GEX desde la cadena de Webull (mismo método que la página de Gatillos): 3 vencimientos + primer mensual, ±4%.
+async function loadGex(tk, g) {
+  const wb = async (tool, input) => listOf(await call(WB, tool, input)), spot = S.last.p; if (!spot) return;
+  try {
+    const today = etDay(Date.now()), band = await wb('get_option_contracts', { category: 'US_OPTION', underlying_symbols: tk, strike_price_gte: String(Math.floor(spot * 0.975)), strike_price_lte: String(Math.ceil(spot * 1.025)), page_size: 1000 });
+    const dates = new Map(); for (const c of band) if (c.expiration_date >= today && c.root_symbol === tk) dates.set(c.expiration_date, dates.get(c.expiration_date) || c.expired_cycle === 'MONTHLY');
+    const all = [...dates.keys()].sort(); if (!all.length) throw { message: 'sin vencimientos' };
+    const exps = all.slice(0, 3), mo = all.find((d) => dates.get(d)); if (mo && !exps.includes(mo)) exps.push(mo);
+    const near = spot * 0.01, far = spot * 0.04, keep = (k) => Math.abs(k - spot) <= near || (Math.abs(k - spot) <= far && Math.abs(k / 5 - Math.round(k / 5)) < 1e-9), syms = [];
+    for (const d of exps) { const list = await wb('get_option_contracts', { category: 'US_OPTION', underlying_symbols: tk, start_date: d, strike_price_gte: String(Math.floor(spot - far)), strike_price_lte: String(Math.ceil(spot + far)), page_size: 1000 });
+      for (const c of list) if (c.expiration_date === d && c.root_symbol === tk && keep(Number(c.strike_price))) syms.push({ sym: c.symbol, exp: d, strike: Number(c.strike_price), type: c.option_type }); }
+    const legs = [];
+    for (let i = 0; i < syms.length; i += 20) { if (g !== gen) return; const part = syms.slice(i, i + 20), by = new Map(part.map((x) => [x.sym, x]));
+      for (const q of await wb('get_option_snapshot', { category: 'US_OPTION', symbols: part.map((x) => x.sym).join(',') })) { const j = by.get(q.symbol); if (j) legs.push({ ...j, oi: Number(q.open_interest) || 0, gamma: Number(q.gamma) || 0, iv: Number(q.imp_vol) || null }); } }
+    if (!legs.length) throw { message: 'sin contratos' };
+    const u = 100 * spot * spot * 0.01, by = new Map();
+    for (const r of legs) { const s = by.get(r.strike) || { strike: r.strike, callOI: 0, putOI: 0, net: 0 }; const gx = r.gamma * r.oi * u * (r.type === 'CALL' ? 1 : -1); s.net += gx; if (r.type === 'CALL') s.callOI += r.oi; else s.putOI += r.oi; by.set(r.strike, s); }
+    const pdf = (z) => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI), T = (d) => Math.max(15 / 525600, (Date.parse(d + 'T21:00:00Z') - Date.now()) / 31536000000);
+    const ok = legs.filter((r) => r.oi > 0 && r.iv > 0.01), tot = (X) => ok.reduce((a, r) => { const t = T(r.exp), d1 = (Math.log(X / r.strike) + 0.5 * r.iv * r.iv * t) / (r.iv * Math.sqrt(t)); return a + (r.type === 'CALL' ? 1 : -1) * (pdf(d1) / (X * r.iv * Math.sqrt(t))) * r.oi * X * X; }, 0);
+    let flip = null, px0 = spot * 0.96, py0 = tot(px0);
+    for (let i = 1; i <= 120; i++) { const xx = spot * (0.96 + (0.08 * i) / 120), yy = tot(xx); if (Math.sign(yy) !== Math.sign(py0)) { const c = px0 + ((xx - px0) * py0) / (py0 - yy); if (flip == null || Math.abs(c - spot) < Math.abs(flip - spot)) flip = c; } px0 = xx; py0 = yy; }
+    const strikes = [...by.values()].sort((a, b) => a.strike - b.strike);
+    if (g === gen) { S.gex = { strikes, flip, total: d3.sum(strikes, (s) => s.net) }; S.gexAt = Date.now(); S.gexErr = null; }
+  } catch (e) { if (g === gen) { S.gexErr = (e && e.message) || 'error'; S.gexAt = Date.now() - 240000; } }
+}
+
+// ---------- controles ----------
+function selectTk(tk) {
+  S.tk = tk; try { localStorage.setItem('nm-tk', tk); } catch (e) {}
+  Object.assign(S, { bars: [], ticks: [], seenTk: new Set(), gex: null, gexAt: 0, gexErr: null, seen: new Map(), init: false, last: { p: null, t: 0 }, cur: { 5: null, 15: null }, mom: [] });
+  $('tkname').textContent = tk + ' · dólares'; $('chtitle').textContent = 'Velas de ' + tk; $('px').textContent = '—'; document.title = 'Narrador Mercado · ' + tk;
+  document.querySelectorAll('#tks button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tk === tk)));
+  if (mcp) startLive(tk).catch((e) => { S.err = (e && (e.message || e.code)) || 'error'; $('nx').textContent = 'No se pudieron cargar las velas de ' + tk + ': ' + S.err + '.'; });
+  render();
+}
+$('tks').replaceChildren(...TKS.map((t) => { const b = el('button', null, t); b.dataset.tk = t; b.addEventListener('click', () => selectTk(t)); return b; }));
+$('tfs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.tf = +b.dataset.tf; document.querySelectorAll('#tfs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); });
+$('wide').addEventListener('click', () => { S.wide = !S.wide; $('wide').setAttribute('aria-pressed', String(S.wide)); render(); });
+$('zoom').addEventListener('click', () => { S.zoom = !S.zoom; $('zoom').setAttribute('aria-pressed', String(S.zoom)); render(); });
+const paintVoice = () => { $('voice').textContent = S.voice ? 'Voz on' : 'Voz off'; $('voice').setAttribute('aria-pressed', String(S.voice)); };
+$('voice').addEventListener('click', () => { S.voice = !S.voice; try { localStorage.setItem('nm-voz', S.voice ? '1' : '0'); } catch (e) {} paintVoice(); if (S.voice) { S.narr.key = ''; say($('nt').textContent, $('nx').textContent, 'v' + Date.now()); } else if (window.speechSynthesis) speechSynthesis.cancel(); });
+paintVoice(); buildWins();
+setInterval(render, 1000);
+(async () => {
+  if (!window.claude || !window.claude.use) { S.err = 'falta la conexión con el servidor (shim)'; render(); return; }
+  const m = await window.claude.use('mcp'); if (!m) { S.err = 'sin acceso a datos'; render(); return; }
+  mcp = m; selectTk(S.tk);
+})();
+}
+</script>
+</body>
+</html>

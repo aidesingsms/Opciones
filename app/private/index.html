@@ -705,9 +705,9 @@
     if (ESPEC()) return (S.plans[tk] || {})[side] || null; // plan comes from the engine
     S.plans[tk] = S.plans[tk] || {};
     let P = S.plans[tk][side];
-    if (!/BTC/.test(tk)) { // regla 15 min: gatillos desde 9:45 ET y recálculo cada 15 min (último 15:30)
+    if (!/BTC/.test(tk)) { // regla 15 min: gatillos desde 9:30 ET y recálculo cada 15 min (último 15:30)
       const f15 = globalThis.__r15f || (globalThis.__r15f = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
-      const k15 = (ms) => { const o = {}; for (const x of f15.formatToParts(new Date(ms))) o[x.type] = x.value; const d = o.year + o.month + o.day, m = +o.hour * 60 + +o.minute; if (m < 570) return d + '-pre0'; if (m < 585) return 'pre'; if (m >= 945) return 'fin'; return d + '-' + (585 + Math.floor((m - 585) / 15) * 15); };
+      const k15 = (ms) => { const o = {}; for (const x of f15.formatToParts(new Date(ms))) o[x.type] = x.value; const d = o.year + o.month + o.day, m = +o.hour * 60 + +o.minute; if (m < 570) return d + '-pre0'; if (m >= 945) return 'fin'; return d + '-' + (570 + Math.floor((m - 570) / 15) * 15); /* reglas-dic v1: desde 9:30 */ };
       const kNow = k15(Date.now()), tr15 = ((S.trades || {})[tk] || {})[side], libre = !tr15 || tr15.state === 'VIGILANDO';
       if (kNow === 'pre') { if (libre) S.plans[tk][side] = null; return libre ? null : P; }
       if (P && libre && kNow !== 'fin' && k15(P.madeAt || 0) !== kNow) { P = null; S.plans[tk][side] = null; }

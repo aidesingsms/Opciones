@@ -1,0 +1,9 @@
+# reporte v1 — reporte semanal de trades reales de E*TRADE (reinicia el servicio tras cambiar: docker restart reporte)
+[reporte]
+dia = 5                       # 1 = lunes … 5 = viernes
+hora = "16:30"                # hora ET de envío
+reintentar_hasta = "23:30"    # si E*TRADE no tiene sesión, reintenta cada 30 min hasta esta hora
+max_por_trade = 200.0         # tu plan: pérdida máxima por trade (USD)
+max_diario = 450.0            # tu plan: pérdida máxima por día (USD)
+ventana_senal_min = 30        # un trade cuenta como "siguiendo señal" si entraste hasta X min después de la señal de Vigía
+enviar_telegram = true

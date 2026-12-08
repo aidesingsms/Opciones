@@ -1,0 +1,10 @@
+# etrade v1 — ajustes del conector E*TRADE (reinicia el servicio después de cambiar algo)
+# entorno: "sandbox" (datos de prueba) o "prod" (tu cuenta real; necesita ETRADE_PROD_API_KEY/SECRET en .env)
+entorno = "prod"   # etrade-prod v1
+# cada cuántos minutos renovar la sesión para que no se duerma (E*TRADE la duerme a las 2 h sin uso)
+renovar_cada_min = 90
+# aviso por Telegram si a esta hora (ET) no hay sesión activa
+aviso_hora = "08:30"
+# días del aviso: 1-5 = lunes a viernes
+aviso_dias = "1-5"
+avisar_telegram = true

@@ -934,6 +934,114 @@ class Trabajador:
 
 
 # ----------------------------------------------------------------- orquestador
+# interpreta v1 — /gex TICKER: lectura GEX a pedido (servicio interpreta; solo lee, nunca opera)
+INTERPRETA_URL = os.environ.get("INTERPRETA_URL", "http://interpreta:8302")
+
+
+def gex_cmd(partes):
+    _e = globals().get("esc") or (lambda s: s)
+    tk = (partes[1] if len(partes) > 1 else "QQQ").upper().lstrip("$")
+    if not re.match(r"^[A-Z.]{1,8}$", tk):
+        return "Uso: /gex QQQ"
+    try:
+        req = urllib.request.Request(INTERPRETA_URL + "/pedido", data=json.dumps({"ticker": tk}).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            r.read()
+        return f"⏳ Leyendo GEX de {_e(tk)}… (niveles en segundos, Claude en 15–40 s)"
+    except Exception as ex:  # noqa: BLE001
+        return f"⚠️ /gex: el servicio interpreta no respondió ({type(ex).__name__})."
+
+
+# etrade v1 — /etrade en Vigía: login diario de E*TRADE para el conector de Claude (solo lectura, nunca opera)
+ETRADE_URL = os.environ.get("ETRADE_URL", "http://etrade:8081")
+
+
+def etrade_cmd(partes):
+    """/etrade → link de login · /etrade CODIGO → termina el login · /etrade estado."""
+    _e = globals().get("esc") or (lambda s: s)
+
+    def llamar(ruta, cuerpo=None):
+        datos = json.dumps(cuerpo).encode() if cuerpo is not None else None
+        req = urllib.request.Request(ETRADE_URL + ruta, data=datos, method="POST" if datos is not None else "GET",
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=40) as r:
+            return json.loads(r.read().decode())
+
+    try:
+        arg = partes[1].strip() if len(partes) > 1 else ""
+        if arg.lower() == "estado":
+            r = llamar("/estado")
+            t = r.get("token") or {}
+            if t.get("valido"):
+                return f"✅ E*TRADE ({_e(r.get('entorno', '?'))}) conectado. Vence: {_e(str(t.get('vence', 'medianoche ET')))}"
+            return f"🔐 E*TRADE ({_e(r.get('entorno', '?'))}) sin sesión activa. Escribe /etrade para entrar."
+        if arg:
+            r = llamar("/auth/finish", {"verificador": arg})
+            if r.get("ok"):
+                return "✅ E*TRADE conectado hasta medianoche ET. El conector de Claude ya puede leer tu cuenta (solo lectura)."
+            return f"❌ E*TRADE: {_e(str(r.get('error', 'no se pudo')))}"
+        r = llamar("/auth/start", {})
+        if not r.get("ok"):
+            return f"❌ E*TRADE: {_e(str(r.get('error', 'no se pudo')))}"
+        return (f"🔐 E*TRADE ({_e(r.get('entorno', '?'))}): abre este link, inicia sesión y acepta.\n"
+                f"{_e(r['url'])}\n\nLuego responde: /etrade CÓDIGO (el de 5 caracteres que te muestra E*TRADE).")
+    except Exception as ex:  # noqa: BLE001
+        return f"⚠️ E*TRADE: el servicio no respondió ({type(ex).__name__})."
+
+
+# etrade v2 — cierre del día con la cuenta real de E*TRADE (solo lectura, nunca opera)
+def _usd(x):
+    return ("−" if x < 0 else "+") + f"${abs(x):,.2f}"
+
+
+def etrade_resumen_texto(dia, sin_trades=True):
+    try:
+        req = urllib.request.Request(ETRADE_URL + "/resumen?" + urllib.parse.urlencode({"fecha": dia}))
+        with urllib.request.urlopen(req, timeout=90) as r:
+            d = json.loads(r.read().decode())
+    except Exception as ex:  # noqa: BLE001
+        return f"⚠️ E*TRADE: no pude armar el cierre del {esc(dia)} ({type(ex).__name__})."
+    if not d.get("ok"):
+        if d.get("sin_sesion"):
+            return (f"🔐 <b>E*TRADE · cierre {esc(dia)}</b>\nNo hay sesión activa. "
+                    "Escribe /etrade para entrar y luego /etrade hoy.")
+        return f"⚠️ E*TRADE: {esc(str(d.get('error', 'sin datos')))}"
+    abiertas = [a for c in d.get("cuentas", []) for a in c.get("abiertas", [])]
+    if not d.get("n") and not abiertas and not sin_trades:
+        return None
+    n, gan = d.get("n", 0), d.get("ganadores", 0)
+    L = [f"<b>💼 E*TRADE · cierre {esc(dia)}</b>"]
+    if n:
+        icono = "🟢" if d["pnl"] > 0 else ("🔴" if d["pnl"] < 0 else "⚪")
+        L.append(f"{icono} Resultado: <b>{_usd(d['pnl'])}</b> neto · {n} trades · {gan} ganadores "
+                 f"({100 * gan / n:.0f}%) · comisiones ${d.get('comisiones', 0):,.2f}")
+    else:
+        L.append("Sin operaciones cerradas hoy.")
+    for c in d.get("cuentas", []):
+        if c.get("error") and ((c.get("saldo") or {}).get("valor") is None or (c.get("saldo") or {}).get("valor") > 0):  # etrade v2.1
+            L.append(f"\n⚠️ Cuenta ••{esc(c.get('cuenta', ''))}: E*TRADE no respondió sus movimientos; puede faltar algún trade.")
+        if not c.get("trades") and not c.get("abiertas"):
+            continue
+        L.append(f"\n<b>Cuenta ••{esc(c.get('cuenta', ''))}</b> · {_usd(c.get('pnl', 0))}")
+        for t in c.get("trades", []):
+            h = parse_ts(t.get("desde"))
+            dur = t.get("segundos") or 0
+            dur_txt = f"{dur // 60}m{dur % 60:02d}s" if dur >= 60 else f"{dur}s"
+            px = (f"{t['entrada']:.2f}→{t['salida']:.2f}" if t.get("entrada") is not None and t.get("salida") is not None else "")
+            pct = f" ({t['pct']:+.1f}%)" if t.get("pct") is not None else ""
+            L.append(f"{h.strftime('%H:%M') if h else '--:--'} {esc(t.get('contrato', ''))} ×{t.get('cantidad', 0):g} · "
+                     f"{px} · {dur_txt} · <b>{_usd(t.get('pnl', 0))}</b>{pct}")
+        for a in c.get("abiertas", []):
+            L.append(f"⚠️ Abierta: {esc(a.get('contrato', ''))} ×{a.get('cantidad', 0):g}")
+    saldos = [c for c in d.get("cuentas", []) if (c.get("saldo") or {}).get("valor")]
+    if saldos:
+        L.append("\n" + " · ".join(f"••{esc(c['cuenta'])}: valor ${c['saldo']['valor']:,.2f}"
+                                    + (f" (efectivo ${c['saldo']['efectivo']:,.2f})" if c['saldo'].get('efectivo') is not None else "")
+                                    for c in saldos))
+    return "\n".join(L)
+
+
 class Vigia:
     def __init__(self, cfg, trabajador=True):
         self.cfg = cfg
@@ -994,6 +1102,7 @@ class Vigia:
                 self.L.decision(tipo=tipo, gatillo_id=g.get("id"), ticker=g.get("ticker"),
                                 direccion=g.get("direccion"), etapa="error", aprobada=0, motivo=str(e)[:300])
         self.resumen_diario()
+        self.cierre_etrade()  # etrade v2
         self.agenda_revision()
         for cmd in self.tg.comandos():
             self.tg.enviar(self.comando(cmd))
@@ -1157,6 +1266,30 @@ class Vigia:
             self.L.decision(tipo="RESUMEN", etapa="redactor", aprobada=1, mensaje=txt)
             self.tg.enviar(txt)
 
+    # --- etrade v2: cierre del día con la cuenta real de E*TRADE (solo lectura)
+    def cierre_etrade(self):
+        c = self.cfg.get("etrade") or {}
+        if not c.get("cierre", True):
+            return
+        a = ahora_et()
+        dia = a.strftime("%Y-%m-%d")
+        if a.weekday() >= 5 or minutos(a) < hm(c.get("hora_cierre", "16:10")) or self.L.get("etrade_cierre_dia") == dia:
+            return
+        self.L.set("etrade_cierre_dia", dia)
+        self._cierre_etrade_hilo(dia, forzar=bool(c.get("sin_trades", True)))
+
+    def _cierre_etrade_hilo(self, dia, forzar=True):
+        def run():
+            try:
+                texto = etrade_resumen_texto(dia, sin_trades=forzar)
+            except Exception as e:  # noqa: BLE001
+                log.exception("Cierre E*TRADE falló: %s", e)
+                texto = f"⚠️ Cierre E*TRADE falló: {esc(e)}"
+            if texto:
+                log.info("Cierre E*TRADE %s enviado", dia)
+                self.tg.enviar(texto)
+        threading.Thread(target=run, daemon=True).start()
+
     def agenda_revision(self):
         rc = self.cfg.get("revision", {})
         a = ahora_et()
@@ -1244,6 +1377,14 @@ class Vigia:
         if c == "/aprendizaje":
             n = int(partes[1]) if len(partes) > 1 and partes[1].isdigit() else None
             return self.publicar_revision("APRENDIZAJE", dias=n, enviar=False)
+        if c == "/etrade" and len(partes) > 1 and partes[1].lower() == "hoy":  # etrade v2
+            d = partes[2] if len(partes) > 2 and re.match(r"\d{4}-\d{2}-\d{2}$", partes[2]) else dia
+            self._cierre_etrade_hilo(d, forzar=True)
+            return "⏳ Consultando E*TRADE… (10–30 s)"
+        if c == "/etrade":  # etrade v1
+            return etrade_cmd(partes)
+        if c == "/gex":  # interpreta v1
+            return gex_cmd(partes)
         if c == "/corredor":
             return self.corredor.texto()
         if c == "/silencio":
@@ -1255,7 +1396,7 @@ class Vigia:
             return "🔔 Avisos reanudados."
         return ("Comandos: /analiza NVDA [pregunta] · /plan · /estado · /hoy · /stats · /datos · "
                 "/revision [AAAA-MM-DD] · /aprendizaje [días] · "
-                "/corredor · /silencio 30 · /reanudar\n"
+                "/gex QQQ · /corredor · /silencio 30 · /reanudar · /etrade · /etrade hoy\n"
                 "Solo envío señales. Nunca opero.")
 
     def texto_estado(self):

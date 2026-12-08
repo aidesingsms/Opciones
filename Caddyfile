@@ -1,4 +1,9 @@
 opciones.aidesing.com {
+	# etrade v1 — conector MCP E*TRADE solo lectura (el token secreto lo valida el servicio)
+	handle /etrade-mcp/* {
+		reverse_proxy etrade:8080
+	}
+
 	handle /oficina* {
 		forward_auth app:3000 {
 			uri /api/yo

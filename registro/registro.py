@@ -95,6 +95,7 @@ def abrir_db(cfg):
     con = sqlite3.connect(ruta)
     con.row_factory = sqlite3.Row
     con.executescript((BASE / "esquema.sql").read_text(encoding="utf-8"))
+    asegurar_columnas_etrade(con)  # etrade v2
     return con
 
 
@@ -165,9 +166,66 @@ def nuevo_gatillo(con, cfg, s, tk, lado, d, clave, fill):
          num(opt.get("stopPx")), s.get("modo"), cfg.get("reglas", {}).get("version"),
          json.dumps(d, ensure_ascii=False), num(d.get("best")), num(d.get("stopNow"))),
     )
+    try:  # etrade v2 — prima real del contrato ATM; si falla, el gatillo se registra igual
+        datos = prima_etrade(cfg, tk, lado, fill)
+        if datos:
+            guardar_prima(con, cur.lastrowid, datos)
+            log.info("PRIMA #%s %s · bid %s ask %s · delta %s · %s%s", cur.lastrowid, datos.get("et_contrato"),
+                     datos.get("et_bid"), datos.get("et_ask"), datos.get("et_delta"), datos.get("et_quote"),
+                     " · " + datos["et_error"] if datos.get("et_error") else "")
+    except Exception as e:  # noqa: BLE001
+        log.warning("Prima E*TRADE #%s falló: %s", cur.lastrowid, e)
     log.info("NUEVO #%s %s %s %s fill=%.2f conv=%s regimen=%s",
              cur.lastrowid, tk, lado, d.get("mode"), fill, d.get("conv"), d.get("regime"))
     return con.execute("SELECT * FROM gatillos WHERE id=?", (cur.lastrowid,)).fetchone()
+
+
+# etrade v2 — prima real del contrato ATM (E*TRADE) al activarse el gatillo. Solo lectura.
+ET_COLS = [("et_contrato", "TEXT"), ("et_vence", "TEXT"), ("et_dte", "INTEGER"), ("et_strike", "REAL"),
+           ("et_bid", "REAL"), ("et_ask", "REAL"), ("et_mid", "REAL"), ("et_spread_pct", "REAL"),
+           ("et_delta", "REAL"), ("et_iv", "REAL"), ("et_volumen", "INTEGER"), ("et_oi", "INTEGER"),
+           ("et_quote", "TEXT"), ("et_ts", "TEXT"), ("et_error", "TEXT")]
+
+
+def asegurar_columnas_etrade(con):
+    tiene = {r[1] for r in con.execute("PRAGMA table_info(gatillos)")}
+    for col, tipo in ET_COLS:
+        if col not in tiene:
+            con.execute(f"ALTER TABLE gatillos ADD COLUMN {col} {tipo}")
+    con.commit()
+
+
+def prima_etrade(cfg, tk, lado, precio, ahora=None):
+    """Pide al puente etrade el contrato ATM del vencimiento más cercano. Nunca frena el registro."""
+    import urllib.parse
+    c = cfg.get("etrade") or {}
+    if not c.get("activo", True) or not precio:
+        return None
+    ahora = ahora or datetime.now(ET)
+    h24 = {t.upper() for t in cfg.get("seguimiento", {}).get("tickers_24h", [])}
+    if tk in h24 or ahora.weekday() >= 5 or not (hhmm(c.get("desde", "09:30")) <= ahora.time() < hhmm(c.get("hasta", "16:00"))):
+        return None
+    url = c.get("url", "http://etrade:8081").rstrip("/") + "/prima?" + urllib.parse.urlencode(
+        {"ticker": tk, "lado": lado, "precio": f"{precio:.2f}"})
+    try:
+        with urllib.request.urlopen(url, timeout=float(c.get("timeout_seg", 8))) as r:
+            d = json.loads(r.read().decode() or "{}")
+    except Exception as e:  # noqa: BLE001
+        return {"et_error": f"{type(e).__name__}: {e}"[:200], "et_ts": ahora.isoformat()}
+    if not d.get("ok"):
+        return {"et_error": str(d.get("error", "sin datos"))[:200], "et_ts": ahora.isoformat()}
+    return {"et_contrato": d.get("contrato"), "et_vence": d.get("vence"), "et_dte": d.get("dte"),
+            "et_strike": num(d.get("strike")), "et_bid": num(d.get("bid")), "et_ask": num(d.get("ask")),
+            "et_mid": num(d.get("mid")), "et_spread_pct": num(d.get("spread_pct")), "et_delta": num(d.get("delta")),
+            "et_iv": num(d.get("iv")), "et_volumen": d.get("volumen"), "et_oi": d.get("oi"),
+            "et_quote": d.get("quote_type"), "et_ts": ahora.isoformat()}
+
+
+def guardar_prima(con, gid, datos):
+    cols = [k for k in datos if k in dict(ET_COLS)]
+    if cols:
+        con.execute(f"UPDATE gatillos SET {', '.join(c + '=?' for c in cols)} WHERE id=?",
+                    [datos[c] for c in cols] + [gid])
 
 
 def seguir_activo(con, cfg, s, tk, lado, d, precio, ahora):

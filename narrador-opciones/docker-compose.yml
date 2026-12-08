@@ -1,0 +1,35 @@
+# Narrador Opciones (proyecto aparte; solo lee las bases de motor, cadena, registro y contexto)
+services:
+  narrador-opciones:
+    image: python:3.12-slim
+    container_name: narrador-opciones
+    restart: unless-stopped
+    command: ["python", "-u", "/app/narrador_opciones.py"]
+    environment:
+      - TZ=America/New_York
+      - PUERTO=8650
+      - BOT_DB=/fuentes/bot/bot.db
+      - CADENA_DB=/fuentes/cadena/cadena.db
+      - REGISTRO_DB=/fuentes/registro/registro.db
+      - CONTEXTO_DB=/fuentes/contexto/contexto.db
+      - NOTICIAS_DB=/fuentes/noticias/noticias.db
+      - CADENA_URL=http://cadena:8300
+      - NO_DB=/datos/narrador_opciones.db
+    volumes:
+      - ./app:/app:ro
+      - ./datos:/datos
+      - /opt/opciones/bot/datos:/fuentes/bot
+      - /opt/opciones/cadena/datos:/fuentes/cadena
+      - /opt/opciones/registro/datos:/fuentes/registro
+      - /opt/opciones/contexto/datos:/fuentes/contexto
+      - /opt/opciones/noticias/datos:/fuentes/noticias
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    cpus: "0.75"
+    mem_limit: 768m
+    networks:
+      red:
+        aliases: [narrador-opciones]
+networks:
+  red:
+    external: true
+    name: opciones_default
