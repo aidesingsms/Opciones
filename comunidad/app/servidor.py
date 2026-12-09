@@ -50,7 +50,7 @@ if os.environ.get("TRADIER_PRUEBA"):  # solo para pruebas con un Tradier simulad
 RUTA_OK = re.compile(r"^/v1/(markets/[a-z/]{2,40}|user/profile)$")
 LIMITE_MIN = 110  # consultas por minuto por token (Tradier permite ~120)
 
-DC = {k: os.environ.get(k, "").strip() for k in ("DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_GUILD_ID", "DISCORD_ROL_ID")}
+DC = {k: os.environ.get(k, "").strip().strip("<>\"' ").strip() for k in ("DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_GUILD_ID", "DISCORD_ROL_ID")}  # limpia < > o comillas pegadas por error
 SECRETO = os.environ.get("COMUNIDAD_SECRETO", "").encode()
 DISCORD_LISTO = all(DC.values()) and len(SECRETO) >= 32
 DISCORD_API = "https://discord.com/api/v10"
