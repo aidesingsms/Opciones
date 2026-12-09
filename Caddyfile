@@ -4,6 +4,14 @@ opciones.aidesing.com {
 		reverse_proxy etrade:8080
 	}
 
+	# comunidad v1 — prototipo: Narrador con la cuenta Tradier de cada usuario
+	handle /comunidad* {
+		forward_auth app:3000 {
+			uri /api/yo
+		}
+		reverse_proxy comunidad:8700
+	}
+
 	handle /oficina* {
 		forward_auth app:3000 {
 			uri /api/yo
