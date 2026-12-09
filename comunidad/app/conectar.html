@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Comunidad · Conecta tu cuenta</title>
+<style>
+:root{color-scheme:dark;--bg:#061210;--panel:#0b1c18;--ink:#e8f5ef;--muted:#86a89c;--line:#1d3a33;--up:#3fe08f;--down:#ff5f7e;--accent:#4fd1c5}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 50% -10%,rgb(63 224 143/.10),transparent 60%),var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:28px 14px 60px;display:grid;gap:14px}
+h1{margin:0;font:800 20px/1.2 Orbitron,system-ui,sans-serif;letter-spacing:.05em;color:var(--up)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:10px}
+.muted{color:var(--muted)}.small{font-size:13px}.ok{color:var(--up)}.bad{color:var(--down)}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+input[type=password],input[type=text]{background:#061210;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:10px;font:14px ui-monospace,monospace}
+.env{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+button,.btn{font:700 14px system-ui,sans-serif;cursor:pointer;border-radius:9px;padding:10px 14px;border:1px solid var(--up);background:rgb(63 224 143/.14);color:var(--up);text-decoration:none;text-align:center}
+button.sec{border-color:var(--line);background:#0a1a16;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+ol{margin:0;padding-left:20px}li{margin:3px 0}
+.estado{min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+  <div><h1>NARRADOR OPCIONES · COMUNIDAD</h1><div class="muted small">Prototipo · herramienta educativa · solo lectura</div></div>
+
+  <section class="card" id="conectado" hidden>
+    <b class="ok">● Cuenta de Tradier conectada</b>
+    <div class="small" id="cinfo"></div>
+    <div class="row"><a class="btn" href="narrador/">Abrir el Narrador</a><button class="sec" id="salir">Desconectar</button></div>
+  </section>
+
+  <section class="card" id="form">
+    <b>1 · Conecta tu cuenta de Tradier</b>
+    <div class="small muted">Los datos del mercado salen de <b>tu propia cuenta</b>. No hace falta operar en Tradier. Tu token se guarda solo en este navegador; el servidor no lo guarda.</div>
+    <label>Token de acceso de Tradier<input type="password" id="tok" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu token"></label>
+    <div class="env">
+      <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="radio" name="env" value="produccion" checked> Cuenta real (tiempo real)</label>
+      <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="radio" name="env" value="sandbox"> Sandbox (15 min de retraso)</label>
+    </div>
+    <div class="row"><button id="probar">Conectar y probar</button></div>
+    <div class="estado small" id="estado"></div>
+  </section>
+
+  <section class="card small">
+    <b>¿Dónde saco el token?</b>
+    <ol>
+      <li>Abre tu cuenta gratis en Tradier (no tienes que operar).</li>
+      <li>En Tradier entra a <b>Settings → API Access</b> y genera tu <b>Access Token</b>. Para probar sin cuenta real usa el token de <b>Sandbox</b> de developer.tradier.com.</li>
+      <li>Pégalo arriba y toca <b>Conectar y probar</b>.</li>
+    </ol>
+    <div class="muted">En la versión final esto será un solo botón “Conectar con Tradier” (OAuth), sin copiar tokens.</div>
+  </section>
+
+  <p class="muted small">Contenido educativo. No es asesoría financiera ni recomendación personalizada. Operar opciones puede hacerte perder todo lo invertido. La herramienta no envía órdenes.</p>
+</main>
+<script>
+(() => {
+  const KEY = 'com-tradier', $ = (id) => document.getElementById(id);
+  const cfg = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  async function td(c, ruta, params) {
+    const r = await fetch('tradier', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Tradier-Token': c.token }, body: JSON.stringify({ env: c.env, ruta, params: params || {} }) });
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(r.status === 401 ? 'Tradier rechazó el token (¿es de sandbox o de cuenta real?)' : (j && j.error) || 'Error ' + r.status);
+    return j || {};
+  }
+  function pintar() {
+    const c = cfg(); $('conectado').hidden = !c; $('form').hidden = !!c;
+    if (c) $('cinfo').textContent = (c.nombre ? c.nombre + ' · ' : '') + (c.env === 'sandbox' ? 'Sandbox (15 min de retraso)' : 'Cuenta real (tiempo real)') + (c.spy ? ' · SPY ' + c.spy : '');
+  }
+  $('probar').addEventListener('click', async () => {
+    const token = $('tok').value.trim(), env = document.querySelector('input[name=env]:checked').value, st = $('estado');
+    if (!/^[A-Za-z0-9]{10,80}$/.test(token)) { st.className = 'estado small bad'; st.textContent = 'El token no parece válido (solo letras y números).'; return; }
+    st.className = 'estado small muted'; st.textContent = 'Probando con Tradier…';
+    const c = { token, env };
+    try {
+      let nombre = '';
+      try { const p = await td(c, '/v1/user/profile'); nombre = (p.profile && p.profile.name) || ''; } catch (e) { if (/rechazó/.test(e.message)) throw e; }
+      const q = await td(c, '/v1/markets/quotes', { symbols: 'SPY' }), qq = q.quotes && q.quotes.quote, spy = qq && (qq.last || qq.close);
+      if (!spy) throw new Error('Tradier respondió pero sin precio de SPY');
+      localStorage.setItem(KEY, JSON.stringify({ token, env, nombre, spy, at: Date.now() }));
+      $('tok').value = ''; st.textContent = '';
+      if (new URLSearchParams(location.search).get('volver') === 'narrador') { location.href = 'narrador/'; return; }
+      pintar();
+    } catch (e) { st.className = 'estado small bad'; st.textContent = e.message; }
+  });
+  $('salir').addEventListener('click', () => { localStorage.removeItem(KEY); pintar(); });
+  pintar();
+})();
+</script>
+</body>
+</html>
