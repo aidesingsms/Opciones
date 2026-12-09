@@ -242,6 +242,8 @@ class H(BaseHTTPRequestHandler):
                 return self._archivo("d3.min.js", "application/javascript; charset=utf-8", cache=True)
             if p in ("/", "/index.html"):
                 return self._archivo("conectar.html", "text/html; charset=utf-8")
+            if p in ("/legal", "/terminos", "/privacidad"):
+                return self._archivo("legal.html", "text/html; charset=utf-8")
             if p == "/yo":
                 s = self._sesion()
                 return self._json({"sesion": bool(s), "nombre": s.get("nombre") if s else None, "panel": self._en_panel(),
