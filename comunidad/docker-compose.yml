@@ -11,6 +11,13 @@ services:
       - PUERTO=8700
       - NOPC_URL=http://narrador-opciones:8650
       - NARRADOR_HTML=/fuentes/narrador/index.html
+      - HOST_PANEL=opciones.aidesing.com
+      # Discord (se ponen en /opt/opciones/.env; sin ellas, fuera del panel la página dice "Próximamente")
+      - DISCORD_CLIENT_ID=${DISCORD_CLIENT_ID:-}
+      - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET:-}
+      - DISCORD_GUILD_ID=${DISCORD_GUILD_ID:-}
+      - DISCORD_ROL_ID=${DISCORD_ROL_ID:-}
+      - COMUNIDAD_SECRETO=${COMUNIDAD_SECRETO:-}
     volumes:
       - ./app:/app:ro
       - /opt/opciones/narrador-opciones/app:/fuentes/narrador:ro

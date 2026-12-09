@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Comunidad · Conecta tu cuenta</title>
+<title>CallPut Academy by Aidesing</title>
 <style>
 :root{color-scheme:dark;--bg:#061210;--panel:#0b1c18;--ink:#e8f5ef;--muted:#86a89c;--line:#1d3a33;--up:#3fe08f;--down:#ff5f7e;--accent:#4fd1c5}
 *{box-sizing:border-box}[hidden]{display:none!important}
+#dentro{display:grid;gap:14px}
 body{margin:0;background:radial-gradient(900px 500px at 50% -10%,rgb(63 224 143/.10),transparent 60%),var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
 main{max-width:560px;margin:0 auto;padding:28px 14px 60px;display:grid;gap:14px}
 h1{margin:0;font:800 20px/1.2 Orbitron,system-ui,sans-serif;letter-spacing:.05em;color:var(--up)}
@@ -25,7 +26,22 @@ ol{margin:0;padding-left:20px}li{margin:3px 0}
 </head>
 <body>
 <main>
-  <div><h1>NARRADOR OPCIONES · COMUNIDAD</h1><div class="muted small">Prototipo · herramienta educativa · solo lectura</div></div>
+  <div><h1>CALLPUT ACADEMY</h1><div class="muted small">by Aidesing · aprende a leer el mercado de opciones · herramienta educativa · solo lectura</div></div>
+
+  <section class="card" id="entrar" hidden>
+    <b>Entra con tu cuenta de Discord</b>
+    <div class="small muted" id="entxt">La herramienta es para miembros de la comunidad CallPut Academy (incluye prueba gratis de 7 días).</div>
+    <div class="row"><a class="btn" id="btndc" href="discord/entrar">Entrar con Discord</a></div>
+    <div class="estado small bad" id="enerr"></div>
+  </section>
+
+  <section class="card" id="pronto" hidden>
+    <b>Próximamente</b>
+    <div class="small muted">CallPut Academy abre pronto. Únete a la comunidad para enterarte primero.</div>
+  </section>
+
+  <div id="dentro" hidden>
+  <div class="small muted" id="quien" style="margin-bottom:8px"></div>
 
   <section class="card" id="conectado" hidden>
     <b class="ok">● Cuenta de Tradier conectada</b>
@@ -54,6 +70,8 @@ ol{margin:0;padding-left:20px}li{margin:3px 0}
     </ol>
     <div class="muted">En la versión final esto será un solo botón “Conectar con Tradier” (OAuth), sin copiar tokens.</div>
   </section>
+
+  </div>
 
   <p class="muted small">Contenido educativo. No es asesoría financiera ni recomendación personalizada. Operar opciones puede hacerte perder todo lo invertido. La herramienta no envía órdenes.</p>
 </main>
@@ -88,7 +106,16 @@ ol{margin:0;padding-left:20px}li{margin:3px 0}
     } catch (e) { st.className = 'estado small bad'; st.textContent = e.message; }
   });
   $('salir').addEventListener('click', () => { localStorage.removeItem(KEY); pintar(); });
-  pintar();
+  const ERR = { no_miembro: 'Tu cuenta de Discord no está en el servidor de CallPut Academy. Únete y activa tu prueba gratis de 7 días.',
+    sin_rol: 'Estás en el Discord pero sin membresía activa. Activa tu prueba gratis de 7 días o renueva tu plan.', estado: 'La sesión de Discord expiró. Intenta de nuevo.',
+    discord: 'Discord no respondió. Intenta de nuevo.' };
+  fetch('yo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.json()).then((y) => {
+    const err = new URLSearchParams(location.search).get('error');
+    if (y.sesion) { $('dentro').hidden = false; $('quien').innerHTML = ''; $('quien').append('Hola, ' + y.nombre + (y.panel ? '' : ' · '));
+      if (!y.panel) { const a = document.createElement('a'); a.href = 'salir'; a.textContent = 'Salir'; a.style.color = '#4fd1c5'; $('quien').append(a); } pintar(); }
+    else if (!y.discord) $('pronto').hidden = false;
+    else { $('entrar').hidden = false; if (err) $('enerr').textContent = ERR[err] || 'No se pudo entrar.'; }
+  }).catch(() => { $('enerr').textContent = 'Sin conexión con el servidor.'; $('entrar').hidden = false; });
 })();
 </script>
 </body>

@@ -1,22 +1,35 @@
 #!/usr/bin/env python3
-"""comunidad v1 — prototipo del Narrador Opciones para la comunidad, con la cuenta de Tradier de cada usuario.
+"""comunidad v2 — CallPut Academy by Aidesing: el Narrador para la comunidad, con la cuenta de Tradier de cada usuario.
 
-Rutas (prefijo /comunidad):
-  GET  /                    página para conectar la cuenta de Tradier
-  GET  /narrador/           el Narrador Opciones, con datos de la cuenta Tradier del usuario
-  GET  /narrador/tshim.js   conector: traduce lo que el Narrador pide a llamadas de Tradier
-  GET  /narrador/api/modelo     modelo calibrado del Narrador (estadística propia)
-  GET  /narrador/api/contexto   solo gatillos propios (sin GEX, flujo, VIX ni noticias de tus cuentas)
-  GET  /narrador/api/grandes    vacío (la cinta de opciones es de tu cuenta: no se comparte)
-  POST /tradier             puente de SOLO LECTURA a Tradier con el token que manda el navegador
+Funciona en dos lugares:
+  - https://opciones.aidesing.com/comunidad/   detrás del login del panel (prototipo)
+  - https://callput.aidesing.com/               dominio propio: entra con Discord y necesita el rol de miembro
+
+Rutas (con o sin el prefijo /comunidad):
+  GET  /                      entrar / conectar la cuenta de Tradier
+  GET  /discord/entrar        manda a Discord a iniciar sesión
+  GET  /discord/regreso       vuelve de Discord, revisa el rol y abre la sesión
+  GET  /salir                 cierra la sesión
+  GET  /yo                    estado de la sesión (para la página)
+  GET  /narrador/             el Narrador, con datos de la cuenta Tradier del usuario
+  GET  /narrador/tshim.js     conector Narrador → Tradier
+  GET  /vendor/d3.min.js      d3 (para no depender del panel)
+  GET  /narrador/api/modelo | contexto | grandes
+  POST /tradier               puente de SOLO LECTURA a Tradier con el token que manda el navegador
   GET  /salud
 
 El token de Tradier vive en el navegador del usuario; este servicio no lo guarda ni lo escribe en logs.
 El puente solo permite GET a /v1/markets/* y /v1/user/profile: nunca envía órdenes.
+Las claves de Discord salen del .env (DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_GUILD_ID, DISCORD_ROL_ID,
+COMUNIDAD_SECRETO). Sin ellas, fuera del panel la página muestra "Próximamente" y no da acceso.
 """
+import base64
+import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import threading
 import time
 import urllib.error
@@ -24,17 +37,26 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "comunidad v1"
+VERSION = "comunidad v2"
 PUERTO = int(os.environ.get("PUERTO", "8700"))
 PREFIJO = "/comunidad"
 AQUI = os.path.dirname(os.path.abspath(__file__))
 NARRADOR_HTML = os.environ.get("NARRADOR_HTML", "/fuentes/narrador/index.html")
 NOPC_URL = os.environ.get("NOPC_URL", "http://narrador-opciones:8650")
+HOST_PANEL = os.environ.get("HOST_PANEL", "opciones.aidesing.com")    # ahí entra el login del panel (Caddy)
 TRADIER = {"produccion": "https://api.tradier.com", "sandbox": "https://sandbox.tradier.com"}
 if os.environ.get("TRADIER_PRUEBA"):  # solo para pruebas con un Tradier simulado
     TRADIER = {k: os.environ["TRADIER_PRUEBA"] for k in TRADIER}
 RUTA_OK = re.compile(r"^/v1/(markets/[a-z/]{2,40}|user/profile)$")
 LIMITE_MIN = 110  # consultas por minuto por token (Tradier permite ~120)
+
+DC = {k: os.environ.get(k, "").strip() for k in ("DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_GUILD_ID", "DISCORD_ROL_ID")}
+SECRETO = os.environ.get("COMUNIDAD_SECRETO", "").encode()
+DISCORD_LISTO = all(DC.values()) and len(SECRETO) >= 32
+DISCORD_API = "https://discord.com/api/v10"
+SESION_H = 12            # horas que dura la sesión antes de volver a revisar el rol en Discord
+COOKIE = "cp_ses"
+
 _uso = {}
 _lock = threading.Lock()
 
@@ -43,10 +65,36 @@ def log(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
+# ---------------------------------------------------------------- sesión (cookie firmada, sin base de datos)
+def _b64(b):
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def _unb64(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def firmar(d):
+    cuerpo = _b64(json.dumps(d, separators=(",", ":")).encode())
+    return cuerpo + "." + _b64(hmac.new(SECRETO, cuerpo.encode(), hashlib.sha256).digest())
+
+
+def leer_firma(v):
+    try:
+        cuerpo, firma = v.split(".", 1)
+        if not hmac.compare_digest(_b64(hmac.new(SECRETO, cuerpo.encode(), hashlib.sha256).digest()), firma):
+            return None
+        d = json.loads(_unb64(cuerpo))
+        return d if d.get("exp", 0) > time.time() else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+# ---------------------------------------------------------------- Tradier y Narrador
 def permitido(token):
     """Límite simple por token (ventana de 60 s) para no pasarnos del límite de Tradier."""
     ahora = time.time()
-    clave = hash(token)
+    clave = hashlib.sha256(token.encode()).hexdigest()[:16]
     with _lock:
         q = [t for t in _uso.get(clave, []) if ahora - t < 60]
         if len(q) >= LIMITE_MIN:
@@ -75,53 +123,142 @@ def nopc(ruta):
         return json.loads(r.read())
 
 
+MARCA_CSS = ("<style>/* comunidad: marca CallPut Academy y sin el cuadro de contexto de las cuentas de Orlando */"
+             "#ctxc{display:none!important}</style>")
+
+
 def pagina_narrador():
-    """El mismo index.html del Narrador Opciones, con el conector de Tradier en vez del de Webull."""
+    """El mismo index.html del Narrador, con el conector de Tradier, d3 propio y la marca CallPut Academy."""
     with open(NARRADOR_HTML, encoding="utf-8") as f:
         t = f.read()
-    t = t.replace('<script src="/shim.js"></script>', '<script src="tshim.js"></script>', 1)
-    t = t.replace("<title>Narrador Opciones", "<title>Comunidad · Narrador Opciones", 1)
-    for viejo, nuevo in (("cinta Webull (muestra)", "cinta Tradier (lado estimado)"), ("' · Webull'", "' · Tradier'"),
-                         ("'Webull: ' + S.err", "'Tradier: ' + S.err")):
-        t = t.replace(viejo, nuevo)
+    for viejo, nuevo in (('<script src="/shim.js"></script>', '<script src="tshim.js"></script>'),
+                         ('<script src="/vendor/d3.min.js"></script>', '<script src="../vendor/d3.min.js"></script>'),
+                         ("<title>Narrador Opciones", "<title>CallPut Academy · Narrador"),
+                         ("<h1>AIDESING · NARRADOR OPCIONES</h1>", "<h1>CALLPUT ACADEMY · NARRADOR</h1>"),
+                         ("CALL · PUT · 15M · 1H · 4H · GEX · INFORME EN VIVO", "BY AIDESING · HERRAMIENTA EDUCATIVA · GEX · RUPTURA + RETESTEO"),
+                         ("document.title = 'Narrador Opciones · ' + tk", "document.title = 'CallPut Academy · ' + tk"),
+                         ("cinta Webull (muestra)", "cinta Tradier (lado estimado)"), ("' · Webull'", "' · Tradier'"),
+                         ("'Webull: ' + S.err", "'Tradier: ' + S.err"), ("</head>", MARCA_CSS + "</head>")):
+        t = t.replace(viejo, nuevo, 1)
     return t.encode("utf-8")
 
 
+# ---------------------------------------------------------------- Discord
+def discord_post(ruta, datos):
+    req = urllib.request.Request(DISCORD_API + ruta, data=urllib.parse.urlencode(datos).encode(),
+                                 headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "CallPutAcademy (comunidad, 2)"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.loads(r.read())
+
+
+def discord_get(ruta, token):
+    req = urllib.request.Request(DISCORD_API + ruta, headers={"Authorization": "Bearer " + token, "User-Agent": "CallPutAcademy (comunidad, 2)"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, None
+
+
 class H(BaseHTTPRequestHandler):
-    def _enviar(self, codigo, cuerpo, tipo):
+    # ---------- utilidades
+    def _enviar(self, codigo, cuerpo, tipo, extra=None):
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "same-origin")
+        for k, v in (extra or []):
+            self.send_header(k, v)
         self.send_header("Content-Length", str(len(cuerpo)))
         self.end_headers()
         self.wfile.write(cuerpo)
 
-    def _json(self, d, codigo=200):
-        self._enviar(codigo, json.dumps(d, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+    def _json(self, d, codigo=200, extra=None):
+        self._enviar(codigo, json.dumps(d, ensure_ascii=False).encode(), "application/json; charset=utf-8", extra)
 
-    def _archivo(self, nombre, tipo):
+    def _ir(self, destino, extra=None):
+        self.send_response(302)
+        self.send_header("Location", destino)
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or []):
+            self.send_header(k, v)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _archivo(self, nombre, tipo, cache=False):
         with open(os.path.join(AQUI, nombre), "rb") as f:
-            return self._enviar(200, f.read(), tipo)
+            cuerpo = f.read()
+        if cache:
+            self.send_response(200)
+            self.send_header("Content-Type", tipo)
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.send_header("Content-Length", str(len(cuerpo)))
+            self.end_headers()
+            self.wfile.write(cuerpo)
+            return None
+        return self._enviar(200, cuerpo, tipo)
 
     def _ruta(self):
         u = urllib.parse.urlparse(self.path)
         p = u.path[len(PREFIJO):] if u.path.startswith(PREFIJO) else u.path
         return p or "/", u.query
 
+    def _host(self):
+        return (self.headers.get("Host") or "").split(":")[0].lower()
+
+    def _en_panel(self):
+        """Por el dominio del panel, Caddy ya exigió el login del panel (forward_auth)."""
+        return self._host() == HOST_PANEL
+
+    def _base(self):
+        return "https://" + self._host() + (PREFIJO if self._en_panel() else "")
+
+    def _cookie(self, nombre):
+        for parte in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = parte.strip().partition("=")
+            if k == nombre:
+                return v
+        return None
+
+    def _sesion(self):
+        if self._en_panel():
+            return {"uid": "panel", "nombre": "Usuario del panel", "panel": True}
+        if not DISCORD_LISTO:
+            return None
+        v = self._cookie(COOKIE)
+        return leer_firma(v) if v else None
+
+    def _set_cookie(self, valor, segundos):
+        return ("Set-Cookie", f"{COOKIE}={valor}; Path=/; Max-Age={segundos}; HttpOnly; Secure; SameSite=Lax")
+
+    # ---------- GET
     def do_GET(self):  # noqa: N802
         p, q = self._ruta()
         try:
             if p in ("/salud", "/api/salud"):
-                return self._json({"ok": True, "version": VERSION})
-            if p == "/narrador":
-                self.send_response(302)
-                self.send_header("Location", PREFIJO + "/narrador/")
-                self.send_header("Content-Length", "0")
-                self.end_headers()
-                return
+                return self._json({"ok": True, "version": VERSION, "discord": DISCORD_LISTO})
+            if p == "/vendor/d3.min.js":
+                return self._archivo("d3.min.js", "application/javascript; charset=utf-8", cache=True)
             if p in ("/", "/index.html"):
                 return self._archivo("conectar.html", "text/html; charset=utf-8")
+            if p == "/yo":
+                s = self._sesion()
+                return self._json({"sesion": bool(s), "nombre": s.get("nombre") if s else None, "panel": self._en_panel(),
+                                   "discord": DISCORD_LISTO})
+            if p == "/discord/entrar":
+                return self._discord_entrar()
+            if p == "/discord/regreso":
+                return self._discord_regreso(q)
+            if p == "/salir":
+                return self._ir("./", [self._set_cookie("", 0)])
+            # todo lo demás necesita sesión
+            if not self._sesion():
+                if p.startswith("/narrador/api/"):
+                    return self._json({"error": "Inicia sesión con Discord"}, 401)
+                return self._ir(("../" if p.startswith("/narrador/") else "./") + "?entrar=1")
+            if p == "/narrador":
+                return self._ir("narrador/")
             if p in ("/narrador/", "/narrador/index.html"):
                 return self._enviar(200, pagina_narrador(), "text/html; charset=utf-8")
             if p == "/narrador/tshim.js":
@@ -145,10 +282,52 @@ class H(BaseHTTPRequestHandler):
             log("GET", p, type(e).__name__, e)
             return self._json({"error": "error interno"}, 500)
 
+    def _discord_entrar(self):
+        if not DISCORD_LISTO:
+            return self._ir("./?discord=no")
+        estado = secrets.token_urlsafe(24)
+        url = "https://discord.com/oauth2/authorize?" + urllib.parse.urlencode({
+            "client_id": DC["DISCORD_CLIENT_ID"], "response_type": "code", "scope": "identify guilds.members.read",
+            "redirect_uri": self._base() + "/discord/regreso", "state": estado, "prompt": "none"})
+        return self._ir(url, [("Set-Cookie", f"cp_est={estado}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax")])
+
+    def _discord_regreso(self, q):
+        if not DISCORD_LISTO:
+            return self._ir("../?discord=no")
+        a = urllib.parse.parse_qs(q)
+        code, estado = (a.get("code") or [""])[0], (a.get("state") or [""])[0]
+        guardado = self._cookie("cp_est") or ""
+        if not code or not estado or not hmac.compare_digest(estado, guardado):
+            return self._ir("../?error=estado")
+        try:
+            tok = discord_post("/oauth2/token", {"client_id": DC["DISCORD_CLIENT_ID"], "client_secret": DC["DISCORD_CLIENT_SECRET"],
+                                                 "grant_type": "authorization_code", "code": code,
+                                                 "redirect_uri": self._base() + "/discord/regreso"})
+            at = tok.get("access_token") or ""
+            c1, yo = discord_get("/users/@me", at)
+            c2, miembro = discord_get(f"/users/@me/guilds/{DC['DISCORD_GUILD_ID']}/member", at)
+        except Exception as e:  # noqa: BLE001
+            log("discord", type(e).__name__)
+            return self._ir("../?error=discord")
+        borrar_est = ("Set-Cookie", "cp_est=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")
+        if c1 != 200 or not yo:
+            return self._ir("../?error=discord", [borrar_est])
+        if c2 != 200 or not miembro:
+            return self._ir("../?error=no_miembro", [borrar_est])
+        if DC["DISCORD_ROL_ID"] not in (miembro.get("roles") or []):
+            return self._ir("../?error=sin_rol", [borrar_est])
+        nombre = (miembro.get("nick") or yo.get("global_name") or yo.get("username") or "miembro")[:40]
+        ses = firmar({"uid": str(yo.get("id")), "nombre": nombre, "exp": int(time.time()) + SESION_H * 3600})
+        log("entró", "discord:" + str(yo.get("id"))[-4:])
+        return self._ir("../", [borrar_est, self._set_cookie(ses, SESION_H * 3600)])
+
+    # ---------- POST
     def do_POST(self):  # noqa: N802
         p, _ = self._ruta()
         if p != "/tradier":
             return self._enviar(404, b"no", "text/plain")
+        if not self._sesion():
+            return self._json({"error": "Inicia sesión con Discord"}, 401)
         try:
             n = int(self.headers.get("Content-Length") or 0)
             if n > 4096:
@@ -158,7 +337,7 @@ class H(BaseHTTPRequestHandler):
             env = d.get("env") if d.get("env") in TRADIER else "produccion"
             ruta, params = d.get("ruta") or "", d.get("params") or {}
             if not re.fullmatch(r"[A-Za-z0-9]{10,80}", token):
-                return self._json({"error": "Falta el token de Tradier (conecta tu cuenta)"}, 401)
+                return self._json({"error": "Falta el token de Tradier (conecta tu cuenta)"}, 400)
             if not RUTA_OK.fullmatch(ruta) or "order" in ruta:
                 return self._json({"error": "ruta no permitida (solo lectura de mercado)"}, 403)
             if not isinstance(params, dict) or len(params) > 12:
@@ -177,7 +356,7 @@ class H(BaseHTTPRequestHandler):
 
 
 def main():
-    log(f"{VERSION} en :{PUERTO}")
+    log(f"{VERSION} en :{PUERTO} · Discord {'listo' if DISCORD_LISTO else 'sin configurar (solo dentro del panel)'}")
     ThreadingHTTPServer(("0.0.0.0", PUERTO), H).serve_forever()
 
 
