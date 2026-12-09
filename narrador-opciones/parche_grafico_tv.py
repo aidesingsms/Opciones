@@ -243,7 +243,7 @@ CAMBIOS = [
     ("const s = by.get(r.strike) || { strike: r.strike, callOI: 0, putOI: 0, net: 0 }; const gx = r.gamma * r.oi * u * (r.type === 'CALL' ? 1 : -1); s.net += gx; if (r.type === 'CALL') s.callOI += r.oi; else s.putOI += r.oi; by.set(r.strike, s); }",
      "const s = by.get(r.strike) || { strike: r.strike, callOI: 0, putOI: 0, net: 0, callGex: 0, putGex: 0 }; const gx = r.gamma * r.oi * u * (r.type === 'CALL' ? 1 : -1); s.net += gx; if (r.type === 'CALL') { s.callOI += r.oi; s.callGex += gx; } else { s.putOI += r.oi; s.putGex += gx; } by.set(r.strike, s); }"),
     ("if (g === gen) { S.gex = { strikes, flip, total: d3.sum(strikes, (s) => s.net) };",
-     "const atm = ok.filter((r) => r.exp === exps[0] && Math.abs(r.strike - spot) / spot <= 0.01), iv = atm.length ? d3.mean(atm, (r) => r.iv) : d3.median(ok, (r) => r.iv);\n"
+     "const eIv = exps.find((d) => d > today) || exps[0], atm = ok.filter((r) => r.exp === eIv && Math.abs(r.strike - spot) / spot <= 0.01), iv = atm.length ? d3.mean(atm, (r) => r.iv) : d3.median(ok, (r) => r.iv);\n"
      "    if (g === gen) { S.gex = { strikes, flip, total: d3.sum(strikes, (s) => s.net), iv: iv || null, n: legs.length, nOk: ok.length };"),
     # escala de precio: manual si el usuario arrastró en vertical
     ("  const pad = (hi - lo) * 0.08 || 0.1, y = d3.scaleLinear([lo - pad, hi + pad], [H - m.b, m.t]), inY = (v) => v >= lo - pad && v <= hi + pad;",

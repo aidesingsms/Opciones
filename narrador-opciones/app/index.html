@@ -1209,7 +1209,7 @@ async function loadGex(tk, g) {
     let flip = null, px0 = spot * 0.96, py0 = tot(px0);
     for (let i = 1; i <= 120; i++) { const xx = spot * (0.96 + (0.08 * i) / 120), yy = tot(xx); if (Math.sign(yy) !== Math.sign(py0)) { const c = px0 + ((xx - px0) * py0) / (py0 - yy); if (flip == null || Math.abs(c - spot) < Math.abs(flip - spot)) flip = c; } px0 = xx; py0 = yy; }
     const strikes = [...by.values()].sort((a, b) => a.strike - b.strike);
-    const atm = ok.filter((r) => r.exp === exps[0] && Math.abs(r.strike - spot) / spot <= 0.01), iv = atm.length ? d3.mean(atm, (r) => r.iv) : d3.median(ok, (r) => r.iv);
+    const eIv = exps.find((d) => d > today) || exps[0], atm = ok.filter((r) => r.exp === eIv && Math.abs(r.strike - spot) / spot <= 0.01), iv = atm.length ? d3.mean(atm, (r) => r.iv) : d3.median(ok, (r) => r.iv);
     if (g === gen) { S.gex = { strikes, flip, total: d3.sum(strikes, (s) => s.net), iv: iv || null, n: legs.length, nOk: ok.length }; S.gexAt = Date.now(); S.gexErr = null; }
   } catch (e) { if (g === gen) { S.gexErr = (e && e.message) || 'error'; S.gexAt = Date.now() - 240000; } }
 }
