@@ -1,0 +1,85 @@
+=== DISPARO 3m que cierra sobre máx/mín de 15m anterior (desde 9:45) · objetivo +1 ATR antes de −0.6 ATR en 15 min ===
+Base (sin filtros)                           n=4466  objetivo   31%  stop   62%  tiempo    7%  MFE med 0.53 ATR
+  + Cierra fuera de Bollinger                n=1113  objetivo   33%  stop   62%  tiempo    4%  MFE med 0.55 ATR | sin:  n=3353  objetivo   30%  s
+  + Bandas se abren ≥15%                     n= 498  objetivo   31%  stop   65%  tiempo    4%  MFE med 0.54 ATR | sin:  n=3968  objetivo   31%  s
+  + Venía de compresión (≤20%)               n=1687  objetivo   31%  stop   64%  tiempo    4%  MFE med 0.54 ATR | sin:  n=2779  objetivo   31%  s
+  + Cuerpo ≥60%                              n=2868  objetivo   31%  stop   62%  tiempo    7%  MFE med 0.52 ATR | sin:  n=1598  objetivo   31%  s
+  + Volumen ≥1.5×                            n= 894  objetivo   32%  stop   62%  tiempo    5%  MFE med 0.54 ATR | sin:  n=3572  objetivo   31%  s
+  + Escalera ≥2                              n=1140  objetivo   30%  stop   63%  tiempo    8%  MFE med 0.46 ATR | sin:  n=3326  objetivo   32%  s
+  + Recorrido ≥1 ATR                         n=3016  objetivo   32%  stop   62%  tiempo    6%  MFE med 0.53 ATR | sin:  n=1450  objetivo   30%  s
+  + Tendencia 15m a favor                    n=2382  objetivo   30%  stop   62%  tiempo    8%  MFE med 0.51 ATR | sin:  n=2084  objetivo   32%  s
+  + Lado correcto del VWAP                   n=3185  objetivo   31%  stop   61%  tiempo    8%  MFE med 0.52 ATR | sin:  n=1281  objetivo   31%  s
+  + Más de 5 min para el cambio de hora      n=4242  objetivo   31%  stop   62%  tiempo    7%  MFE med 0.53 ATR | sin:  n= 224  objetivo   33%  s
+COMBO: Bollinger+vol+recorrido+tend+VWAP     n= 101  objetivo   36%  stop   61%  tiempo    3%  MFE med 0.56 ATR
+COMBO + cuerpo ≥60%                          n=  69  objetivo   36%  stop   61%  tiempo    3%  MFE med 0.44 ATR
+COMBO + expansión                            n=  56  objetivo   30%  stop   68%  tiempo    2%  MFE med 0.39 ATR
+
+--- por minuto del ciclo en que cierra la vela de 3m (base / combo) ---
+  minuto 3                                   n=1720  objetivo   34%  stop   59%  tiempo    7%  MFE med 0.61 ATR |  n=  57  objetivo   35%  stop   63%  tiempo    2%  MFE med 0.49 ATR
+  minuto 6                                   n= 980  objetivo   29%  stop   65%  tiempo    6%  MFE med 0.48 ATR |  n=  20  objetivo   35%  stop   65%  tiempo    0%  MFE med 0.58 ATR
+  minuto 9                                   n= 684  objetivo   32%  stop   63%  tiempo    5%  MFE med 0.54 ATR |  n=   7  objetivo   29%  stop   71%  tiempo    0%  MFE med 0.65 ATR
+  minuto 12                                  n= 615  objetivo   29%  stop   64%  tiempo    7%  MFE med 0.50 ATR |  n=  10  objetivo   50%  stop   50%  tiempo    0%  MFE med 1.06 ATR
+  minuto 15                                  n= 467  objetivo   25%  stop   64%  tiempo   11%  MFE med 0.32 ATR |  n=   7  objetivo   29%  stop   43%  tiempo   29%  MFE med 0.21 ATR
+
+--- por hora del día (base) ---
+  9:00–9:59                                  n= 136  objetivo   21%  stop   71%  tiempo    8%  MFE med 0.36 ATR
+  10:00–10:59                                n= 674  objetivo   36%  stop   48%  tiempo   16%  MFE med 0.69 ATR
+  11:00–11:59                                n= 686  objetivo   26%  stop   68%  tiempo    6%  MFE med 0.45 ATR
+  12:00–12:59                                n= 727  objetivo   34%  stop   60%  tiempo    6%  MFE med 0.55 ATR
+  13:00–13:59                                n= 752  objetivo   30%  stop   66%  tiempo    4%  MFE med 0.46 ATR
+  14:00–14:59                                n= 708  objetivo   32%  stop   63%  tiempo    5%  MFE med 0.56 ATR
+  15:00–15:59                                n= 783  objetivo   30%  stop   64%  tiempo    5%  MFE med 0.54 ATR
+
+--- CALL vs PUT (combo) ---
+  CALL                                       n=  48  objetivo   33%  stop   62%  tiempo    4%  MFE med 0.54 ATR
+  PUT                                        n=  53  objetivo   38%  stop   60%  tiempo    2%  MFE med 0.65 ATR
+
+--- por ticker (combo) ---
+  SPY                                        n=   6  objetivo   50%  stop   50%  tiempo    0%  MFE med 0.85 ATR
+  QQQ                                        n=   5  objetivo   40%  stop   60%  tiempo    0%  MFE med 0.34 ATR
+  IWM                                        n=   7  objetivo   57%  stop   43%  tiempo    0%  MFE med 1.03 ATR
+  TSLA                                       n=   9  objetivo   11%  stop   89%  tiempo    0%  MFE med 0.49 ATR
+  NVDA                                       n=   5  objetivo   20%  stop   80%  tiempo    0%  MFE med 0.02 ATR
+  AAPL                                       n=   6  objetivo   17%  stop   83%  tiempo    0%  MFE med 0.58 ATR
+  AMZN                                       n=   6  objetivo   33%  stop   67%  tiempo    0%  MFE med 0.53 ATR
+  GOOGL                                      n=  10  objetivo   40%  stop   50%  tiempo   10%  MFE med 0.55 ATR
+  MSFT                                       n=   6  objetivo   83%  stop   17%  tiempo    0%  MFE med 1.45 ATR
+  META                                       n=  10  objetivo   30%  stop   70%  tiempo    0%  MFE med 0.50 ATR
+  AMD                                        n=   8  objetivo   12%  stop   75%  tiempo   12%  MFE med 0.29 ATR
+  MRVL                                       n=   3  objetivo   33%  stop   67%  tiempo    0%  MFE med 0.81 ATR
+  MSTR                                       n=   6  objetivo   33%  stop   50%  tiempo   17%  MFE med 0.80 ATR
+  PLTR                                       n=   8  objetivo   50%  stop   50%  tiempo    0%  MFE med 0.93 ATR
+  MU                                         n=   6  objetivo   33%  stop   67%  tiempo    0%  MFE med 0.79 ATR
+
+=== CAMBIO DE HORA: ¿el cuarto de hora que empieza en :00 gira respecto al cuarto anterior? ===
+Cuartos que empiezan en hora en punto    n=1530  gira   53%  movimiento med 0.90 ATR  rango med 1.93 ATR
+Otros cuartos (:15, :30, :45)            n=4590  gira   52%  movimiento med 0.83 ATR  rango med 1.95 ATR
+  10:00  n=255  gira   53%  rango med 1.50 ATR (cuarto anterior 1.73)
+  10:15  n=255  gira   42%  rango med 1.58 ATR (cuarto anterior 1.77)
+  10:30  n=255  gira   46%  rango med 1.81 ATR (cuarto anterior 1.88)
+  10:45  n=255  gira   48%  rango med 1.76 ATR (cuarto anterior 2.07)
+  11:00  n=255  gira   57%  rango med 1.73 ATR (cuarto anterior 1.92)
+  11:15  n=255  gira   59%  rango med 1.85 ATR (cuarto anterior 1.91)
+  11:30  n=255  gira   51%  rango med 1.74 ATR (cuarto anterior 1.99)
+  11:45  n=255  gira   63%  rango med 1.94 ATR (cuarto anterior 1.89)
+  12:00  n=255  gira   45%  rango med 2.08 ATR (cuarto anterior 2.07)
+  12:15  n=255  gira   49%  rango med 1.94 ATR (cuarto anterior 2.20)
+  12:30  n=255  gira   52%  rango med 1.88 ATR (cuarto anterior 2.07)
+  12:45  n=255  gira   55%  rango med 1.84 ATR (cuarto anterior 2.02)
+  13:00  n=255  gira   45%  rango med 1.88 ATR (cuarto anterior 1.94)
+  13:15  n=255  gira   58%  rango med 2.07 ATR (cuarto anterior 1.98)
+  13:30  n=255  gira   50%  rango med 2.16 ATR (cuarto anterior 2.14)
+  13:45  n=255  gira   48%  rango med 1.85 ATR (cuarto anterior 2.18)
+  14:00  n=255  gira   69%  rango med 2.27 ATR (cuarto anterior 1.95)
+  14:15  n=255  gira   50%  rango med 1.83 ATR (cuarto anterior 2.31)
+  14:30  n=255  gira   53%  rango med 2.03 ATR (cuarto anterior 1.92)
+  14:45  n=255  gira   56%  rango med 2.29 ATR (cuarto anterior 2.12)
+  15:00  n=255  gira   50%  rango med 2.23 ATR (cuarto anterior 2.28)
+  15:15  n=255  gira   53%  rango med 2.04 ATR (cuarto anterior 2.19)
+  15:30  n=255  gira   52%  rango med 1.99 ATR (cuarto anterior 2.01)
+  15:45  n=255  gira   52%  rango med 3.59 ATR (cuarto anterior 2.02)
+
+=== RANGO DE APERTURA 9:30–9:45: primera ruptura después de 9:45 ===
+n=247  rompe arriba 48%  minuto mediano 10  recorrido 30 min med 0.95 ATR  ≥1 ATR 49%
+
+Días: 17 · tickers: 15 · eventos: 4466

@@ -90,6 +90,7 @@ def propia():
       CREATE TABLE IF NOT EXISTS flujo(tk TEXT, m INTEGER, neto REAL, PRIMARY KEY(tk, m));
       CREATE TABLE IF NOT EXISTS vix(ts INTEGER PRIMARY KEY, vix REAL);
       CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE IF NOT EXISTS barras_v(tk TEXT, t INTEGER, o REAL, h REAL, l REAL, c REAL, v REAL, PRIMARY KEY(tk, t));
     """)
     return c
 
@@ -188,6 +189,41 @@ def archivar():
         db.commit()
         with LOCK:
             ESTADO["ultimo_archivo"] = time.time()
+    finally:
+        db.close()
+
+
+# guia-retesteo v1: velas de 1 min CON volumen (Webull vía servicio datos), una vez al día tras el cierre, para los estudios
+DATOS_URL = os.environ.get("DATOS_URL", "http://datos:8000/tool")
+TKS_VOL = ["SPY", "QQQ", "IWM", "TSLA", "NVDA", "SPCX", "AAPL", "AMZN", "GOOGL", "MSFT", "META", "AMD", "MRVL", "MSTR", "PLTR", "MU"]
+
+
+def archivar_volumen():
+    db = propia()
+    try:
+        hoy = datetime.now(ET).strftime("%Y-%m-%d")
+        if kv_get(db, "vol_dia") == hoy:
+            return
+        n = 0
+        for tk in TKS_VOL:
+            cuerpo = json.dumps({"tool": "get_stock_bars", "args": {"symbols": [tk], "category": "US_STOCK", "timespan": "M1",
+                                                                   "count": 1000, "trading_sessions": "RTH"}}).encode()
+            req = urllib.request.Request(DATOS_URL, data=cuerpo, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                d = json.loads(r.read())
+            res = ((d.get("data") or {}).get("result") or []) if isinstance(d.get("data"), dict) else (d.get("data") or [])
+            for x in res:
+                if x.get("symbol") != tk:
+                    continue
+                for b in x.get("result") or []:
+                    t = int(datetime.fromisoformat(b["time"].replace("+0000", "+00:00")).timestamp() * 1000)
+                    db.execute("INSERT OR REPLACE INTO barras_v VALUES(?,?,?,?,?,?,?)",
+                               (tk, t, float(b["open"]), float(b["high"]), float(b["low"]), float(b["close"]), float(b["volume"])))
+                    n += 1
+            time.sleep(1)
+        kv_set(db, "vol_dia", hoy)
+        db.commit()
+        log(f"volumen archivado: {n} velas")
     finally:
         db.close()
 
@@ -701,6 +737,11 @@ def ciclo():
             error(f"archivar: {e}")
         ahora = datetime.now(ET)
         hoy = ahora.strftime("%Y-%m-%d")
+        if ahora.hour * 60 + ahora.minute >= 16 * 60 + 10 and info_dia(hoy) is not None:  # guia-retesteo v1
+            try:
+                archivar_volumen()
+            except Exception as e:
+                error(f"volumen: {e}")
         tocaria = ahora.hour * 60 + ahora.minute >= 16 * 60 + 20 and ultimo_ent != hoy
         if primera or tocaria:
             primera = False

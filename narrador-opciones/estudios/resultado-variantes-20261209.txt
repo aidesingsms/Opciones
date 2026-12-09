@@ -1,0 +1,25 @@
+entrada   filtro  obj/stop/ventana       n  acierto  prom ATR  (positivo = ventaja; sin comisiones ni spread)
+cierre    fuerte  +0.5/−0.5/15min        428      47%    -0.016
+cierre    fuerte  +1.0/−0.6/15min        428      34%    -0.041
+cierre    fuerte  +1.0/−1.0/15min        428      43%    -0.109
+cierre    fuerte  +1.0/−1.0/30min        428      43%    -0.103
+cierre    fuerte  +1.5/−1.0/30min        428      34%    -0.139
+cierre    fuerte  +2.0/−1.0/30min        428      31%    -0.138
+cierre    todos   +0.5/−0.5/15min       4466      47%    -0.031
+cierre    todos   +1.0/−0.6/15min       4466      36%    -0.046
+cierre    todos   +1.0/−1.0/15min       4466      45%    -0.081
+cierre    todos   +1.0/−1.0/30min       4466      45%    -0.086
+cierre    todos   +1.5/−1.0/30min       4466      37%    -0.119
+cierre    todos   +2.0/−1.0/30min       4466      34%    -0.130
+retesteo  fuerte  +0.5/−0.5/15min        205      58%    +0.088
+retesteo  fuerte  +1.0/−0.6/15min        205      43%    +0.068
+retesteo  fuerte  +1.0/−1.0/15min        205      52%    +0.033
+retesteo  fuerte  +1.0/−1.0/30min        205      50%    +0.018
+retesteo  fuerte  +1.5/−1.0/30min        205      41%    +0.022
+retesteo  fuerte  +2.0/−1.0/30min        205      35%    -0.082
+retesteo  todos   +0.5/−0.5/15min       2945      55%    +0.047
+retesteo  todos   +1.0/−0.6/15min       2945      41%    +0.030
+retesteo  todos   +1.0/−1.0/15min       2945      50%    +0.000
+retesteo  todos   +1.0/−1.0/30min       2945      49%    -0.013
+retesteo  todos   +1.5/−1.0/30min       2945      40%    -0.049
+retesteo  todos   +2.0/−1.0/30min       2945      36%    -0.079
