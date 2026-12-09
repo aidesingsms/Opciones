@@ -235,10 +235,10 @@ function cruz(e) {
 CAMBIOS = [
     ("</style>", CSS),
     ('  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Velas con niveles y eventos"></svg></div>',
+     '  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Velas con niveles y eventos"></svg><svg id="cross" aria-hidden="true"></svg></div>\n'
      '  <div class="gsec">MAPA GEX · muros, imán, barreras y vacíos</div><div class="gmap" id="gmap"></div>\n'
      '  <div class="gsec">NODOS A ±1.5% DEL PRECIO</div><div class="gnodes" id="gnodes"></div>\n'
-     '  <div class="lectg" id="lect"></div>\n'
-     '  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Velas con niveles y eventos"></svg><svg id="cross" aria-hidden="true"></svg></div>'),
+     '  <div class="lectg" id="lect"></div>'),
     # GEX: guardar GEX de CALL y PUT por strike, IV ATM y conteo de contratos
     ("const s = by.get(r.strike) || { strike: r.strike, callOI: 0, putOI: 0, net: 0 }; const gx = r.gamma * r.oi * u * (r.type === 'CALL' ? 1 : -1); s.net += gx; if (r.type === 'CALL') s.callOI += r.oi; else s.putOI += r.oi; by.set(r.strike, s); }",
      "const s = by.get(r.strike) || { strike: r.strike, callOI: 0, putOI: 0, net: 0, callGex: 0, putGex: 0 }; const gx = r.gamma * r.oi * u * (r.type === 'CALL' ? 1 : -1); s.net += gx; if (r.type === 'CALL') { s.callOI += r.oi; s.callGex += gx; } else { s.putOI += r.oi; s.putGex += gx; } by.set(r.strike, s); }"),
