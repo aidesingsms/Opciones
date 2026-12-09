@@ -18,6 +18,8 @@ services:
       - DISCORD_GUILD_ID=${DISCORD_GUILD_ID:-}
       - DISCORD_ROL_ID=${DISCORD_ROL_ID:-}
       - COMUNIDAD_SECRETO=${COMUNIDAD_SECRETO:-}
+      # enlace de pago de Whop (no es secreto); vacío = botón "Muy pronto"
+      - WHOP_URL=
     volumes:
       - ./app:/app:ro
       - /opt/opciones/narrador-opciones/app:/fuentes/narrador:ro

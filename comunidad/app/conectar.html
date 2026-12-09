@@ -3,14 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
 <title>CallPut Academy by Aidesing</title>
 <style>
 :root{color-scheme:dark;--bg:#061210;--panel:#0b1c18;--ink:#e8f5ef;--muted:#86a89c;--line:#1d3a33;--up:#3fe08f;--down:#ff5f7e;--accent:#4fd1c5}
 *{box-sizing:border-box}[hidden]{display:none!important}
 #dentro{display:grid;gap:14px}
 body{margin:0;background:radial-gradient(900px 500px at 50% -10%,rgb(63 224 143/.10),transparent 60%),var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
-main{max-width:560px;margin:0 auto;padding:28px 14px 60px;display:grid;gap:14px}
+main{max-width:980px;margin:0 auto;padding:28px 14px 60px;display:grid;gap:14px}
 h1{margin:0;font:800 20px/1.2 Orbitron,system-ui,sans-serif;letter-spacing:.05em;color:var(--up)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:10px}
 .muted{color:var(--muted)}.small{font-size:13px}.ok{color:var(--up)}.bad{color:var(--down)}
@@ -22,22 +21,59 @@ button.sec{border-color:var(--line);background:#0a1a16;color:var(--muted)}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 ol{margin:0;padding-left:20px}li{margin:3px 0}
 .estado{min-height:1.5em}
+.hero{display:grid;gap:10px;padding:10px 0 4px}
+.hero h2{margin:0;font:800 clamp(24px,5vw,38px)/1.15 system-ui,sans-serif;letter-spacing:-.01em}
+.hero h2 em{font-style:normal;color:var(--up)}
+.hero p{margin:0;color:var(--muted);font-size:16.5px;max-width:720px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.btn.big{font-size:16px;padding:13px 20px}.btn.dis{opacity:.55;pointer-events:none}
+.muestra{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.g3 .card{align-content:start}
+.g3 .card b{color:var(--ink)}.g3 .card div{color:var(--muted);font-size:14px}
+.precio{display:grid;gap:8px;text-align:center;justify-items:center;padding:22px 16px}
+.precio .num{font:800 40px/1 system-ui,sans-serif;color:var(--up)}.precio .num span{font-size:16px;color:var(--muted);font-weight:600}
+.precio ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px;font-size:14.5px}
+.aviso{border:1px solid rgb(242 193 78/.45);background:rgb(242 193 78/.06);border-radius:12px;padding:12px 14px;font-size:13.5px;color:#f3dca0}
+h3.sec{margin:14px 0 0;font-size:13px;letter-spacing:.12em;color:var(--accent)}
+.paso{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}.paso i{font:800 15px system-ui;font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--up);color:var(--up)}
+#dentro{max-width:560px;width:100%;margin:0 auto}
 </style>
 </head>
 <body>
 <main>
   <div><h1>CALLPUT ACADEMY</h1><div class="muted small">by Aidesing · aprende a leer el mercado de opciones · herramienta educativa · solo lectura</div></div>
 
-  <section class="card" id="entrar" hidden>
-    <b>Entra con tu cuenta de Discord</b>
-    <div class="small muted" id="entxt">La herramienta es para miembros de la comunidad CallPut Academy (incluye prueba gratis de 7 días).</div>
-    <div class="row"><a class="btn" id="btndc" href="discord/entrar">Entrar con Discord</a></div>
-    <div class="estado small bad" id="enerr"></div>
-  </section>
-
-  <section class="card" id="pronto" hidden>
-    <b>Próximamente</b>
-    <div class="small muted">CallPut Academy abre pronto. Únete a la comunidad para enterarte primero.</div>
+  <section id="portada" hidden style="display:grid;gap:14px">
+    <div class="hero">
+      <h2>Aprende a leer el mercado de opciones,<br><em>strike por strike.</em></h2>
+      <p>Comunidad educativa de opciones (CALL/PUT) con una herramienta en vivo: mapa de gamma (GEX), muros, imán, nodos y una guía de ruptura + retesteo en el ciclo de 15 minutos. Con los datos de tu propia cuenta.</p>
+      <div class="cta"><a class="btn big" id="btnwhop" href="#precio">Empieza tu prueba gratis de 7 días</a><a class="btn big" id="btndc" href="discord/entrar" style="border-color:var(--line);background:#0a1a16;color:var(--ink)">Ya soy miembro · Entrar con Discord</a></div>
+      <div class="estado small bad" id="enerr"></div>
+    </div>
+    <img class="muestra" src="muestra.jpg" alt="CallPut Narrador: velas de SPY con Call Wall, Put Wall, imán, perfil de volumen y mapa GEX" loading="lazy">
+    <h3 class="sec">QUÉ INCLUYE</h3>
+    <div class="g3">
+      <div class="card"><b>📈 CallPut Narrador</b><div>Gráfico estilo TradingView con contador de vela, perfil de volumen, Bollinger, VWAP y los niveles de opciones dibujados sobre el precio.</div></div>
+      <div class="card"><b>🧲 Mapa GEX</b><div>Call Wall, Put Wall, imán principal, barreras de liquidez, vacíos de gamma, nodos negativos y baches, calculados con la cadena de opciones.</div></div>
+      <div class="card"><b>🎯 Guía de ruptura + retesteo</b><div>Te muestra paso a paso cuándo una vela de 3 min toma los precios de la vela de 15 min, si aguanta el retesteo y hasta dónde puede ir. Una guía para aprender, no una señal para copiar.</div></div>
+      <div class="card"><b>💬 Discord privado</b><div>Análisis del día, clases y repaso de escenarios con la comunidad.</div></div>
+      <div class="card"><b>🔒 Tus datos, tu cuenta</b><div>Usa los datos de tu propia cuenta gratis de Tradier. No tienes que operar ahí y la herramienta nunca envía órdenes.</div></div>
+      <div class="card"><b>📊 Medido, no inventado</b><div>Cada escenario muestra cómo le fue en el pasado y con cuántos casos, para que aprendas con datos y no con promesas.</div></div>
+    </div>
+    <h3 class="sec">CÓMO FUNCIONA</h3>
+    <div class="g3">
+      <div class="card paso"><i>1</i><div><b>Activa tu prueba</b><br>7 días gratis. Recibes el rol de miembro en el Discord.</div></div>
+      <div class="card paso"><i>2</i><div><b>Entra con Discord</b><br>Aquí mismo, con un clic.</div></div>
+      <div class="card paso"><i>3</i><div><b>Conecta Tradier</b><br>Tu cuenta gratis, y ya ves el Narrador en vivo.</div></div>
+    </div>
+    <div class="card precio" id="precio">
+      <div class="muted">Membresía CallPut Academy</div>
+      <div class="num">$50 <span>cada 30 días</span></div>
+      <ul><li>✓ 7 días gratis para probar</li><li>✓ Narrador + mapa GEX + guía de ruptura y retesteo</li><li>✓ Discord privado de miembros</li><li>✓ Cancela cuando quieras</li></ul>
+      <a class="btn big" id="btnwhop2" href="#precio">Empieza tu prueba gratis</a>
+      <div class="small muted" id="whopnota"></div>
+    </div>
+    <div class="aviso"><b>Importante:</b> CallPut Academy es 100% educativo. No es asesoría financiera, ni recomendaciones personalizadas, ni señales para copiar. Operar opciones es de alto riesgo y puedes perder todo lo invertido. Los resultados del pasado no garantizan resultados futuros.</div>
   </section>
 
   <div id="dentro" hidden>
@@ -107,15 +143,19 @@ ol{margin:0;padding-left:20px}li{margin:3px 0}
   });
   $('salir').addEventListener('click', () => { localStorage.removeItem(KEY); pintar(); });
   const ERR = { no_miembro: 'Tu cuenta de Discord no está en el servidor de CallPut Academy. Únete y activa tu prueba gratis de 7 días.',
-    sin_rol: 'Estás en el Discord pero sin membresía activa. Activa tu prueba gratis de 7 días o renueva tu plan.', estado: 'La sesión de Discord expiró. Intenta de nuevo.',
+    sin_rol: 'Estás en el Discord pero sin membresía activa. Activa tu prueba gratis de 7 días (abajo) o renueva tu plan.', estado: 'La sesión de Discord expiró. Intenta de nuevo.',
     discord: 'Discord no respondió. Intenta de nuevo.' };
   fetch('yo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.json()).then((y) => {
     const err = new URLSearchParams(location.search).get('error');
     if (y.sesion) { $('dentro').hidden = false; $('quien').innerHTML = ''; $('quien').append('Hola, ' + y.nombre + (y.panel ? '' : ' · '));
       if (!y.panel) { const a = document.createElement('a'); a.href = 'salir'; a.textContent = 'Salir'; a.style.color = '#4fd1c5'; $('quien').append(a); } pintar(); }
-    else if (!y.discord) $('pronto').hidden = false;
-    else { $('entrar').hidden = false; if (err) $('enerr').textContent = ERR[err] || 'No se pudo entrar.'; }
-  }).catch(() => { $('enerr').textContent = 'Sin conexión con el servidor.'; $('entrar').hidden = false; });
+    else {
+      $('portada').hidden = false; if (err) $('enerr').textContent = ERR[err] || 'No se pudo entrar.';
+      if (!y.discord) $('btndc').hidden = true;
+      for (const id of ['btnwhop', 'btnwhop2']) { const b = $(id); if (y.whop) { b.href = y.whop; b.target = '_blank'; b.rel = 'noopener'; } else if (id === 'btnwhop2') { b.classList.add('dis'); b.textContent = 'Muy pronto'; } }
+      if (!y.whop) $('whopnota').textContent = 'Las inscripciones abren muy pronto.';
+    }
+  }).catch(() => { $('enerr').textContent = 'Sin conexión con el servidor.'; $('portada').hidden = false; });
 })();
 </script>
 </body>

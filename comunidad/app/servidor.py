@@ -53,6 +53,7 @@ LIMITE_MIN = 110  # consultas por minuto por token (Tradier permite ~120)
 DC = {k: os.environ.get(k, "").strip().strip("<>\"' ").strip() for k in ("DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_GUILD_ID", "DISCORD_ROL_ID")}  # limpia < > o comillas pegadas por error
 SECRETO = os.environ.get("COMUNIDAD_SECRETO", "").encode()
 DISCORD_LISTO = all(DC.values()) and len(SECRETO) >= 32
+WHOP_URL = os.environ.get("WHOP_URL", "").strip() if os.environ.get("WHOP_URL", "").strip().startswith("https://whop.com/") else ""
 DISCORD_API = "https://discord.com/api/v10"
 SESION_H = 12            # horas que dura la sesión antes de volver a revisar el rol en Discord
 COOKIE = "cp_ses"
@@ -238,6 +239,8 @@ class H(BaseHTTPRequestHandler):
         try:
             if p in ("/salud", "/api/salud"):
                 return self._json({"ok": True, "version": VERSION, "discord": DISCORD_LISTO})
+            if p == "/muestra.jpg":
+                return self._archivo("muestra.jpg", "image/jpeg", cache=True)
             if p == "/vendor/d3.min.js":
                 return self._archivo("d3.min.js", "application/javascript; charset=utf-8", cache=True)
             if p in ("/", "/index.html"):
@@ -247,7 +250,7 @@ class H(BaseHTTPRequestHandler):
             if p == "/yo":
                 s = self._sesion()
                 return self._json({"sesion": bool(s), "nombre": s.get("nombre") if s else None, "panel": self._en_panel(),
-                                   "discord": DISCORD_LISTO})
+                                   "discord": DISCORD_LISTO, "whop": WHOP_URL or None})
             if p == "/discord/entrar":
                 return self._discord_entrar()
             if p == "/discord/regreso":
