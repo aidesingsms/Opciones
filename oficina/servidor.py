@@ -212,18 +212,6 @@ class H(BaseHTTPRequestHandler):
             return self._nopciones()
         if ruta == "/oficina/narrador" or ruta.startswith("/oficina/narrador/"):  # narrador-oficina v1
             return self._narrador()
-        if ruta in ("/oficina/mercado", "/oficina/mercado/", "/oficina/mercado/index.html"):  # narrador-mercado v1
-            if ruta == "/oficina/mercado":
-                self.send_response(302)
-                self.send_header("Location", "/oficina/mercado/")
-                self.send_header("Content-Length", "0")
-                self.end_headers()
-                return
-            try:
-                with open(os.path.join(AQUI, "mercado.html"), "rb") as f:
-                    return self._enviar(200, f.read(), "text/html; charset=utf-8")
-            except OSError:
-                return self._enviar(500, b"falta mercado.html", "text/plain")
         if ruta == "/oficina/noticias" or ruta.startswith("/oficina/noticias/"):  # noticias-agente v1
             return self._noticias()
         if ruta == "/oficina/contexto" or ruta.startswith("/oficina/contexto/"):  # contexto-pagina v1
