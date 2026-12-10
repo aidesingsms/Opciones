@@ -1,0 +1,60 @@
+Gatillos cerrados con velas: 464 (sin velas o sin historia: 37) · días 19
+
+=== TODOS los gatillos del motor ===
+  Motor tal cual (sin filtro)                          n= 464  ganadas  33%  R medio -0.010  R total    -4.6  fallidas  47%  MFE med 0.26R
+  CON  Bandas se separan en la vela de activación      n= 168  ganadas  24%  R medio -0.115  R total   -19.2  fallidas  51%  MFE med 0.23R
+  SIN  Bandas se separan en la vela de activación      n= 296  ganadas  37%  R medio +0.050  R total   +14.7  fallidas  44%  MFE med 0.29R
+  CON  Bandas se separan en la activación o la anterior n= 185  ganadas  25%  R medio -0.125  R total   -23.2  fallidas  52%  MFE med 0.22R
+  SIN  Bandas se separan en la activación o la anterior n= 279  ganadas  38%  R medio +0.067  R total   +18.6  fallidas  43%  MFE med 0.31R
+  CON  Ancho +10% vs vela anterior (activación)        n= 101  ganadas  26%  R medio -0.118  R total   -11.9  fallidas  42%  MFE med 0.27R
+  SIN  Ancho +10% vs vela anterior (activación)        n= 363  ganadas  34%  R medio +0.020  R total    +7.4  fallidas  48%  MFE med 0.25R
+  CON  Ancho +25% vs 3 velas antes (activación)        n=  82  ganadas  23%  R medio -0.171  R total   -14.0  fallidas  49%  MFE med 0.24R
+  SIN  Ancho +25% vs 3 velas antes (activación)        n= 382  ganadas  35%  R medio +0.025  R total    +9.4  fallidas  46%  MFE med 0.26R
+  CON  Cierra fuera de la banda a favor (activación)   n= 110  ganadas  25%  R medio -0.102  R total   -11.2  fallidas  42%  MFE med 0.27R
+  SIN  Cierra fuera de la banda a favor (activación)   n= 354  ganadas  35%  R medio +0.019  R total    +6.6  fallidas  48%  MFE med 0.25R
+  CON  Venía de compresión (squeeze)                   n= 102  ganadas  25%  R medio -0.042  R total    -4.3  fallidas  47%  MFE med 0.23R
+  SIN  Venía de compresión (squeeze)                   n= 362  ganadas  35%  R medio -0.001  R total    -0.3  fallidas  46%  MFE med 0.29R
+  CON  Bandas se separan en la RUPTURA (retesteos)     n= 236  ganadas  29%  R medio -0.071  R total   -16.7  fallidas  49%  MFE med 0.23R
+  SIN  Bandas se separan en la RUPTURA (retesteos)     n= 228  ganadas  36%  R medio +0.053  R total   +12.1  fallidas  44%  MFE med 0.31R
+  CON  Ancho +25% en la RUPTURA (retesteos)            n= 114  ganadas  35%  R medio -0.078  R total    -8.9  fallidas  42%  MFE med 0.24R
+  SIN  Ancho +25% en la RUPTURA (retesteos)            n= 350  ganadas  32%  R medio +0.012  R total    +4.3  fallidas  48%  MFE med 0.26R
+  CON  Separan en ruptura O en activación              n= 276  ganadas  28%  R medio -0.076  R total   -21.0  fallidas  50%  MFE med 0.22R
+  SIN  Separan en ruptura O en activación              n= 188  ganadas  39%  R medio +0.087  R total   +16.4  fallidas  42%  MFE med 0.34R
+
+=== Solo RETESTEO ===
+  Motor tal cual                                       n= 394  ganadas  33%  R medio +0.012  R total    +4.5  fallidas  45%  MFE med 0.27R
+  CON  Bandas se separan en la activación o la anterior n= 130  ganadas  25%  R medio -0.110  R total   -14.3  fallidas  49%  MFE med 0.24R
+  SIN  Bandas se separan en la activación o la anterior n= 264  ganadas  38%  R medio +0.071  R total   +18.9  fallidas  43%  MFE med 0.31R
+  CON  Ancho +25% vs 3 velas antes (activación)        n=  46  ganadas  26%  R medio -0.145  R total    -6.7  fallidas  39%  MFE med 0.31R
+  SIN  Ancho +25% vs 3 velas antes (activación)        n= 348  ganadas  34%  R medio +0.032  R total   +11.2  fallidas  46%  MFE med 0.26R
+  CON  Separan en ruptura O en activación              n= 221  ganadas  29%  R medio -0.055  R total   -12.1  fallidas  48%  MFE med 0.23R
+  SIN  Separan en ruptura O en activación              n= 173  ganadas  39%  R medio +0.096  R total   +16.7  fallidas  42%  MFE med 0.34R
+
+=== Solo RUPTURA ===
+  Motor tal cual                                       n=  70  ganadas  29%  R medio -0.130  R total    -9.1  fallidas  54%  MFE med 0.20R
+  CON  Bandas se separan en la activación o la anterior n=  55  ganadas  25%  R medio -0.162  R total    -8.9  fallidas  58%  MFE med 0.18R
+  SIN  Bandas se separan en la activación o la anterior n=  15  ganadas  40%  R medio -0.015  R total    -0.2  fallidas  40%  MFE med 0.34R
+  CON  Ancho +25% vs 3 velas antes (activación)        n=  36  ganadas  19%  R medio -0.204  R total    -7.4  fallidas  61%  MFE med 0.10R
+  SIN  Ancho +25% vs 3 velas antes (activación)        n=  34  ganadas  38%  R medio -0.052  R total    -1.8  fallidas  47%  MFE med 0.27R
+  CON  Separan en ruptura O en activación              n=  55  ganadas  25%  R medio -0.162  R total    -8.9  fallidas  58%  MFE med 0.18R
+  SIN  Separan en ruptura O en activación              n=  15  ganadas  40%  R medio -0.015  R total    -0.2  fallidas  40%  MFE med 0.34R
+
+=== Solo CALL ===
+  Motor tal cual                                       n= 192  ganadas  36%  R medio +0.020  R total    +3.9  fallidas  47%  MFE med 0.25R
+  CON  Separan en ruptura O en activación              n= 102  ganadas  36%  R medio -0.020  R total    -2.0  fallidas  48%  MFE med 0.24R
+  SIN  Separan en ruptura O en activación              n=  90  ganadas  36%  R medio +0.066  R total    +5.9  fallidas  47%  MFE med 0.29R
+
+=== Solo PUT ===
+  Motor tal cual                                       n= 272  ganadas  30%  R medio -0.031  R total    -8.5  fallidas  46%  MFE med 0.26R
+  CON  Separan en ruptura O en activación              n= 174  ganadas  23%  R medio -0.109  R total   -19.0  fallidas  51%  MFE med 0.20R
+  SIN  Separan en ruptura O en activación              n=  98  ganadas  43%  R medio +0.107  R total   +10.5  fallidas  38%  MFE med 0.39R
+
+=== Estabilidad (¿se repite en las dos mitades del período?) ===
+ 1ª mitad:
+  todos                                                n= 242  ganadas  34%  R medio -0.003  R total    -0.8  fallidas  41%  MFE med 0.29R
+  CON  Separan en ruptura O en activación              n= 144  ganadas  29%  R medio -0.074  R total   -10.7  fallidas  45%  MFE med 0.23R
+  SIN  Separan en ruptura O en activación              n=  98  ganadas  42%  R medio +0.102  R total    +9.9  fallidas  36%  MFE med 0.34R
+ 2ª mitad:
+  todos                                                n= 222  ganadas  31%  R medio -0.017  R total    -3.8  fallidas  52%  MFE med 0.24R
+  CON  Separan en ruptura O en activación              n= 132  ganadas  27%  R medio -0.078  R total   -10.3  fallidas  55%  MFE med 0.22R
+  SIN  Separan en ruptura O en activación              n=  90  ganadas  37%  R medio +0.072  R total    +6.5  fallidas  49%  MFE med 0.33R
