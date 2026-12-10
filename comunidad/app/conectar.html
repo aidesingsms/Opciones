@@ -47,7 +47,7 @@ h3.sec{margin:14px 0 0;font-size:13px;letter-spacing:.12em;color:var(--accent)}
     <div class="hero">
       <h2>Aprende a leer el mercado de opciones,<br><em>strike por strike.</em></h2>
       <p>Comunidad educativa de opciones (CALL/PUT) con una herramienta en vivo: mapa de gamma (GEX), muros, imán, nodos y una guía de ruptura + retesteo en el ciclo de 15 minutos. Con los datos de tu propia cuenta.</p>
-      <div class="cta"><a class="btn big" id="btnwhop" href="#precio">Empieza tu prueba gratis de 7 días</a><a class="btn big" id="btndc" href="discord/entrar" style="border-color:var(--line);background:#0a1a16;color:var(--ink)">Ya soy miembro · Entrar con Discord</a></div>
+      <div class="cta"><a class="btn big" id="btnwhop" href="#precio">Empieza tu prueba gratis de 7 días</a><a class="btn big" id="btnwl" href="whop/entrar" style="border-color:var(--line);background:#0a1a16;color:var(--ink)" hidden>Ya soy miembro · Entrar con Whop</a><a class="btn big" id="btndc" href="discord/entrar" style="border-color:var(--line);background:#0a1a16;color:var(--ink)">Ya soy miembro · Entrar con Discord</a></div>
       <div class="estado small bad" id="enerr"></div>
     </div>
     <img class="muestra" src="muestra.jpg" alt="CallPut Narrador: velas de SPY con Call Wall, Put Wall, imán, perfil de volumen y mapa GEX" loading="lazy">
@@ -62,8 +62,8 @@ h3.sec{margin:14px 0 0;font-size:13px;letter-spacing:.12em;color:var(--accent)}
     </div>
     <h3 class="sec">CÓMO FUNCIONA</h3>
     <div class="g3">
-      <div class="card paso"><i>1</i><div><b>Activa tu prueba</b><br>7 días gratis en Whop. Conecta ahí tu Discord para recibir el rol de miembro.</div></div>
-      <div class="card paso"><i>2</i><div><b>Entra con Discord</b><br>Aquí mismo, con un clic.</div></div>
+      <div class="card paso"><i>1</i><div><b>Activa tu prueba</b><br>7 días gratis en Whop. Ahí mismo te unes al Discord de la comunidad.</div></div>
+      <div class="card paso"><i>2</i><div><b>Entra aquí</b><br>Con tu cuenta de Whop (o Discord), con un clic.</div></div>
       <div class="card paso"><i>3</i><div><b>Conecta Tradier</b><br>Tu cuenta gratis, y ya ves el Narrador en vivo.</div></div>
     </div>
     <div class="card precio" id="precio">
@@ -144,14 +144,14 @@ h3.sec{margin:14px 0 0;font-size:13px;letter-spacing:.12em;color:var(--accent)}
   $('salir').addEventListener('click', () => { localStorage.removeItem(KEY); pintar(); });
   const ERR = { no_miembro: 'Tu cuenta de Discord no está en el servidor de CallPut Academy. Únete y activa tu prueba gratis de 7 días.',
     sin_rol: 'Estás en el Discord pero sin membresía activa. Activa tu prueba gratis de 7 días (abajo) o renueva tu plan.', estado: 'La sesión de Discord expiró. Intenta de nuevo.',
-    discord: 'Discord no respondió. Intenta de nuevo.' };
+    discord: 'Discord no respondió. Intenta de nuevo.', whop: 'Whop no respondió. Intenta de nuevo.', sin_membresia: 'Tu membresía de CallPut Academy no está activa. Activa tu prueba gratis de 7 días (abajo) o renueva tu plan.' };
   fetch('yo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.json()).then((y) => {
     const err = new URLSearchParams(location.search).get('error');
     if (y.sesion) { $('dentro').hidden = false; $('quien').innerHTML = ''; $('quien').append('Hola, ' + y.nombre + (y.panel ? '' : ' · '));
       if (!y.panel) { const a = document.createElement('a'); a.href = 'salir'; a.textContent = 'Salir'; a.style.color = '#4fd1c5'; $('quien').append(a); } pintar(); }
     else {
       $('portada').hidden = false; if (err) $('enerr').textContent = ERR[err] || 'No se pudo entrar.';
-      if (!y.discord) $('btndc').hidden = true;
+      if (y.whop_login) { $('btnwl').hidden = false; $('btndc').textContent = 'Entrar con Discord'; $('btndc').style.fontSize = '14px'; } if (!y.discord) $('btndc').hidden = true;
       for (const id of ['btnwhop', 'btnwhop2']) { const b = $(id); if (y.whop) { b.href = y.whop; b.target = '_blank'; b.rel = 'noopener'; } else if (id === 'btnwhop2') { b.classList.add('dis'); b.textContent = 'Muy pronto'; } }
       if (!y.whop) $('whopnota').textContent = 'Las inscripciones abren muy pronto.';
     }

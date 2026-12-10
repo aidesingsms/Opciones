@@ -37,7 +37,7 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "comunidad v2"
+VERSION = "comunidad v3"
 PUERTO = int(os.environ.get("PUERTO", "8700"))
 PREFIJO = "/comunidad"
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -57,6 +57,14 @@ WHOP_URL = os.environ.get("WHOP_URL", "").strip() if os.environ.get("WHOP_URL", 
 DISCORD_API = "https://discord.com/api/v10"
 SESION_H = 12            # horas que dura la sesión antes de volver a revisar el rol en Discord
 COOKIE = "cp_ses"
+
+# whop-login v1: "Entrar con Whop" (OAuth con PKCE) y revisión de la membresía con la API de Whop
+WH = {k: os.environ.get(k, "").strip().strip("<>\"' ").strip() for k in ("WHOP_CLIENT_ID", "WHOP_CLIENT_SECRET", "WHOP_API_KEY", "WHOP_PRODUCT_ID")}
+WHOP_LISTO = bool(WH["WHOP_CLIENT_ID"] and WH["WHOP_CLIENT_SECRET"] and WH["WHOP_PRODUCT_ID"]) and len(SECRETO) >= 32
+WHOP_OAUTH = "https://api.whop.com/oauth"
+WHOP_API = "https://api.whop.com/api/v1"
+RECHEQUEO = 1800          # cada 30 min se vuelve a preguntar a Whop si la membresía sigue activa
+_acceso = {}              # uid -> (ts, bool)
 
 _uso = {}
 _lock = threading.Lock()
@@ -144,6 +152,48 @@ def pagina_narrador():
     return t.encode("utf-8")
 
 
+# ---------------------------------------------------------------- Whop
+def whop_json(metodo, url, token, cuerpo=None):
+    datos = json.dumps(cuerpo).encode() if cuerpo is not None else None
+    h = {"Accept": "application/json", "User-Agent": "CallPutAcademy (comunidad, 2)"}
+    if datos is not None:
+        h["Content-Type"] = "application/json"
+    if token:
+        h["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(url, data=datos, headers=h, method=metodo)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read() or b"{}")
+        except Exception:  # noqa: BLE001
+            return e.code, {}
+
+
+def whop_tiene_acceso(uid, token_usuario=None):
+    """True si el usuario (user_...) tiene el producto. Usa la API key de la cuenta; si no hay, el token del usuario."""
+    c, d = whop_json("GET", f"{WHOP_API}/users/{urllib.parse.quote(uid)}/access/{urllib.parse.quote(WH['WHOP_PRODUCT_ID'])}",
+                     WH["WHOP_API_KEY"] or token_usuario)
+    if c != 200:
+        log("whop acceso", c)
+        return None
+    return bool(d.get("has_access")) and d.get("access_level") in ("customer", "admin")
+
+
+def acceso_vigente(uid):
+    """Revisa de nuevo cada 30 min (con la API key). Si Whop no responde, se mantiene el último resultado."""
+    if not WH["WHOP_API_KEY"]:
+        return True
+    ts, ok = _acceso.get(uid, (0, True))
+    if time.time() - ts < RECHEQUEO:
+        return ok
+    r = whop_tiene_acceso(uid)
+    ok = ok if r is None else r
+    _acceso[uid] = (time.time(), ok)
+    return ok
+
+
 # ---------------------------------------------------------------- Discord
 def discord_post(ruta, datos):
     req = urllib.request.Request(DISCORD_API + ruta, data=urllib.parse.urlencode(datos).encode(),
@@ -225,10 +275,13 @@ class H(BaseHTTPRequestHandler):
     def _sesion(self):
         if self._en_panel():
             return {"uid": "panel", "nombre": "Usuario del panel", "panel": True}
-        if not DISCORD_LISTO:
+        if not (DISCORD_LISTO or WHOP_LISTO):
             return None
         v = self._cookie(COOKIE)
-        return leer_firma(v) if v else None
+        s = leer_firma(v) if v else None
+        if s and s.get("src") == "whop" and not acceso_vigente(s["uid"]):
+            return None
+        return s
 
     def _set_cookie(self, valor, segundos):
         return ("Set-Cookie", f"{COOKIE}={valor}; Path=/; Max-Age={segundos}; HttpOnly; Secure; SameSite=Lax")
@@ -250,7 +303,11 @@ class H(BaseHTTPRequestHandler):
             if p == "/yo":
                 s = self._sesion()
                 return self._json({"sesion": bool(s), "nombre": s.get("nombre") if s else None, "panel": self._en_panel(),
-                                   "discord": DISCORD_LISTO, "whop": WHOP_URL or None})
+                                   "discord": DISCORD_LISTO, "whop": WHOP_URL or None, "whop_login": WHOP_LISTO})
+            if p == "/whop/entrar":
+                return self._whop_entrar()
+            if p == "/whop/regreso":
+                return self._whop_regreso(q)
             if p == "/discord/entrar":
                 return self._discord_entrar()
             if p == "/discord/regreso":
@@ -287,9 +344,60 @@ class H(BaseHTTPRequestHandler):
             log("GET", p, type(e).__name__, e)
             return self._json({"error": "error interno"}, 500)
 
+    def _whop_entrar(self):
+        if not WHOP_LISTO:
+            return self._ir("../")
+        verif, estado, nonce = secrets.token_urlsafe(48), secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+        reto = _b64(hashlib.sha256(verif.encode()).digest())
+        url = WHOP_OAUTH + "/authorize?" + urllib.parse.urlencode({
+            "response_type": "code", "client_id": WH["WHOP_CLIENT_ID"], "redirect_uri": self._base() + "/whop/regreso",
+            "scope": "openid profile email", "state": estado, "nonce": nonce, "code_challenge": reto, "code_challenge_method": "S256"})
+        galleta = firmar({"v": verif, "s": estado, "n": nonce, "exp": int(time.time()) + 600})
+        return self._ir(url, [("Set-Cookie", f"cp_wh={galleta}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax")])
+
+    def _whop_regreso(self, q):
+        borrar = ("Set-Cookie", "cp_wh=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")
+        if not WHOP_LISTO:
+            return self._ir("../")
+        a = urllib.parse.parse_qs(q)
+        code, estado = (a.get("code") or [""])[0], (a.get("state") or [""])[0]
+        g = leer_firma(self._cookie("cp_wh") or "")
+        if not code or not g or not hmac.compare_digest(estado, g.get("s", "")):
+            return self._ir("../?error=estado", [borrar])
+        try:
+            c, tok = whop_json("POST", WHOP_OAUTH + "/token", None, {
+                "grant_type": "authorization_code", "code": code, "redirect_uri": self._base() + "/whop/regreso",
+                "client_id": WH["WHOP_CLIENT_ID"], "client_secret": WH["WHOP_CLIENT_SECRET"], "code_verifier": g["v"]})
+            at = tok.get("access_token") if c == 200 else None
+            if not at:
+                log("whop token", c, tok.get("error"))
+                return self._ir("../?error=whop", [borrar])
+            idt = tok.get("id_token") or ""
+            if idt.count(".") == 2:
+                try:
+                    if json.loads(_unb64(idt.split(".")[1])).get("nonce") != g["n"]:
+                        return self._ir("../?error=estado", [borrar])
+                except Exception:  # noqa: BLE001
+                    pass
+            c2, yo = whop_json("GET", WHOP_OAUTH + "/userinfo", at)
+            uid = (yo or {}).get("sub")
+            if c2 != 200 or not uid:
+                return self._ir("../?error=whop", [borrar])
+            ok = whop_tiene_acceso(uid, at)
+        except Exception as e:  # noqa: BLE001
+            log("whop", type(e).__name__)
+            return self._ir("../?error=whop", [borrar])
+        if not ok:
+            return self._ir("../?error=sin_membresia", [borrar])
+        _acceso[uid] = (time.time(), True)
+        nombre = ((yo.get("name") or yo.get("preferred_username") or "miembro"))[:40]
+        ses = firmar({"uid": uid, "nombre": nombre, "src": "whop", "exp": int(time.time()) + SESION_H * 3600})
+        log("entró", "whop:" + uid[-4:])
+        return self._ir("../", [borrar, self._set_cookie(ses, SESION_H * 3600)])
+
     def _discord_entrar(self):
         if not DISCORD_LISTO:
-            return self._ir("./?discord=no")
+            return self._ir("../?discord=no")
         estado = secrets.token_urlsafe(24)
         url = "https://discord.com/oauth2/authorize?" + urllib.parse.urlencode({
             "client_id": DC["DISCORD_CLIENT_ID"], "response_type": "code", "scope": "identify guilds.members.read",
