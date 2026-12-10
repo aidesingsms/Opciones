@@ -43,6 +43,14 @@ h3.sec{margin:14px 0 0;font-size:13px;letter-spacing:.12em;color:var(--accent)}
 <main>
   <div><h1>CALLPUT ACADEMY</h1><div class="muted small">by Aidesing · aprende a leer el mercado de opciones · herramienta educativa · solo lectura</div></div>
 
+  <section class="card" id="pend" hidden style="max-width:620px;width:100%;margin:0 auto;border-color:var(--up)">
+    <b class="ok">✓ Tu cuenta quedó registrada</b>
+    <div>Hola, <b id="pnom"></b>. Para activar tu acceso a CallPut Academy, activa tu membresía (7 días gratis, luego $50 cada 30 días).</div>
+    <div class="row"><a class="btn big" id="btnpp" href="#" target="_blank" rel="noopener" hidden>Activar con PayPal</a><a class="btn big" id="btnwp" href="#" target="_blank" rel="noopener" hidden>Activar con tarjeta (Whop)</a></div>
+    <div class="small muted">En la nota del pago escribe tu usuario de Discord. Te habilitamos en minutos (horario de mercado) y luego entras aquí con <b>Entrar con Discord</b>. Si ya pagaste, espera la activación.</div>
+    <div class="row"><a class="btn" href="discord/entrar" style="border-color:var(--line);background:#0a1a16;color:var(--ink)">Ya me activaron · Entrar con Discord</a></div>
+  </section>
+
   <section id="portada" hidden style="display:grid;gap:14px">
     <div class="hero">
       <h2>Aprende a leer el mercado de opciones,<br><em>strike por strike.</em></h2>
@@ -62,8 +70,8 @@ h3.sec{margin:14px 0 0;font-size:13px;letter-spacing:.12em;color:var(--accent)}
     </div>
     <h3 class="sec">CÓMO FUNCIONA</h3>
     <div class="g3">
-      <div class="card paso"><i>1</i><div><b>Activa tu prueba</b><br>7 días gratis en Whop. Ahí mismo te unes al Discord de la comunidad.</div></div>
-      <div class="card paso"><i>2</i><div><b>Entra aquí</b><br>Con tu cuenta de Whop (o Discord), con un clic.</div></div>
+      <div class="card paso"><i>1</i><div><b>Regístrate con Discord</b><br>Un clic, aquí mismo. Te unes también al Discord de la comunidad.</div></div>
+      <div class="card paso"><i>2</i><div><b>Activa tu membresía</b><br>7 días gratis y luego $50 cada 30 días (PayPal o tarjeta). Cancela cuando quieras.</div></div>
       <div class="card paso"><i>3</i><div><b>Conecta Tradier</b><br>Tu cuenta gratis, y ya ves el Narrador en vivo.</div></div>
     </div>
     <div class="card precio" id="precio">
@@ -147,13 +155,19 @@ h3.sec{margin:14px 0 0;font-size:13px;letter-spacing:.12em;color:var(--accent)}
     discord: 'Discord no respondió. Intenta de nuevo.', whop: 'Whop no respondió. Intenta de nuevo.', sin_membresia: 'Tu membresía de CallPut Academy no está activa. Activa tu prueba gratis de 7 días (abajo) o renueva tu plan.' };
   fetch('yo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.json()).then((y) => {
     const err = new URLSearchParams(location.search).get('error');
+    if (y.pendiente && !y.sesion) { $('pend').hidden = false; $('pnom').textContent = y.pendiente;
+      if (y.paypal) { $('btnpp').href = y.paypal; $('btnpp').hidden = false; } if (y.whop) { $('btnwp').href = y.whop; $('btnwp').hidden = false; }
+      if (!y.paypal && !y.whop) $('btnpp').insertAdjacentText('afterend', 'El enlace de pago estará disponible muy pronto.'); return; }
     if (y.sesion) { $('dentro').hidden = false; $('quien').innerHTML = ''; $('quien').append('Hola, ' + y.nombre + (y.panel ? '' : ' · '));
       if (!y.panel) { const a = document.createElement('a'); a.href = 'salir'; a.textContent = 'Salir'; a.style.color = '#4fd1c5'; $('quien').append(a); } pintar(); }
     else {
       $('portada').hidden = false; if (err) $('enerr').textContent = ERR[err] || 'No se pudo entrar.';
-      if (y.whop_login) { $('btnwl').hidden = false; $('btndc').textContent = 'Entrar con Discord'; $('btndc').style.fontSize = '14px'; } if (!y.discord) $('btndc').hidden = true;
-      for (const id of ['btnwhop', 'btnwhop2']) { const b = $(id); if (y.whop) { b.href = y.whop; b.target = '_blank'; b.rel = 'noopener'; } else if (id === 'btnwhop2') { b.classList.add('dis'); b.textContent = 'Muy pronto'; } }
-      if (!y.whop) $('whopnota').textContent = 'Las inscripciones abren muy pronto.';
+      if (!y.discord) $('btndc').hidden = true;
+      // registro-discord v1: primero se registran con Discord; el pago (PayPal o Whop) se ofrece después
+      for (const id of ['btnwhop', 'btnwhop2']) { const b = $(id); if (y.discord) { b.href = 'discord/entrar'; b.textContent = id === 'btnwhop' ? 'Regístrate gratis con Discord' : 'Regístrate y activa tu prueba'; }
+        else if (y.whop) { b.href = y.whop; b.target = '_blank'; b.rel = 'noopener'; } else if (id === 'btnwhop2') { b.classList.add('dis'); b.textContent = 'Muy pronto'; } }
+      $('whopnota').textContent = y.discord ? 'Te registras con Discord y activas tu membresía con PayPal o tarjeta.' : (y.whop ? '' : 'Las inscripciones abren muy pronto.');
+      if (y.whop_login) $('btnwl').hidden = false; $('btndc').textContent = 'Ya soy miembro · Entrar con Discord';
     }
   }).catch(() => { $('enerr').textContent = 'Sin conexión con el servidor.'; $('portada').hidden = false; });
 })();

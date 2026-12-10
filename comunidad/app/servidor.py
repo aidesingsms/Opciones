@@ -30,6 +30,7 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import threading
 import time
 import urllib.error
@@ -37,7 +38,7 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "comunidad v3"
+VERSION = "comunidad v4"
 PUERTO = int(os.environ.get("PUERTO", "8700"))
 PREFIJO = "/comunidad"
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -70,6 +71,52 @@ WHOP_OAUTH = "https://api.whop.com/oauth"
 WHOP_API = "https://api.whop.com/api/v1"
 RECHEQUEO = 1800          # cada 30 min se vuelve a preguntar a Whop si la membresía sigue activa
 _acceso = {}              # uid -> (ts, bool)
+
+# registro-discord v1: quien entra con Discord queda registrado; el admin lo activa por días (pago por PayPal u otro)
+DB = os.environ.get("COMUNIDAD_DB", "/datos/comunidad.db")
+PAYPAL_URL = os.environ.get("PAYPAL_URL", "").strip() if os.environ.get("PAYPAL_URL", "").strip().startswith("https://") else ""
+APP_URL = os.environ.get("APP_URL", "http://app:3000")
+_lista = {}               # uid -> (ts, activo_hasta)
+_dblock = threading.Lock()
+
+
+def db():
+    os.makedirs(os.path.dirname(DB), exist_ok=True)
+    c = sqlite3.connect(DB, timeout=20)
+    c.execute("""CREATE TABLE IF NOT EXISTS usuarios(uid TEXT PRIMARY KEY, src TEXT, nombre TEXT, usuario TEXT,
+                 creado INTEGER, ultimo INTEGER, activo_hasta INTEGER DEFAULT 0, nota TEXT DEFAULT '', con_rol INTEGER DEFAULT 0)""")
+    return c
+
+
+def registrar(uid, src, nombre, usuario, con_rol):
+    ahora = int(time.time())
+    with _dblock:
+        c = db()
+        try:
+            c.execute("""INSERT INTO usuarios(uid, src, nombre, usuario, creado, ultimo, con_rol) VALUES(?,?,?,?,?,?,?)
+                         ON CONFLICT(uid) DO UPDATE SET nombre=excluded.nombre, usuario=excluded.usuario, ultimo=excluded.ultimo,
+                         con_rol=excluded.con_rol""", (uid, src, nombre, usuario, ahora, ahora, int(bool(con_rol))))
+            c.commit()
+            r = c.execute("SELECT activo_hasta FROM usuarios WHERE uid=?", (uid,)).fetchone()
+        finally:
+            c.close()
+    return int(r[0] or 0) if r else 0
+
+
+def activo_hasta(uid):
+    """Fecha (epoch) hasta la que el admin lo activó; se relee cada 60 s para que desactivar funcione rápido."""
+    ts, v = _lista.get(uid, (0, 0))
+    if time.time() - ts < 60:
+        return v
+    with _dblock:
+        c = db()
+        try:
+            r = c.execute("SELECT activo_hasta FROM usuarios WHERE uid=?", (uid,)).fetchone()
+        finally:
+            c.close()
+    v = int(r[0] or 0) if r else 0
+    _lista[uid] = (time.time(), v)
+    return v
 
 _uso = {}
 _lock = threading.Lock()
@@ -286,7 +333,20 @@ class H(BaseHTTPRequestHandler):
         s = leer_firma(v) if v else None
         if s and s.get("src") == "whop" and not acceso_vigente(s["uid"]):
             return None
+        if s and s.get("via") == "lista" and activo_hasta(s["uid"]) < time.time():
+            return None
         return s
+
+    def _es_admin(self):
+        """Solo por el dominio del panel y con rol admin del panel (se pregunta a la app con la misma cookie)."""
+        if not self._en_panel():
+            return False
+        try:
+            req = urllib.request.Request(APP_URL + "/api/yo", headers={"Cookie": self.headers.get("Cookie") or ""})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                return json.loads(r.read()).get("role") == "admin"
+        except Exception:  # noqa: BLE001
+            return False
 
     def _set_cookie(self, valor, segundos):
         return ("Set-Cookie", f"{COOKIE}={valor}; Path=/; Max-Age={segundos}; HttpOnly; Secure; SameSite=Lax")
@@ -307,8 +367,30 @@ class H(BaseHTTPRequestHandler):
                 return self._archivo("legal.html", "text/html; charset=utf-8")
             if p == "/yo":
                 s = self._sesion()
+                pend = leer_firma(self._cookie("cp_pend") or "") if not s else None
+                hasta = s.get("hasta") if s and s.get("via") == "lista" else None
+                if hasta:
+                    hasta = activo_hasta(s["uid"])
                 return self._json({"sesion": bool(s), "nombre": s.get("nombre") if s else None, "panel": self._en_panel(),
-                                   "discord": DISCORD_LISTO, "whop": WHOP_URL or None, "whop_login": WHOP_LISTO})
+                                   "discord": DISCORD_LISTO, "whop": WHOP_URL or None, "whop_login": WHOP_LISTO and bool(WH["WHOP_CLIENT_SECRET"]),
+                                   "paypal": PAYPAL_URL or None, "pendiente": pend.get("nombre") if pend else None, "hasta": hasta})
+            if p == "/admin":
+                return self._ir("admin/")
+            if p == "/admin/":
+                if not self._es_admin():
+                    return self._enviar(403, "Solo administradores del panel".encode(), "text/plain; charset=utf-8")
+                return self._archivo("admin.html", "text/html; charset=utf-8")
+            if p == "/admin/lista":
+                if not self._es_admin():
+                    return self._json({"error": "solo admin"}, 403)
+                with _dblock:
+                    c = db()
+                    try:
+                        filas = c.execute("SELECT uid, src, nombre, usuario, creado, ultimo, activo_hasta, nota, con_rol FROM usuarios ORDER BY ultimo DESC LIMIT 1000").fetchall()
+                    finally:
+                        c.close()
+                ks = ["uid", "src", "nombre", "usuario", "creado", "ultimo", "activo_hasta", "nota", "con_rol"]
+                return self._json({"ahora": int(time.time()), "usuarios": [dict(zip(ks, f)) for f in filas]})
             if p == "/whop/entrar":
                 return self._whop_entrar()
             if p == "/whop/regreso":
@@ -430,18 +512,28 @@ class H(BaseHTTPRequestHandler):
         borrar_est = ("Set-Cookie", "cp_est=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")
         if c1 != 200 or not yo:
             return self._ir("../?error=discord", [borrar_est])
-        if c2 != 200 or not miembro:
-            return self._ir("../?error=no_miembro", [borrar_est])
-        if DC["DISCORD_ROL_ID"] not in (miembro.get("roles") or []):
-            return self._ir("../?error=sin_rol", [borrar_est])
-        nombre = (miembro.get("nick") or yo.get("global_name") or yo.get("username") or "miembro")[:40]
-        ses = firmar({"uid": str(yo.get("id")), "nombre": nombre, "exp": int(time.time()) + SESION_H * 3600})
-        log("entró", "discord:" + str(yo.get("id"))[-4:])
-        return self._ir("../", [borrar_est, self._set_cookie(ses, SESION_H * 3600)])
+        uid = str(yo.get("id"))
+        con_rol = c2 == 200 and bool(miembro) and DC["DISCORD_ROL_ID"] in (miembro.get("roles") or [])
+        nombre = ((miembro or {}).get("nick") or yo.get("global_name") or yo.get("username") or "miembro")[:40]
+        hasta = registrar(uid, "discord", nombre, (yo.get("username") or "")[:40], con_rol)
+        _lista[uid] = (time.time(), hasta)
+        if con_rol:
+            ses = firmar({"uid": uid, "nombre": nombre, "via": "rol", "exp": int(time.time()) + SESION_H * 3600})
+        elif hasta > time.time():
+            ses = firmar({"uid": uid, "nombre": nombre, "via": "lista", "hasta": hasta, "exp": int(min(hasta, time.time() + SESION_H * 3600))})
+        else:
+            log("registrado pendiente", "discord:" + uid[-4:])
+            pend = firmar({"uid": uid, "nombre": nombre, "exp": int(time.time()) + 7 * 86400})
+            return self._ir("../?pendiente=1", [borrar_est, ("Set-Cookie", f"cp_pend={pend}; Path=/; Max-Age={7 * 86400}; HttpOnly; Secure; SameSite=Lax")])
+        log("entró", "discord:" + uid[-4:])
+        return self._ir("../", [borrar_est, self._set_cookie(ses, SESION_H * 3600),
+                                ("Set-Cookie", "cp_pend=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")])
 
     # ---------- POST
     def do_POST(self):  # noqa: N802
         p, _ = self._ruta()
+        if p == "/admin/accion":
+            return self._admin_accion()
         if p != "/tradier":
             return self._enviar(404, b"no", "text/plain")
         if not self._sesion():
@@ -468,6 +560,44 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             log("POST /tradier", type(e).__name__)  # sin token ni cuerpo
             return self._json({"error": "Tradier sin respuesta"}, 502)
+
+    def _admin_accion(self):
+        if not self._es_admin() or self.headers.get("X-Admin") != "1":
+            return self._json({"error": "solo admin"}, 403)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            d = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+            uid, accion = str(d.get("uid") or ""), d.get("accion")
+            if not re.fullmatch(r"[0-9]{5,25}|user_[A-Za-z0-9]{4,40}", uid):
+                return self._json({"error": "usuario inválido"}, 400)
+            ahora = int(time.time())
+            with _dblock:
+                c = db()
+                try:
+                    r = c.execute("SELECT activo_hasta FROM usuarios WHERE uid=?", (uid,)).fetchone()
+                    if not r:
+                        return self._json({"error": "no existe"}, 404)
+                    if accion == "activar":
+                        dias = int(d.get("dias") or 0)
+                        if dias not in (1, 7, 30, 90, 365):
+                            return self._json({"error": "días inválidos"}, 400)
+                        base = max(ahora, int(r[0] or 0))          # si ya está activo, se suma
+                        c.execute("UPDATE usuarios SET activo_hasta=? WHERE uid=?", (base + dias * 86400, uid))
+                    elif accion == "desactivar":
+                        c.execute("UPDATE usuarios SET activo_hasta=0 WHERE uid=?", (uid,))
+                    elif accion == "nota":
+                        c.execute("UPDATE usuarios SET nota=? WHERE uid=?", (str(d.get("nota") or "")[:300], uid))
+                    else:
+                        return self._json({"error": "acción inválida"}, 400)
+                    c.commit()
+                finally:
+                    c.close()
+            _lista.pop(uid, None)
+            log("admin", accion, uid[-4:])
+            return self._json({"ok": True})
+        except Exception as e:  # noqa: BLE001
+            log("admin", type(e).__name__)
+            return self._json({"error": "error"}, 500)
 
     def log_message(self, *a):
         pass

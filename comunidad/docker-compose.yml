@@ -25,8 +25,12 @@ services:
       - WHOP_CLIENT_ID=${WHOP_CLIENT_ID:-app_4eGwqk8doUreDA}
       - WHOP_CLIENT_SECRET=${WHOP_CLIENT_SECRET:-}
       - WHOP_API_KEY=${WHOP_API_KEY:-}
+      # registro-discord v1: enlace de suscripción de PayPal (no es secreto); vacío = sin botón
+      - PAYPAL_URL=
+      - APP_URL=http://app:3000
     volumes:
       - ./app:/app:ro
+      - ./datos:/datos
       - /opt/opciones/narrador-opciones/app:/fuentes/narrador:ro
     cpus: "0.5"
     mem_limit: 256m
