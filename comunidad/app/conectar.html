@@ -46,8 +46,8 @@ h3.sec{margin:14px 0 0;font-size:13px;letter-spacing:.12em;color:var(--accent)}
   <section class="card" id="pend" hidden style="max-width:620px;width:100%;margin:0 auto;border-color:var(--up)">
     <b class="ok">✓ Tu cuenta quedó registrada</b>
     <div>Hola, <b id="pnom"></b>. Para activar tu acceso a CallPut Academy, activa tu membresía (7 días gratis, luego $50 cada 30 días).</div>
-    <div class="row"><a class="btn big" id="btnpp" href="#" target="_blank" rel="noopener" hidden>Activar con PayPal</a><a class="btn big" id="btnwp" href="#" target="_blank" rel="noopener" hidden>Activar con tarjeta (Whop)</a></div>
-    <div class="small muted">En la nota del pago escribe tu usuario de Discord. Te habilitamos en minutos (horario de mercado) y luego entras aquí con <b>Entrar con Discord</b>. Si ya pagaste, espera la activación.</div>
+    <div class="row"><a class="btn big" id="btnpp" href="#" target="_blank" rel="noopener" hidden>Activar con PayPal</a><a class="btn big" id="btnwp" href="#" target="_blank" rel="noopener" hidden>Activar mi membresía · 7 días gratis</a></div>
+    <div class="small muted">El pago es seguro en Whop (tarjeta y otros métodos). En el formulario escribe tu <b>usuario de Discord</b> para encontrarte. Te habilitamos en minutos (horario de mercado) y luego entras aquí con <b>Entrar con Discord</b>. Si ya pagaste, espera la activación.</div>
     <div class="row"><a class="btn" href="discord/entrar" style="border-color:var(--line);background:#0a1a16;color:var(--ink)">Ya me activaron · Entrar con Discord</a></div>
   </section>
 
@@ -71,7 +71,7 @@ h3.sec{margin:14px 0 0;font-size:13px;letter-spacing:.12em;color:var(--accent)}
     <h3 class="sec">CÓMO FUNCIONA</h3>
     <div class="g3">
       <div class="card paso"><i>1</i><div><b>Regístrate con Discord</b><br>Un clic, aquí mismo. Te unes también al Discord de la comunidad.</div></div>
-      <div class="card paso"><i>2</i><div><b>Activa tu membresía</b><br>7 días gratis y luego $50 cada 30 días (PayPal o tarjeta). Cancela cuando quieras.</div></div>
+      <div class="card paso"><i>2</i><div><b>Activa tu membresía</b><br>7 días gratis y luego $50 cada 30 días, con pago seguro en Whop. Cancela cuando quieras.</div></div>
       <div class="card paso"><i>3</i><div><b>Conecta Tradier</b><br>Tu cuenta gratis, y ya ves el Narrador en vivo.</div></div>
     </div>
     <div class="card precio" id="precio">
@@ -166,7 +166,7 @@ h3.sec{margin:14px 0 0;font-size:13px;letter-spacing:.12em;color:var(--accent)}
       // registro-discord v1: primero se registran con Discord; el pago (PayPal o Whop) se ofrece después
       for (const id of ['btnwhop', 'btnwhop2']) { const b = $(id); if (y.discord) { b.href = 'discord/entrar'; b.textContent = id === 'btnwhop' ? 'Regístrate gratis con Discord' : 'Regístrate y activa tu prueba'; }
         else if (y.whop) { b.href = y.whop; b.target = '_blank'; b.rel = 'noopener'; } else if (id === 'btnwhop2') { b.classList.add('dis'); b.textContent = 'Muy pronto'; } }
-      $('whopnota').textContent = y.discord ? 'Te registras con Discord y activas tu membresía con PayPal o tarjeta.' : (y.whop ? '' : 'Las inscripciones abren muy pronto.');
+      $('whopnota').textContent = y.discord ? 'Te registras con Discord y activas tu membresía con pago seguro en Whop.' : (y.whop ? '' : 'Las inscripciones abren muy pronto.');
       if (y.whop_login) $('btnwl').hidden = false; $('btndc').textContent = 'Ya soy miembro · Entrar con Discord';
     }
   }).catch(() => { $('enerr').textContent = 'Sin conexión con el servidor.'; $('portada').hidden = false; });
