@@ -167,7 +167,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
 <div class="colL">
 <section class="card" id="chartc">
   <div class="chead"><h2 id="chtitle">Velas de SPY</h2>
-    <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">1d</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button></div></div>
+    <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">1d</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button><button id="kron" aria-pressed="true" title="Trayectoria proyectada por Kronos (8:30 ET, solo SPY y QQQ). Experimental.">Kronos</button></div></div>
   <div class="tend" id="tend"></div>
   <div class="lvrow"><div>Soporte 1m <b class="up" id="sup">—</b></div><div>Resist. 1m <b class="down" id="res">—</b></div><div>VWAP 1m <b id="vwap">—</b></div></div>
   <div class="obrow"><span id="ob">Order block</span><span id="conf">Esperando confirmación</span></div>
@@ -838,6 +838,19 @@ function guiaTexto() {
   return 'Guía: ' + (e.estado === 'espera' ? 'ruptura ' + (e.up ? 'CALL' : 'PUT') + ' en ' + f2(e.lvl) + ', esperando el retesteo. ' : 'escenario ' + (e.up ? 'CALL' : 'PUT') + ' activo tras el retesteo de ' + f2(e.lvl) + '. ');
 }
 
+
+// ---------- kronos-grafico v1: trayectoria diaria de Kronos (8:30 ET) para SPY y QQQ ----------
+function etAEpoch(s) { // 'YYYY-MM-DD HH:MM' en hora de Nueva York -> ms
+  const [d, hm] = s.split(' '), [h, mi] = hm.split(':').map(Number), g = Date.parse(d + 'T' + hm + ':00Z');
+  let dif = etMin(g) - (h * 60 + mi); if (dif > 720) dif -= 1440; if (dif < -720) dif += 1440; return g - dif * 60000;
+}
+async function cargarKronos(tk, g) {
+  try { const r = await fetch(API + 'kronos?tk=' + encodeURIComponent(tk), { cache: 'no-store' }); const d = r.ok ? await r.json() : null;
+    if (g === gen) S.kron = d && d.t && d.media ? { tk, d, pts: d.t.map((t, i) => ({ t: etAEpoch(t), m: d.media[i], a: d.p10[i], b: d.p90[i], lo: d.min[i], hi: d.max[i] })) } : null;
+  } catch (e) { if (g === gen) S.kron = null; }
+}
+function kronosHoy(dia) { const K = S.kron; if (!K || K.tk !== S.tk || S.kronOff) return null; const p = K.pts.filter((x) => etDay(x.t) === dia); return p.length ? { d: K.d, pts: p } : null; }
+
 // ---------- gráfico ----------
 function draw() {
   const svg = $('svg'), W = Math.max(300, $('fig').clientWidth); if (!S.bars.length) { svg.innerHTML = ''; return; }
@@ -859,10 +872,13 @@ function draw() {
   let lo = d3.min(bars, (b) => b.l), hi = d3.max(bars, (b) => b.h); const sp = hi - lo || lb.c * 0.002;
   for (const b of bars) if (b.bu != null) { if (b.bu - hi <= sp * 0.6) hi = Math.max(hi, b.bu); if (lo - b.bl <= sp * 0.6) lo = Math.min(lo, b.bl); }
   for (const l of LV) if (Math.abs(l[2] - lb.c) <= sp * 1.8 || (!hi1 && (l[0] === 't5' || l[0] === 't15')) || (hi1 && (l[0] === 't60' || l[0] === 't240'))) { lo = Math.min(lo, l[2]); hi = Math.max(hi, l[2]); }
+  const KR = !hi1 && S.tf <= 15 ? kronosHoy(etDay(lb.t)) : null;
+  if (KR) for (const p of KR.pts) if (Math.abs(p.m - lb.c) <= sp * 2) { lo = Math.min(lo, p.m); hi = Math.max(hi, p.m); }
   let pad = (hi - lo) * 0.08 || 0.1; if (S.view.yd) { lo = S.view.yd[0]; hi = S.view.yd[1]; pad = 0; }
   const y = d3.scaleLinear([lo - pad, hi + pad], [H - m.b, m.t]), inY = (v) => v >= lo - pad && v <= hi + pad;
   const xa = pr;
-  const x = d3.scaleBand(bars.map((b) => b.t), [m.l, xr]).padding(S.zoom ? 0.55 : 0.28), cx = (b) => x(b.t) + x.bandwidth() / 2;
+  const extra = []; if (KR && !S.view.off && !S.zoom) { const fin = KR.pts[KR.pts.length - 1].t, lim = Math.max(4, Math.round(bars.length * 0.8)); for (let t = lb.t + ms; t <= fin && extra.length < lim; t += ms) extra.push(t); }
+  const x = d3.scaleBand(bars.map((b) => b.t).concat(extra), [m.l, xr]).padding(S.zoom ? 0.55 : 0.28), cx = (b) => x(b.t) + x.bandwidth() / 2;
   const s = d3.select(svg).attr('viewBox', `0 0 ${W} ${H}`); s.selectAll('*').remove();
   s.append('defs').append('filter').attr('id', 'glow').attr('x', '-60%').attr('y', '-60%').attr('width', '220%').attr('height', '220%').append('feGaussianBlur').attr('stdDeviation', 4);
   for (const [k, , v, c, dash] of LV) if (inY(v)) s.append('line').attr('x1', m.l).attr('x2', pr).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', c).attr('stroke-width', k === 't5' || k === 'iman' ? 2 : 1.2).attr('stroke-dasharray', dash).attr('stroke-opacity', k === 'r' || k === 's' ? 0.7 : 0.9);
@@ -910,6 +926,19 @@ function draw() {
       for (const [nm, pv2, c, dash] of [['POC', d0 + (poc + 0.5) * bs, '#f2c14e', null], ['VAH', d0 + (z + 1) * bs, '#7fa8ff', '3 3'], ['VAL', d0 + a * bs, '#7fa8ff', '3 3']]) {
         s.append('line').attr('x1', m.l).attr('x2', xa).attr('y1', y(pv2)).attr('y2', y(pv2)).attr('stroke', c).attr('stroke-dasharray', dash).attr('stroke-opacity', nm === 'POC' ? 0.75 : 0.45);
         s.append('text').attr('x', xa - maxW - 4).attr('y', y(pv2) - 3).attr('text-anchor', 'end').attr('font-size', 9.5).attr('font-family', 'var(--display)').attr('fill', c).attr('fill-opacity', 0.9).text(nm + ' ' + f2(pv2)); } }
+  }
+  if (KR) { // trayectoria de Kronos: banda min–max, banda P10–P90 y media
+    const dom = new Set(x.domain()), por = new Map(); for (const p of KR.pts) { const k = Math.floor(p.t / ms) * ms; if (dom.has(k)) por.set(k, p); }
+    const P = [...por.entries()].sort((a, b) => a[0] - b[0]).map(([k, p]) => ({ ...p, x: x(k) + x.bandwidth() / 2 })), cl = (v) => y(Math.max(lo - pad, Math.min(hi + pad, v)));
+    if (P.length > 1) {
+      s.append('path').attr('d', d3.area().x((p) => p.x).y0((p) => cl(p.lo)).y1((p) => cl(p.hi))(P)).attr('fill', '#b58cff').attr('fill-opacity', 0.05);
+      s.append('path').attr('d', d3.area().x((p) => p.x).y0((p) => cl(p.a)).y1((p) => cl(p.b))(P)).attr('fill', '#b58cff').attr('fill-opacity', 0.13);
+      s.append('path').attr('d', d3.line().x((p) => p.x).y((p) => cl(p.m))(P)).attr('fill', 'none').attr('stroke', '#c9a8ff').attr('stroke-width', 1.7).attr('stroke-dasharray', '5 3');
+      const u = P[P.length - 1], d = KR.d, tx = 'Kronos ' + (d.calculado || '').slice(11) + ' · media ' + f2(u.m) + ' · ' + Math.round((d.arriba || 0) * 100) + '% arriba (experimental)';
+      s.append('text').attr('x', Math.min(u.x, xr - 4)).attr('y', Math.max(m.t + 24, cl(u.m) - 7)).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-family', 'var(--display)').attr('fill', '#c9a8ff').text(tx);
+      if (extra.length) { const xa0 = x(extra[0]) - (x.step() - x.bandwidth()) / 2; s.append('line').attr('x1', xa0).attr('x2', xa0).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', '#c9a8ff').attr('stroke-dasharray', '2 4').attr('stroke-opacity', 0.6);
+        s.append('text').attr('x', xa0 + 4).attr('y', H - m.b - 6).attr('font-size', 10).attr('font-family', 'var(--display)').attr('fill', '#c9a8ff').text('proyección'); }
+    }
   }
   const vmax = d3.max(bars, (b) => b.v) || 1, vh = Math.max(22, (H - m.b - m.t) * 0.14);
   for (const b of bars) s.append('rect').attr('x', x(b.t)).attr('width', x.bandwidth()).attr('y', H - m.b - vh * (b.v / vmax)).attr('height', vh * (b.v / vmax)).attr('fill', velaCol(b)).attr('fill-opacity', 0.28);
@@ -1306,6 +1335,7 @@ async function startLive(tk) {
     S.ticks = S.ticks.filter((x) => Date.now() - x.at <= 120000); if (S.seenTk.size > 50000) S.seenTk = new Set(); grandesAcciones(); render(); }, 4000, g);
   loop(async () => { if (S.gexAt && Date.now() - S.gexAt < 300000) return; await loadGex(tk, g); render(); }, 30000, g);
   loop(async () => { await cargarCtx(tk, g); render(); }, 60000, g);
+  if (tk === 'SPY' || tk === 'QQQ') loop(async () => { await cargarKronos(tk, g); render(); }, 600000, g); else S.kron = null;
   loop(async () => { if (S.hbAt && Date.now() - S.hbAt < 110000) return; S.hbAt = Date.now(); const h = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: 'US_STOCK', timespan: 'M60', count: 300, trading_sessions: 'RTH' }), tk);
     const d = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: 'US_STOCK', timespan: 'D', count: 200, trading_sessions: 'RTH' }), tk);
     if (g === gen) { if (h.length) S.hb = h.sort((a, b) => a.t - b.t); if (d.length) S.db = d.sort((a, b) => a.t - b.t); } render(); }, 120000, g);
@@ -1354,6 +1384,9 @@ $('vivo').addEventListener('click', () => vivoOn(!S.vivo)); $('informe').addEven
 $('tks').replaceChildren(...TKS.map((t) => { const b = el('button', null, t); b.dataset.tk = t; b.addEventListener('click', () => selectTk(t)); return b; }));
 $('tfs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.tf = +b.dataset.tf; S.view = { n: null, off: 0 }; document.querySelectorAll('#tfs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); });
 $('wide').addEventListener('click', () => { S.wide = !S.wide; $('wide').setAttribute('aria-pressed', String(S.wide)); render(); });
+try { S.kronOff = localStorage.getItem('no-kron') === '0'; } catch (e) {}
+$('kron').setAttribute('aria-pressed', String(!S.kronOff));
+$('kron').addEventListener('click', () => { S.kronOff = !S.kronOff; $('kron').setAttribute('aria-pressed', String(!S.kronOff)); try { localStorage.setItem('no-kron', S.kronOff ? '0' : '1'); } catch (e) {} render(); });
 $('zoom').addEventListener('click', () => { S.zoom = !S.zoom; $('zoom').setAttribute('aria-pressed', String(S.zoom)); render(); });
 const paintVoice = () => { $('voice').textContent = S.voice ? 'Voz on' : 'Voz off'; $('voice').setAttribute('aria-pressed', String(S.voice)); };
 $('voice').addEventListener('click', () => { S.voice = !S.voice; try { localStorage.setItem('no-voz', S.voice ? '1' : '0'); } catch (e) {} paintVoice(); if (S.voice) { S.narr.key = ''; say($('nt').textContent, $('nx').textContent, 'v' + Date.now()); } else if (window.speechSynthesis) speechSynthesis.cancel(); });

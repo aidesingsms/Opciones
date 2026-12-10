@@ -135,6 +135,19 @@ class H(BaseHTTPRequestHandler):
                 return self._enviar(200, f.read(), "text/html; charset=utf-8")
         if ruta == "/salud":
             return self._json(200, {"ok": True, "modelo": _cfg["predictor"] is not None})
+        if ruta == "/api/diario":  # kronos-json v1
+            tk = (parse_qs(u.query).get("tk") or ["SPY"])[0].upper()
+            if not tk.isalnum() or len(tk) > 8:
+                return self._json(400, {"error": "ticker"})
+            import glob
+            fs = sorted(glob.glob(os.path.join(os.environ.get("KRONOS_DIR", "/kronos"), "diario", f"*_{tk}.json")))
+            if not fs:
+                return self._json(404, {"error": "Sin trayectoria diaria para " + tk})
+            try:
+                with open(fs[-1], encoding="utf-8") as f:
+                    return self._json(200, json.load(f))
+            except (OSError, ValueError):
+                return self._json(500, {"error": "No pude leer la trayectoria"})
         if ruta == "/api/ultima":
             return self._json(*ultima())
         if ruta == "/api/simular":

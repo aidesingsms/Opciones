@@ -435,6 +435,14 @@ class H(BaseHTTPRequestHandler):
                                    "gatillos": c.get("gatillos") or [], "estado_gatillos": c.get("estado_gatillos") or [],
                                    "stats_gatillos": c.get("stats_gatillos"), "noticias": [], "noticias_mercado": [],
                                    "eventos": [], "sentimiento": None, "cierres": {}})
+            if p == "/narrador/api/kronos":   # trayectoria de Kronos (modelo propio, se puede compartir)
+                tk = (urllib.parse.parse_qs(q).get("tk") or ["SPY"])[0].upper()
+                if not tk.isalnum() or len(tk) > 8:
+                    return self._json({"error": "ticker"}, 400)
+                try:
+                    return self._json(nopc("/api/kronos?tk=" + tk))
+                except Exception:  # noqa: BLE001
+                    return self._json({"error": "sin trayectoria"}, 404)
             if p == "/narrador/api/grandes":
                 return self._json([])
             return self._enviar(404, b"no", "text/plain")

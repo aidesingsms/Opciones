@@ -789,6 +789,15 @@ class H(BaseHTTPRequestHandler):
                 desde = max(desde, int(time.time() * 1000) - 10 * 60000)
                 minimo = float((q.get("min") or ["100000"])[0] or 100000)
                 return self._json(grandes(desde, minimo))
+            if p == "/api/kronos":  # kronos-json v1: trayectoria diaria de Kronos (SPY, QQQ)
+                tk = (parse_qs(u.query).get("tk") or ["SPY"])[0].upper()
+                if not tk.isalnum() or len(tk) > 8:
+                    return self._json({"error": "ticker"}, 400)
+                try:
+                    with urllib.request.urlopen(os.environ.get("KRONOS_URL", "http://kronos:8400") + "/oficina/kronos/api/diario?tk=" + tk, timeout=8) as r:
+                        return self._enviar(200, r.read(), "application/json; charset=utf-8")
+                except Exception:  # noqa: BLE001
+                    return self._json({"error": "sin trayectoria"}, 404)
             if p == "/api/contexto":
                 tk = (parse_qs(u.query).get("tk") or ["SPY"])[0].upper()
                 if not tk.isalnum() or len(tk) > 8:
