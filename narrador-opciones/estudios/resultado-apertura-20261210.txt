@@ -1,0 +1,100 @@
+Estrategias de apertura · 18 sesiones · 16 tickers · salida máx. 10:30
+
+=== ORB5 ===
+  todos · objetivo 1R        n=248  llega 1R  38%  stop  42%  R medio -0.026  R total   -6.5
+  todos · objetivo 2R        n=248  llega 2R  12%  stop  47%  R medio -0.072  R total  -17.9
+  SPCX · 1R                  n= 15  llega 1R  27%  stop  47%  R medio -0.238  R total   -3.6
+  SPCX · 2R                  n= 15  llega 2R  13%  stop  53%  R medio -0.295  R total   -4.4
+  PLTR · 1R                  n= 16  llega 1R  44%  stop  31%  R medio +0.067  R total   +1.1
+  PLTR · 2R                  n= 16  llega 2R  19%  stop  44%  R medio +0.010  R total   +0.2
+  SPY · 1R                   n= 15  llega 1R  40%  stop  60%  R medio -0.200  R total   -3.0
+  SPY · 2R                   n= 15  llega 2R  20%  stop  73%  R medio -0.321  R total   -4.8
+  QQQ · 1R                   n= 17  llega 1R  35%  stop  65%  R medio -0.294  R total   -5.0
+  QQQ · 2R                   n= 17  llega 2R  24%  stop  71%  R medio -0.218  R total   -3.7
+  1ª mitad · 1R              n=131  llega 1R  41%  stop  40%  R medio +0.026  R total   +3.4
+  2ª mitad · 1R              n=117  llega 1R  35%  stop  43%  R medio -0.084  R total   -9.9
+
+=== ORB5+vol ===
+  todos · objetivo 1R        n= 29  llega 1R  34%  stop  45%  R medio -0.099  R total   -2.9
+  todos · objetivo 2R        n= 29  llega 2R   7%  stop  55%  R medio -0.302  R total   -8.8
+  SPCX · 1R                  n=  1  llega 1R   0%  stop   0%  R medio -0.323  R total   -0.3
+  SPCX · 2R                  n=  1  llega 2R   0%  stop   0%  R medio -0.323  R total   -0.3
+  PLTR · 1R                  n=  3  llega 1R  67%  stop  33%  R medio +0.333  R total   +1.0
+  PLTR · 2R                  n=  3  llega 2R   0%  stop  67%  R medio -0.225  R total   -0.7
+  SPY · 1R                   n=  2  llega 1R   0%  stop 100%  R medio -1.000  R total   -2.0
+  SPY · 2R                   n=  2  llega 2R   0%  stop 100%  R medio -1.000  R total   -2.0
+  QQQ · 1R                   n=  1  llega 1R   0%  stop 100%  R medio -1.000  R total   -1.0
+  QQQ · 2R                   n=  1  llega 2R   0%  stop 100%  R medio -1.000  R total   -1.0
+  1ª mitad · 1R              n= 22  llega 1R  41%  stop  41%  R medio +0.042  R total   +0.9
+  2ª mitad · 1R              n=  7  llega 1R  14%  stop  57%  R medio -0.544  R total   -3.8
+
+=== EMPUJE ===
+  todos · objetivo 1R        n= 75  llega 1R  32%  stop  37%  R medio -0.025  R total   -1.8
+  todos · objetivo 2R        n= 75  llega 2R   1%  stop  39%  R medio -0.179  R total  -13.4
+  SPCX · 1R                  n=  6  llega 1R  17%  stop  33%  R medio -0.316  R total   -1.9
+  SPCX · 2R                  n=  6  llega 2R   0%  stop  33%  R medio -0.460  R total   -2.8
+  PLTR · 1R                  n=  4  llega 1R  25%  stop  25%  R medio -0.242  R total   -1.0
+  PLTR · 2R                  n=  4  llega 2R  25%  stop  25%  R medio +0.008  R total   +0.0
+  SPY · 1R                   n=  2  llega 1R  50%  stop  50%  R medio +0.000  R total   +0.0
+  SPY · 2R                   n=  2  llega 2R   0%  stop 100%  R medio -1.000  R total   -2.0
+  QQQ · 1R                   n=  6  llega 1R  17%  stop  83%  R medio -0.667  R total   -4.0
+  QQQ · 2R                   n=  6  llega 2R   0%  stop  83%  R medio -0.785  R total   -4.7
+  1ª mitad · 1R              n= 46  llega 1R  28%  stop  43%  R medio -0.108  R total   -5.0
+  2ª mitad · 1R              n= 29  llega 1R  38%  stop  28%  R medio +0.107  R total   +3.1
+
+=== GAP-SIGUE ===
+  todos · objetivo 1R        n=118  llega 1R  30%  stop  49%  R medio -0.201  R total  -23.7
+  todos · objetivo 2R        n=118  llega 2R   8%  stop  53%  R medio -0.203  R total  -24.0
+  SPCX · 1R                  n=  9  llega 1R   0%  stop  56%  R medio -0.619  R total   -5.6
+  SPCX · 2R                  n=  9  llega 2R   0%  stop  56%  R medio -0.619  R total   -5.6
+  PLTR · 1R                  n=  6  llega 1R  50%  stop  33%  R medio +0.010  R total   +0.1
+  PLTR · 2R                  n=  6  llega 2R  17%  stop  50%  R medio -0.102  R total   -0.6
+  SPY · 1R                   n=  7  llega 1R  43%  stop  57%  R medio -0.143  R total   -1.0
+  SPY · 2R                   n=  7  llega 2R  14%  stop  86%  R medio -0.571  R total   -4.0
+  QQQ · 1R                   n=  8  llega 1R  25%  stop  75%  R medio -0.500  R total   -4.0
+  QQQ · 2R                   n=  8  llega 2R  12%  stop  88%  R medio -0.625  R total   -5.0
+  1ª mitad · 1R              n= 66  llega 1R  27%  stop  55%  R medio -0.257  R total  -17.0
+  2ª mitad · 1R              n= 52  llega 1R  33%  stop  42%  R medio -0.128  R total   -6.7
+
+=== GAP-LLENA ===
+  todos · objetivo 1R        n= 98  llega 1R  42%  stop  37%  R medio +0.073  R total   +7.2
+  todos · objetivo 2R        n= 98  llega 2R  14%  stop  46%  R medio -0.107  R total  -10.5
+  SPCX · 1R                  n=  6  llega 1R  33%  stop  50%  R medio -0.153  R total   -0.9
+  SPCX · 2R                  n=  6  llega 2R  17%  stop  50%  R medio -0.130  R total   -0.8
+  PLTR · 1R                  n=  7  llega 1R  43%  stop  29%  R medio +0.147  R total   +1.0
+  PLTR · 2R                  n=  7  llega 2R  14%  stop  43%  R medio -0.029  R total   -0.2
+  SPY · 1R                   n=  4  llega 1R  25%  stop  75%  R medio -0.500  R total   -2.0
+  SPY · 2R                   n=  4  llega 2R  25%  stop  75%  R medio -0.250  R total   -1.0
+  QQQ · 1R                   n=  7  llega 1R  43%  stop  57%  R medio -0.143  R total   -1.0
+  QQQ · 2R                   n=  7  llega 2R  29%  stop  57%  R medio +0.042  R total   +0.3
+  1ª mitad · 1R              n= 46  llega 1R  54%  stop  24%  R medio +0.342  R total  +15.7
+  2ª mitad · 1R              n= 52  llega 1R  31%  stop  48%  R medio -0.165  R total   -8.6
+
+=== PM-RUPTURA ===
+  todos · objetivo 1R        n= 73  llega 1R  47%  stop  34%  R medio +0.129  R total   +9.4
+  todos · objetivo 2R        n= 73  llega 2R  19%  stop  40%  R medio +0.116  R total   +8.4
+  SPCX · 1R                  n=  3  llega 1R  33%  stop  67%  R medio -0.333  R total   -1.0
+  SPCX · 2R                  n=  3  llega 2R  33%  stop  67%  R medio +0.000  R total   +0.0
+  PLTR · 1R                  n=  7  llega 1R  71%  stop  29%  R medio +0.429  R total   +3.0
+  PLTR · 2R                  n=  7  llega 2R  29%  stop  29%  R medio +0.414  R total   +2.9
+  SPY · 1R                   n=  3  llega 1R  33%  stop  67%  R medio -0.333  R total   -1.0
+  SPY · 2R                   n=  3  llega 2R   0%  stop  67%  R medio -0.608  R total   -1.8
+  QQQ · 1R                   n=  3  llega 1R   0%  stop  33%  R medio -0.123  R total   -0.4
+  QQQ · 2R                   n=  3  llega 2R   0%  stop  33%  R medio -0.123  R total   -0.4
+  1ª mitad · 1R              n= 23  llega 1R  48%  stop  30%  R medio +0.167  R total   +3.8
+  2ª mitad · 1R              n= 50  llega 1R  46%  stop  36%  R medio +0.111  R total   +5.6
+
+=== ORB15 ===
+  todos · objetivo 1R        n=210  llega 1R  10%  stop  12%  R medio -0.038  R total   -8.0
+  todos · objetivo 2R        n=210  llega 2R   0%  stop  12%  R medio -0.052  R total  -10.9
+  SPCX · 1R                  n= 14  llega 1R  21%  stop  14%  R medio +0.047  R total   +0.7
+  SPCX · 2R                  n= 14  llega 2R   0%  stop  14%  R medio +0.086  R total   +1.2
+  PLTR · 1R                  n= 15  llega 1R   7%  stop  13%  R medio -0.152  R total   -2.3
+  PLTR · 2R                  n= 15  llega 2R   0%  stop  13%  R medio -0.166  R total   -2.5
+  SPY · 1R                   n= 15  llega 1R  13%  stop  13%  R medio -0.012  R total   -0.2
+  SPY · 2R                   n= 15  llega 2R   0%  stop  20%  R medio -0.137  R total   -2.1
+  QQQ · 1R                   n= 16  llega 1R  25%  stop  25%  R medio -0.092  R total   -1.5
+  QQQ · 2R                   n= 16  llega 2R   0%  stop  25%  R medio -0.127  R total   -2.0
+  1ª mitad · 1R              n=107  llega 1R  12%  stop  18%  R medio -0.076  R total   -8.1
+  2ª mitad · 1R              n=103  llega 1R   8%  stop   6%  R medio +0.001  R total   +0.1
+
