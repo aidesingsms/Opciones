@@ -22,7 +22,7 @@ services:
       - WHOP_URL=https://whop.com/checkout/plan_rd8WrI79y0UOH
       # whop-login v1: "Entrar con Whop" (claves en /opt/opciones/.env); el producto no es secreto
       - WHOP_PRODUCT_ID=prod_YM5kLNiEYUZJp
-      - WHOP_CLIENT_ID=${WHOP_CLIENT_ID:-}
+      - WHOP_CLIENT_ID=${WHOP_CLIENT_ID:-app_4eGwqk8doUreDA}
       - WHOP_CLIENT_SECRET=${WHOP_CLIENT_SECRET:-}
       - WHOP_API_KEY=${WHOP_API_KEY:-}
     volumes:
