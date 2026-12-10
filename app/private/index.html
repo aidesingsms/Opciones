@@ -2151,11 +2151,54 @@
     }
   }
 
+  // ---------- pm-gatillo v1: de 9:30 a 9:45 solo la ruptura del premercado (estudio de 28 sesiones) ----------
+  const PM_TKS = { SPY: 'rango', IWM: 'rango', MSFT: 'rango', AMD: 'rango', GOOGL: 'rango', QQQ: 'nivel', PLTR: 'nivel' };
+  const PM = {}; // tk -> { day, at, h, l, done, err }
+  async function pmCargar(tk) {
+    const day = etDay(Date.now()), p = PM[tk];
+    if (p && p.day === day && (p.h != null || p.busy || Date.now() - p.at < 60000)) return;
+    PM[tk] = { day, at: Date.now(), h: null, l: null, done: p && p.day === day ? p.done : null, busy: true };
+    try {
+      const rows = wbRowsH(payload(await mcp.callTool(WB, 'get_stock_bars', { symbols: [tk], category: ['SPY', 'QQQ', 'IWM'].includes(tk) ? 'US_ETF' : 'US_STOCK', timespan: 'M5', count: 120, trading_sessions: 'PRE' })), tk)
+        .filter((r) => etDay(r.t) === day && etMin(r.t) >= 240 && etMin(r.t) < 570);
+      if (rows.length >= 10) { PM[tk].h = d3.max(rows, (r) => r.h); PM[tk].l = d3.min(rows, (r) => r.l); logIt(tk, 'premercado: máximo ' + f2(PM[tk].h) + ' · mínimo ' + f2(PM[tk].l) + ' (ruptura de 9:30 a 9:45)'); }
+      else PM[tk].err = 'premercado incompleto (' + rows.length + ' velas)';
+    } catch (e) { PM[tk].err = (e && e.message) || 'error'; }
+    PM[tk].busy = false;
+  }
+  function pmStep(tk) {
+    const v = PM_TKS[tk]; if (!v || CRYPTO.has(tk) || phaseNow().p === 'CERRADO') return;
+    const now = Date.now(), m = etMin(now), day = etDay(now);
+    if (m < 570 || m >= 600) return;
+    if (!PM[tk] || PM[tk].day !== day || PM[tk].h == null) { pmCargar(tk); return; }
+    const P = PM[tk]; if (P.done) return;
+    const raw = (S.raw[tk] || []).filter((r) => !r.syn && etDay(r.t) === day), mm = (r) => etMin(r.t);
+    for (const w of [570, 575, 580]) {
+      if (m < w + 5) return;
+      const rows = raw.filter((r) => mm(r) >= w && mm(r) < w + 5); if (!rows.length) continue;
+      const last = rows[rows.length - 1], endTs = Date.parse(last.t) + (w + 5 - mm(last)) * 60000;
+      if (mm(last) !== w + 4 && now < endTs + BAR_WAIT) return; // espera el minuto real que cierra la vela de 5 min
+      const c = last.c, call = c > P.h; if (!call && !(c < P.l)) continue;
+      const side = call ? 'CALL' : 'PUT', desde = raw.filter((r) => mm(r) >= 570 && mm(r) < w + 5);
+      const stop = v === 'nivel' ? (call ? P.h : P.l) : (call ? d3.min(desde, (r) => r.l) : d3.max(desde, (r) => r.h)), R = Math.abs(c - stop);
+      P.done = { side, w, c };
+      if (!(R > c * 0.0003)) { logIt(tk, side + ' ruptura del premercado sin riesgo medible: no se activa'); return; }
+      const tr = S.trades[tk][side] || (S.trades[tk][side] = { state: 'VIGILANDO', since: null });
+      if (tr.state !== 'VIGILANDO') return;
+      const dir = call ? 1 : -1, t0 = Date.parse(last.t) - (mm(last) - (w + 2)) * 60000;
+      const plan = { side, ref: c, obNote: null, entry: c, entrySrc: 'Ruptura premercado ' + (call ? 'máx ' + f2(P.h) : 'mín ' + f2(P.l)), partial: c + dir * R, partialSrc: '1R',
+        final: c + dir * 2 * R, finalSrc: '2R', stop, stopSrc: v === 'nivel' ? 'Nivel del premercado' : 'Rango desde 9:30', atr: atr3(tk) || R, gexSig: gexSig(tk, side) };
+      tr.path = 'premercado'; activate(tk, side, tr, plan, { t: new Date(t0).toISOString(), o: rows[0].o, h: d3.max(rows, (r) => r.h), l: d3.min(rows, (r) => r.l), c, v: d3.sum(rows, (r) => r.v || 0) }, 'PREMERCADO');
+      const ent = Date.parse(last.t), b3 = 570 + Math.floor((etMin(ent) - 570) / 3) * 3; tr.since = new Date(ent - (etMin(ent) - b3) * 60000).toISOString();
+      return;
+    }
+  }
   function stepTrades(tk) {
     if (ESPEC()) return; // a screen following the 24/7 engine: the engine steps the trades
     if (CRYPTO.has(tk)) { swStep(); return; } // BTC: swing multi-día (ver BSW)
     const bars = S.b3[tk], t = S.tech[tk]; if (!bars || !t) return;
     S.trades[tk] = S.trades[tk] || {};
+    try { pmStep(tk); } catch (e) { logIt(tk, 'premercado: ' + ((e && e.message) || 'error')); } // pm-gatillo v1
     const raw = S.raw[tk], lr = raw && raw.length ? (raw[raw.length - 1].syn ? raw.slice(-3).reverse().find((x) => !x.syn) : raw[raw.length - 1]) : null, lastRaw = lr ? Date.parse(lr.t) : 0; // live (snapshot) minutes don't close a bar
     // A 3-min bar counts as closed only with REAL data: a later real minute exists, or its 3 minutes are real and were fetched
     // after the close (full volume, real close). The live-snapshot minute (volume 0) never closes a bar. Fallback: BAR_WAIT after the close.
@@ -2179,6 +2222,7 @@
         if (tr.state === 'VIGILANDO') {
           tr.recheck = null;
           if (!CRYPTO.has(tk) && phaseNow().p === 'CERRADO') continue;
+          if (!CRYPTO.has(tk) && etMin(b.t) < 585) continue; // pm-gatillo v1: de 9:30 a 9:45 solo la ruptura del premercado
           const plan = currentPlan(tk, side); if (!plan) continue;
           vig: {
             if (call ? b.c < plan.stop : b.c > plan.stop) { dropPlan(tk, side); break vig; } // price closed past the stop side: new key levels
@@ -2239,7 +2283,8 @@
           continue;
         }
         // Failed breakout: a 3-min close back on the wrong side of the entry ends the trade (quick-exit plan).
-        if (tr.state === 'ACTIVADO' && !hitPartial && (call ? b.c < P.entry : b.c > P.entry)) {
+        if (tr.path === 'premercado' && etMin(Date.parse(b.t) + 180000) >= 630) { closeTrade(tk, side, tr, 'TIEMPO', b.c, 'ruptura de premercado: fin de la ventana a las 10:30'); tr = S.trades[tk][side]; continue; } // pm-gatillo v1
+        if (tr.state === 'ACTIVADO' && !hitPartial && tr.path !== 'premercado' && (call ? b.c < P.entry : b.c > P.entry)) {
           const rk = tk + side + f2(P.entry) + etDay(Date.now()), canRescue = getMode() === 'MIXTO' && tr.path === 'ruptura-regimen' && !RESCUED.has(rk);
           closeTrade(tk, side, tr, 'FALLIDA', b.c, 'cierre 3 min ' + f2(b.c) + ' de vuelta ' + (call ? 'debajo' : 'encima') + ' de la entrada ' + f2(P.entry));
           tr = S.trades[tk][side];
@@ -2296,7 +2341,7 @@
       squeeze: sq.recent, volx: volxOf(tk, b), regime: regimeOf(tk) });
     { const o = CRYPTO.has(tk) ? null : optFor(tk, side, plan.entry); tr.opt = o ? { ...o, pct: premPct(Date.parse(b.t) + 180000), entry: null, stopPx: null, size: null } : null; if (tr.opt) optStep(tk, side, tr); }
     dropPlan(tk, side);
-    const tag = ({ 'rescate': 'rescate por retesteo', 'retesteo-bloqueo': 'retesteo tras ruptura débil', 'retesteo-regimen': 'retesteo · mixto', 'ruptura-regimen': 'ruptura · mixto', 'nivel-fallido': 'retesteo · nivel que ya falló' })[tr.path] || (mode === 'RETESTEO' ? 'retesteo' : 'ruptura');
+    const tag = ({ 'rescate': 'rescate por retesteo', 'retesteo-bloqueo': 'retesteo tras ruptura débil', 'retesteo-regimen': 'retesteo · mixto', 'ruptura-regimen': 'ruptura · mixto', 'nivel-fallido': 'retesteo · nivel que ya falló', 'premercado': 'ruptura del premercado, vela de 5 min' })[tr.path] || (mode === 'RETESTEO' ? 'retesteo' : 'ruptura');
     logIt(tk, side + ' ACTIVADO (' + tag + ') a ' + f2(b.c) + ' (cierre 3 min más allá de ' + plan.entrySrc + ' ' + f2(plan.entry) + ') · stop ' + f2(plan.stop));
     showAlert(tk, side, 'ACTIVADO (' + tag + ') a ' + f2(b.c) + ' · stop ' + f2(plan.stop) + ' · parcial ' + f2(plan.partial));
   }
