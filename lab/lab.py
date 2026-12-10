@@ -685,6 +685,19 @@ def diagnostico():
     print(f"Trades con camino de precios para simular salidas: {con} de {len(trades)}")
 
 
+def refrescar_papel():
+    """agente v1: cada día, sin IA y sin resumen, actualiza el papel del banco y la sección semanal de la oficina."""
+    try:
+        import agente
+        agente.semanal(con_ia=False, avisar=False)
+        for p in SALIDAS:
+            with open(p) as f:
+                res = json.load(f)
+            res["semanal"] = leer_semanal(); guardar(res, solo=p)
+    except Exception as e:  # noqa: BLE001 — el lab diario no debe caerse por esto
+        log("papel del banco:", repr(e)[:300])
+
+
 def correr_agente(n):
     """agente v1: una vez por semana (el sábado); la marca la guarda agente.py al terminar."""
     y, w, _ = n.date().isocalendar()
@@ -723,6 +736,7 @@ def servicio():
             ultimo = n.date()
             try:
                 t0 = time.time(); res = ejecutar()
+                refrescar_papel()                       # agente v1: papel diario del banco
                 log(f"lab listo en {time.time() - t0:.1f} s · {res.get('recetas_probadas', 0)} recetas · "
                     f"{sum(1 for c in res.get('papel', []) if c['estado'] == 'PAPEL')} en papel · {res.get('pendientes', 0)} pendientes")
             except Exception as e:

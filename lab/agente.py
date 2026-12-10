@@ -13,6 +13,7 @@ Uso:
   python agente.py --ahora          # corre ya la revisión completa (con IA si hay clave y presupuesto)
   python agente.py --sin-ia         # salud + observación, sin gastar IA
   python agente.py --estado         # muestra estrategias guardadas y gasto de la semana
+  python agente.py --papel premercado_motor   # sigue en papel una receta fija del banco desde mañana
 """
 import json
 import os
@@ -98,8 +99,10 @@ def salud_motor():
 
 
 # ---------------------------------------------------------------- 2. observación en papel y propuestas
-def observar(c, avisos):
+def observar(c, avisos, tg_cambios=False):
+    """tg_cambios=True: avisa por Telegram cada cambio de estado (corrida diaria, sin resumen)."""
     hoy = datetime.now(ET).date().isoformat()
+    n_avisos = len(avisos)
     sincronizar_decisiones(c)
     for e in c.execute("select * from banco_estrategias where estado='OBSERVACION'").fetchall():
         rec = json.loads(e["receta"])
@@ -108,7 +111,13 @@ def observar(c, avisos):
         r = round(sum(o["r"] for o in ops) / len(ops), 3) if ops else None
         papel = {"n": len(ops), "dias": dias, "r": r, "al": hoy}
         estado, motivo = "OBSERVACION", None
-        if dias >= OBS_DIAS and len(ops) >= OBS_MIN and r > 0:
+        if e["origen"] == "base":       # regla que YA está en el motor: se confirma o se alerta, no se propone
+            if dias >= OBS_DIAS and len(ops) >= OBS_MIN:
+                estado = "CONFIRMADA" if r > 0 else "ALERTA"
+                motivo = f"Papel: {len(ops)} op. en {dias} días · {r:+.2f}R con costo"
+                avisos.append(("✅ " if r > 0 else "⚠️ ") + f"{e['nombre']} (regla del motor) en papel: {motivo}"
+                              + ("" if r > 0 else " — conviene revisar la regla"))
+        elif dias >= OBS_DIAS and len(ops) >= OBS_MIN and r > 0:
             estado = "PROPUESTA"; proponer(c, e, rec, papel); avisos.append(f"🗳️ {e['nombre']} pasó la observación ({len(ops)} op. · {r:+.2f}R): espera tu ✔ en la oficina")
         elif len(ops) >= OBS_MIN and r <= 0:
             estado, motivo = "RETIRADA", f"No aguantó en papel: {r:+.2f}R en {len(ops)} operaciones"
@@ -118,11 +127,28 @@ def observar(c, avisos):
         c.execute("update banco_estrategias set papel=?, estado=?, motivo=coalesce(?,motivo), ts=? where nombre=?",
                   (json.dumps(papel), estado, motivo, ahora_txt(), e["nombre"]))
     c.commit()
+    if tg_cambios:
+        for a in avisos[n_avisos:]:
+            tg("🔬 <b>Lab · papel</b>\n" + esc_h(a))
 
 
 def dias_nuevos(rec, desde):
     tks = rec.get("tks") or banco.TKS
-    return len({str(d) for d in banco.dias(tks[0], rec["velas"]) if str(d) > desde})
+    return len({str(d) for d in banco.dias(tks[0], rec.get("velas", 5)) if str(d) > desde})
+
+
+def poner_en_papel(nombre, desde=None):
+    """Pone en observación en papel una receta fija del banco (p. ej. la regla del motor premercado_motor)."""
+    if nombre not in banco.RECETAS:
+        raise SystemExit(f"no existe la receta {nombre}: {', '.join(banco.RECETAS)}")
+    c = db(); hoy = datetime.now(ET).date().isoformat(); desde = desde or hoy
+    ex = banco.probar(nombre)
+    c.execute("insert or replace into banco_estrategias(nombre,receta,fuente,origen,creada,estado,motivo,examen,desde_papel,ts) values(?,?,?,?,?,?,?,?,?,?)",
+              (nombre, json.dumps(banco.RECETAS[nombre], ensure_ascii=False), None, "base", hoy, "OBSERVACION",
+               f"En papel desde el día siguiente a {desde} (solo días nuevos de la bodega)",
+               json.dumps({k: v for k, v in ex.items() if k != "descripcion"}, ensure_ascii=False), desde, ahora_txt()))
+    c.commit(); c.close()
+    return ex
 
 
 def proponer(c, e, rec, papel):
@@ -317,10 +343,10 @@ def semanal(con_ia=True, avisar=True):
     avisos, res = [], {}
     try:
         res["salud"] = salud()
-        observar(c, avisos)
+        observar(c, avisos, tg_cambios=not avisar)
         busq = {"hecha": False}
-        if not con_ia:
-            busq["motivo"] = "omitida (--sin-ia)"
+        if not con_ia:                  # corrida diaria: conserva la última búsqueda del sábado
+            busq = ultima_busqueda() or {"hecha": False, "motivo": "todavía no ha buscado (sábado 10:00 ET)"}
         else:
             texto, info = llamar_ia(c, avisos)
             if texto is None:
@@ -352,6 +378,17 @@ def semanal(con_ia=True, avisar=True):
     return out
 
 
+def ultima_busqueda():
+    try:
+        with open(SALIDA) as f:
+            b = json.load(f).get("busqueda")
+        return b if b and b.get("hecha") else None
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as e:
+        log("semanal.json:", repr(e)[:120]); return None
+
+
 def imprimir_estado():
     c = db()
     print(f"Semana {semana()} · gasto IA US${gasto_semana(c):.3f} de US${TOPE_USD:.2f}")
@@ -368,6 +405,9 @@ if __name__ == "__main__":
     elif a[:1] == ["--sin-ia"]:
         o = semanal(con_ia=False, avisar="--sin-telegram" not in a)
         print(json.dumps({k: o[k] for k in ("salud", "busqueda", "avisos")}, ensure_ascii=False, indent=1, default=str))
+    elif a[:1] == ["--papel"] and len(a) > 1:
+        ex = poner_en_papel(a[1], a[2] if len(a) > 2 else None)
+        print(f"{a[1]} en papel desde mañana · examen actual: {ex['veredicto']} · {ex.get('n')} op. · {ex.get('r_medio')}R")
     elif a[:1] == ["--estado"]:
         imprimir_estado()
     else:
