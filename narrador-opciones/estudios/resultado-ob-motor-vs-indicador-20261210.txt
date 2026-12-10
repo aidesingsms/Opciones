@@ -1,0 +1,4 @@
+=== MOTOR de Gatillos vs indicador (score ≥ 70), order blocks de 3 min, misma prueba ===
+  origen       retesteos  alto med   llega 1R  R medio 1R | llega 2R  R medio 2R | +0.25% antes de −0.25%
+  motor             744   0.22%      68%    +0.281  |   43%    +0.209  |   57%
+  indicador        1522   0.24%      64%    +0.242  |   39%    +0.176  |   58%

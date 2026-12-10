@@ -1024,7 +1024,7 @@ function renderMotor() {
 
 
 // ---------- grafico-tv v2: indicadores, cambio de ticker y cuadrícula ----------
-const IND_DEF = [['bb', 'Bandas de Bollinger (15, 2)', 1], ['vwap', 'VWAP (nivel)', 1], ['vol', 'Volumen', 1], ['vp', 'Perfil de volumen', 1],
+const IND_DEF = [['bb', 'Bandas de Bollinger (15, 2)', 1], ['vwap', 'VWAP (nivel)', 1], ['vol', 'Volumen', 1], ['vp', 'Perfil de volumen', 1], ['ob', 'Order blocks 3m/5m (score ≥ 70)', 1],
   ['ema9', 'EMA 9', 0], ['ema21', 'EMA 21', 0], ['ema50', 'EMA 50', 0], ['sma200', 'SMA 200', 0], ['vwapc', 'VWAP (curva)', 0],
   ['rsi', 'RSI 14 (panel)', 0], ['macd', 'MACD 12, 26, 9 (panel)', 0], ['atr', 'ATR 14 (panel)', 0]];
 const IND_COL = { ema9: '#f2c14e', ema21: '#4cc3ff', ema50: '#ff9f43', sma200: '#e8f5ef', vwapc: '#4fd1c5' };
@@ -1048,7 +1048,7 @@ function indicadores(full) {
 function pintarMenuInd() {
   const m = $('indm'); if (!m) return; m.replaceChildren();
   const sec = (t) => m.append(el('div', 'sec', t));
-  IND_DEF.forEach(([k, n], i) => { if (i === 0) sec('POR DEFECTO'); if (i === 4) sec('SOBRE EL PRECIO'); if (i === 9) sec('PANELES ABAJO');
+  IND_DEF.forEach(([k, n], i) => { if (i === 0) sec('POR DEFECTO'); if (i === 5) sec('SOBRE EL PRECIO'); if (i === 10) sec('PANELES ABAJO');
     const l = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!IND[k]; cb.addEventListener('change', () => { IND[k] = cb.checked; guardarInd(); render(); }); l.append(cb, el('span', null, n)); m.append(l); });
   const bot = el('div', 'bot'), r = el('button', null, 'Restablecer'); r.addEventListener('click', () => { for (const [k, , d] of IND_DEF) IND[k] = !!d; guardarInd(); pintarMenuInd(); render(); }); bot.append(r); m.append(bot);
 }
@@ -1056,6 +1056,49 @@ function pintarSym() {
   const b = $('symb'); if (b) b.textContent = S.tk + ' ▾';
   const box = $('symm'); if (!box || box.hidden) return; const q = ($('symq') && $('symq').value || '').toUpperCase(), lst = $('syml'); if (!lst) return;
   lst.replaceChildren(...TKS.filter((t) => !q || t.includes(q)).map((t) => { const x = el('button', null, t); if (t === S.tk) x.setAttribute('aria-pressed', 'true'); x.addEventListener('click', () => { box.hidden = true; selectTk(t); }); return x; }));
+}
+
+
+// ---------- ob-grafico v1: order blocks del indicador Aidesing OB Pro (3m y 5m, score ≥ 70) ----------
+function obsIndicador(B, tfMin) {
+  const n = B.length, o = B.map((b) => b.o), h = B.map((b) => b.h), l = B.map((b) => b.l), c = B.map((b) => b.c), v = B.map((b) => b.v || 0);
+  if (n < 70) return [];
+  const rmaA = (x, p) => { const r = []; let a = null; x.forEach((val, i) => { if (i < p - 1) { r.push(null); return; } a = i === p - 1 ? x.slice(0, p).reduce((s, y) => s + y, 0) / p : (a * (p - 1) + val) / p; r.push(a); }); return r; };
+  const tr = h.map((_, i) => (i ? Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])) : h[0] - l[0])), atr = rmaA(tr, 14), e20 = ema(c, 20), e50 = ema(c, 50);
+  const ru = rmaA(c.map((x, i) => (i ? Math.max(0, x - c[i - 1]) : 0)), 14), rd = rmaA(c.map((x, i) => (i ? Math.max(0, c[i - 1] - x) : 0)), 14);
+  const hh = (i, p) => Math.max(...h.slice(i - p + 1, i + 1)), ll = (i, p) => Math.min(...l.slice(i - p + 1, i + 1));
+  const act = { true: [], false: [] };
+  for (let i = 60; i < n; i++) {
+    if (atr[i] == null || ru[i] == null) continue;
+    const rsi = rd[i] === 0 ? 100 : 100 - 100 / (1 + ru[i] / rd[i]), disp = atr[i] ? Math.abs(c[i] - o[i]) / atr[i] : 0;
+    const vavg = v.slice(i - 19, i + 1).reduce((s, y) => s + y, 0) / 20, rv = vavg ? v[i] / vavg : 0;
+    const extUp = c[i] > hh(i - 1, 5) && c[i - 1] <= hh(i - 2, 5), extDn = c[i] < ll(i - 1, 5) && c[i - 1] >= ll(i - 2, 5);
+    const ih = Math.max(h[i - 1], h[i - 2], h[i - 3]), il = Math.min(l[i - 1], l[i - 2], l[i - 3]);
+    for (const [bull, bos, ext] of [[true, extUp || (c[i] > ih && c[i - 1] <= ih && disp >= 0.6), extUp], [false, extDn || (c[i] < il && c[i - 1] >= il && disp >= 0.6), extDn]]) {
+      if (!bos) continue; let org = 1;
+      for (let j = 1; j <= 10; j++) { if (bull && c[i - j] < o[i - j] && l[i - j] < l[i - org]) org = j; if (!bull && c[i - j] > o[i - j] && h[i - j] > h[i - org]) org = j; }
+      if (bull ? !(c[i - org] < o[i - org]) : !(c[i - org] > o[i - org])) continue;
+      const top = h[i - org], bot = l[i - org], tb = c[i] > e20[i] && e20[i] > e50[i], ts = c[i] < e20[i] && e20[i] < e50[i];
+      let sc = 48 + (rv >= 1.25 ? 13 : rv >= 1 ? 6 : -4) + (bull ? (tb ? 13 : ts ? -10 : 0) : (ts ? 13 : tb ? -10 : 0)) + (bull ? (rsi >= 52 ? 6 : rsi < 45 ? -5 : 0) : (rsi <= 48 ? 6 : rsi > 55 ? -5 : 0));
+      sc += disp >= 1 ? 10 : disp >= 0.6 ? 5 : 0; sc += (bull && l[i] > h[i - 2]) || (!bull && h[i] < l[i - 2]) ? 8 : 0; sc = Math.max(1, Math.min(99, sc));
+      if (!(ext || sc >= 60)) continue;
+      const hg = Math.max(top - bot, 1e-9); if (act[bull].some((a) => Math.max(0, Math.min(top, a.top) - Math.max(bot, a.bot)) / Math.max(hg, a.top - a.bot) >= 0.75)) continue;
+      act[bull].push({ bull, top, bot, sc, birth: i, t: B[i - org].t, tf: tfMin, taken: false }); if (act[bull].length > 12) act[bull].shift();
+    }
+    for (const bull of [true, false]) act[bull] = act[bull].filter((a) => { const inv = bull ? c[i] < a.bot : c[i] > a.top;
+      if (i > a.birth && !a.taken && !inv && l[i] <= a.top && h[i] >= a.bot) a.taken = true; return !inv; });
+  }
+  return [...act.true, ...act.false].filter((a) => a.sc >= 70);
+}
+function obsCercanos(px) {
+  const now = Date.now(), B = closedBars(), key = S.tk + '|' + (B.length ? B[B.length - 1].t : 0);
+  if (!S.obc || S.obc.key !== key) { let L = [];
+    for (const tf of [3, 5]) L = L.concat(obsIndicador(agg(B, tf).filter((b) => b.t + tf * 60000 <= now), tf));
+    const U = []; for (const a of L.sort((x, y) => y.tf - x.tf || y.sc - x.sc)) { const d = U.find((u) => u.bull === a.bull && Math.max(0, Math.min(a.top, u.top) - Math.max(a.bot, u.bot)) / Math.max(a.top - a.bot, u.top - u.bot, 1e-9) >= 0.6); if (d) { if (!d.tfs.includes(a.tf)) d.tfs.push(a.tf); } else U.push({ ...a, tfs: [a.tf] }); }
+    S.obc = { key, L: U }; }
+  if (px == null) return [];
+  const L = S.obc.L, dentro = L.filter((a) => a.bot <= px && a.top >= px), arriba = L.filter((a) => a.bot > px).sort((a, b) => a.bot - b.bot).slice(0, 2), abajo = L.filter((a) => a.top < px).sort((a, b) => b.top - a.top).slice(0, 2);
+  return [...dentro, ...arriba, ...abajo];
 }
 
 // ---------- gráfico ----------
@@ -1091,7 +1134,7 @@ function draw() {
   const s = d3.select(svg).attr('viewBox', `0 0 ${W} ${HT}`); s.selectAll('*').remove();
   s.append('defs').append('filter').attr('id', 'glow').attr('x', '-60%').attr('y', '-60%').attr('width', '220%').attr('height', '220%').append('feGaussianBlur').attr('stdDeviation', 4);
   for (const [k, , v, c, dash] of LV) if (inY(v)) s.append('line').attr('x1', m.l).attr('x2', pr).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', c).attr('stroke-width', k === 't5' || k === 'iman' ? 2 : 1.2).attr('stroke-dasharray', dash).attr('stroke-opacity', k === 'r' || k === 's' ? 0.7 : 0.9);
-  const ob = orderBlock(B1); if (ob && S.tf === 1 && inY(ob.lo) && inY(ob.hi)) s.append('rect').attr('x', m.l).attr('width', xr - m.l).attr('y', y(ob.hi)).attr('height', Math.max(2, y(ob.lo) - y(ob.hi))).attr('fill', ob.type === 'alcista' ? 'var(--up)' : 'var(--down)').attr('fill-opacity', 0.08);
+  const ob = orderBlock(B1); if (ob && S.tf === 1 && !IND.ob && inY(ob.lo) && inY(ob.hi)) s.append('rect').attr('x', m.l).attr('width', xr - m.l).attr('y', y(ob.hi)).attr('height', Math.max(2, y(ob.lo) - y(ob.hi))).attr('fill', ob.type === 'alcista' ? 'var(--up)' : 'var(--down)').attr('fill-opacity', 0.08);
   if (!hi1) { // fondo de pre-mercado, post-mercado y nocturno
     const bw = x.step(); let i0 = 0;
     for (let i = 1; i <= bars.length; i++) { if (i < bars.length && bars[i].ses === bars[i0].ses) continue; const se = bars[i0].ses;
@@ -1142,6 +1185,15 @@ function draw() {
       s.append('text').attr('x', m.l + 4).attr('y', top + 9).attr('font-size', 10.5).attr('font-family', 'var(--display)').attr('fill', 'var(--muted)').text(nom); });
   }
   if (S.view.n || S.view.off || S.view.yd) s.append('text').attr('x', xr - 4).attr('y', H - m.b - 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-family', 'var(--display)').attr('fill', 'var(--muted)').text(bars.length + ' velas' + (S.view.off > 0 ? ' · −' + S.view.off : S.view.off < 0 ? ' · espacio ' + (-S.view.off) : '') + (S.view.yd ? ' · precio manual' : '') + ' · doble clic: restablecer');
+  if (IND.ob && !hi1) { // order blocks suaves: franja tenue y etiqueta chica a la derecha
+    let cercanos = []; try { cercanos = obsCercanos(S.last.p); } catch (e) { cercanos = []; }
+    const dom = new Set(x.domain());
+    for (const a of cercanos) { const t1 = Math.max(lo - pad, a.bot), t2 = Math.min(hi + pad, a.top); if (t2 <= t1) continue;
+      const kb = Math.floor(a.t / ms) * ms, x0 = dom.has(kb) ? x(kb) : m.l, col = a.bull ? '#3fe08f' : '#ff5f7e', op = a.taken ? 0.035 : 0.07;
+      s.append('rect').attr('x', x0).attr('width', Math.max(4, xa - x0)).attr('y', y(t2)).attr('height', Math.max(2, y(t1) - y(t2))).attr('fill', col).attr('fill-opacity', op).attr('stroke', col).attr('stroke-opacity', a.taken ? 0.18 : 0.35).attr('stroke-width', 0.8).attr('stroke-dasharray', '2 3');
+      s.append('text').attr('x', xa - 4).attr('y', y(t2) + 9).attr('text-anchor', 'end').attr('font-size', 9.5).attr('font-family', 'var(--display)').attr('fill', col).attr('fill-opacity', a.taken ? 0.5 : 0.85)
+        .text('OB ' + a.tfs.sort((p, q) => p - q).map((t) => t + 'm').join('+') + (a.bull ? ' ↑ ' : ' ↓ ') + Math.round(a.sc) + (a.taken ? ' · tomado' : '')); }
+  }
   if (IND.vp) { // perfil de volumen del rango visible: compra (sube) y venta (baja) por precio, POC y área de valor 70%
     const [d0, d1] = y.domain(), NB = Math.max(24, Math.min(80, Math.round((H - m.b - m.t) / 6))), bs = (d1 - d0) / NB, up = new Float64Array(NB), dn = new Float64Array(NB);
     for (const b of bars) { const v = b.v || 0; if (!v || !(b.h >= b.l)) continue; const i0 = Math.floor((b.l - d0) / bs), i1 = Math.floor((b.h - d0) / bs), nn = i1 - i0 + 1, A = b.c >= b.o ? up : dn;
