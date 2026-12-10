@@ -337,6 +337,14 @@ class H(BaseHTTPRequestHandler):
             return None
         return s
 
+    def _registrado(self, uid):
+        with _dblock:
+            c = db()
+            try:
+                return c.execute("SELECT 1 FROM usuarios WHERE uid=?", (uid,)).fetchone() is not None
+            finally:
+                c.close()
+
     def _es_admin(self):
         """Solo por el dominio del panel y con rol admin del panel (se pregunta a la app con la misma cookie)."""
         if not self._en_panel():
@@ -399,6 +407,9 @@ class H(BaseHTTPRequestHandler):
                 return self._discord_entrar()
             if p == "/discord/regreso":
                 return self._discord_regreso(q)
+            if p == "/bienvenida":   # primero-whop v1: Whop redirige aquí después del pago; habilita el registro con Discord
+                pago = firmar({"pago": 1, "exp": int(time.time()) + 30 * 86400})
+                return self._ir("./?bienvenida=1", [("Set-Cookie", f"cp_pago={pago}; Path=/; Max-Age={30 * 86400}; HttpOnly; Secure; SameSite=Lax")])
             if p == "/salir":
                 return self._ir("./", [self._set_cookie("", 0)])
             # todo lo demás necesita sesión
@@ -515,6 +526,9 @@ class H(BaseHTTPRequestHandler):
         uid = str(yo.get("id"))
         con_rol = c2 == 200 and bool(miembro) and DC["DISCORD_ROL_ID"] in (miembro.get("roles") or [])
         nombre = ((miembro or {}).get("nick") or yo.get("global_name") or yo.get("username") or "miembro")[:40]
+        if not con_rol and not self._registrado(uid) and not leer_firma(self._cookie("cp_pago") or ""):
+            log("sin pago previo", "discord:" + uid[-4:])
+            return self._ir("../?error=sin_pago", [borrar_est])
         hasta = registrar(uid, "discord", nombre, (yo.get("username") or "")[:40], con_rol)
         _lista[uid] = (time.time(), hasta)
         if con_rol:
