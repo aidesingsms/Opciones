@@ -43,6 +43,8 @@ RESP = os.environ.get("LAB_RESP", "/salida/lab_respuestas.jsonl")
 PAPEL_DIAS = int(os.environ.get("LAB_PAPEL_DIAS", "10"))     # días de mercado en papel antes de proponer
 PAPEL_MIN = int(os.environ.get("LAB_PAPEL_MIN", "10"))       # trades en papel antes de proponer
 MAX_NUEVAS, MAX_ACTIVAS = int(os.environ.get("LAB_MAX_NUEVAS", "3")), int(os.environ.get("LAB_MAX_ACTIVAS", "5"))
+SEMANAL = os.environ.get("LAB_SEMANAL", "/app/datos/semanal.json")   # agente v1
+AGENTE = (5, 10, 0)                                                     # agente v1: sábado 10:00 ET
 HOY = os.environ.get("LAB_HOY")                               # solo para pruebas
 HASTA = os.environ.get("LAB_HASTA")                           # solo para pruebas: ignora trades posteriores
 TG_TOKEN, TG_CHAT = os.environ.get("TELEGRAM_BOT_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", "")
@@ -617,7 +619,18 @@ def exportar_estado(con):
     dec = [dict(r) | {"receta": r["receta"]} for r in con.execute(
         "select d.*, c.receta, c.salida from decisiones d left join candidatas c on c.id=d.candidata_id order by d.id desc limit 40")]
     return {"papel": cand, "decisiones_lab": dec, "papel_reglas": {"dias": PAPEL_DIAS, "min": PAPEL_MIN},
-            "pendientes": sum(1 for d in dec if d["estado"] == "PENDIENTE")}
+            "pendientes": sum(1 for d in dec if d["estado"] == "PENDIENTE"), "semanal": leer_semanal()}
+
+
+def leer_semanal():
+    """agente v1: revisión semanal de estrategias (la escribe agente.py) para la oficina."""
+    try:
+        with open(SEMANAL) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as e:
+        log("semanal.json:", repr(e)[:120]); return None
 
 
 def ejecutar():
@@ -672,6 +685,35 @@ def diagnostico():
     print(f"Trades con camino de precios para simular salidas: {con} de {len(trades)}")
 
 
+def correr_agente(n):
+    """agente v1: una vez por semana (el sábado); la marca la guarda agente.py al terminar."""
+    y, w, _ = n.date().isocalendar()
+    con = ldb()
+    try:
+        hecha = (con.execute("select v from kv where k='agente_semana'").fetchone() or [None])[0] == f"{y}-S{w:02d}"
+        intentos = int((con.execute("select v from kv where k='agente_intento'").fetchone() or ["0|"])[0].split("|")[0] or 0)
+        ultimo = (con.execute("select v from kv where k='agente_intento'").fetchone() or ["0|"])[0].split("|")[-1]
+        if hecha or (ultimo == n.date().isoformat() and intentos >= 2):
+            return
+        con.execute("insert or replace into kv values('agente_intento',?)",
+                    (f"{(intentos if ultimo == n.date().isoformat() else 0) + 1}|{n.date().isoformat()}",)); con.commit()
+    finally:
+        con.close()
+    try:
+        import agente
+        t0 = time.time(); o = agente.semanal()
+        log(f"agente semanal listo en {time.time() - t0:.0f} s · IA US${o.get('gasto_semana', 0):.2f} esta semana")
+        for p in SALIDAS:            # refresca lab.json con la sección semanal
+            try:
+                with open(p) as f:
+                    res = json.load(f)
+                res["semanal"] = leer_semanal(); guardar(res, solo=p)
+            except (OSError, ValueError) as e:
+                log("no pude actualizar", p, repr(e)[:120])
+    except Exception as e:  # noqa: BLE001 — el servicio diario no debe caerse por el agente
+        log("agente semanal:", repr(e)[:300])
+
+
 def servicio():
     log(f"Lab iniciado · corre lun–vie {HORA[0]}:{HORA[1]:02d} ET · costo {COSTO_R}R por trade")
     ultimo = None
@@ -685,6 +727,8 @@ def servicio():
                     f"{sum(1 for c in res.get('papel', []) if c['estado'] == 'PAPEL')} en papel · {res.get('pendientes', 0)} pendientes")
             except Exception as e:
                 log("error:", repr(e)[:300])
+        if (n.weekday(), n.hour) >= AGENTE[:2] and n.weekday() == AGENTE[0]:  # agente v1: revisión semanal
+            correr_agente(n)
         try:
             n = aplicar_respuestas()
             if n:

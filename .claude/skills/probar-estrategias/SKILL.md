@@ -47,7 +47,16 @@ Tabla en español con: casos, % que llega a 1R/2R, R medio con costo, las dos mi
 concreta (aplicar, dejar en observación o descartar). Guardar el script y el resultado en `narrador-opciones/estudios/`
 o en el banco, y `bash ops/guardar.sh "estudio: ..."`.
 
-## 5. Búsqueda semanal de estrategias (agente del Lab, sábado)
-La IA busca en la web estrategias conocidas y solo escribe **recetas** con los bloques que el banco entiende
-(nunca código). Tope de gasto de IA acordado con Orlando. Lo que no se puede adaptar a los datos disponibles se
-descarta con el motivo. Ninguna receta toca el motor: pasa el examen → observación en papel → propuesta en la oficina → Orlando aprueba.
+## 5. Búsqueda semanal de estrategias (agente del Lab, sábado 10:00 ET)
+`lab/agente.py` corre dentro del servicio `lab` (una vez por semana ISO). Pasos: salud (re-examina `premercado_motor` y el R
+neto semanal de los gatillos del Registro) → observación en papel de las recetas que pasaron → búsqueda con Claude
+(`claude-sonnet-5-5` + `web_search_20260209`, máx. 6 búsquedas por llamada) → validar → examen → `/app/datos/semanal.json`
+(oficina → Lab → "Revisión semanal") → resumen corto por Telegram (solo sendMessage).
+- La IA solo escribe **recetas "generica"** (ver `banco.RECETA_GENERICA_DOC`); `banco.validar()` rechaza todo lo que no sea
+  bloques permitidos. Probar una a mano: `docker exec opciones-lab-1 python banco.py --json '<receta>'`.
+- Tope de IA: **US$2 por semana** (`LAB_IA_TOPE_USD`), calculado con el `usage` de cada respuesta (tokens + US$10/1000 búsquedas);
+  no hace otra llamada si quedan menos de US$0.60. Gasto en `lab.db` tabla `ia_gasto`.
+- PASA el examen → OBSERVACION (papel con días nuevos de la bodega) → tras 15 días y 10+ operaciones con R > 0 → PROPUESTA
+  en la oficina (Aprobar/Rechazar con PIN, mismo circuito de `decisiones`). Aprobar NO cambia el motor: se aplica con parche revisado.
+- Comandos: `python agente.py --estado` · `--sin-ia --sin-telegram` (no gasta, no marca la semana) · `--ahora` (con IA).
+Lo que no se puede adaptar a los datos disponibles la IA lo deja en "descartadas" con el motivo.

@@ -32,3 +32,4 @@ services:
       - LAB_COSTO_R=${LAB_COSTO_R:-0.10}
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}        # agente v1: búsqueda semanal de estrategias (tope US$2/semana)
