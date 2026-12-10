@@ -1,0 +1,54 @@
+Ruptura del premercado · 28 sesiones (2026-11-02 a 2026-12-10) · velas de 5 min · salida máx. 10:30
+
+=== Variante: stop al otro lado del rango desde 9:30 ===
+  TODOS          n=258  1R: llega  34% stop  25% R medio +0.07  |  2R: llega  12% R medio +0.15
+    1ª mitad     n=134  1R: llega  43% stop  21% R medio +0.21  |  2R: llega  22% R medio +0.41
+    2ª mitad     n=124  1R: llega  25% stop  29% R medio -0.08  |  2R: llega   2% R medio -0.14
+    CALL         n=125  1R: llega  28% stop  25% R medio -0.03  |  2R: llega   9% R medio +0.02
+    PUT          n=133  1R: llega  41% stop  25% R medio +0.16  |  2R: llega  16% R medio +0.26
+    abre dentro  n=257  1R: llega  34% stop  25% R medio +0.07  |  2R: llega  12% R medio +0.14
+    abre fuera   n=  1  1R: llega 100% stop   0% R medio +1.00  |  2R: llega 100% R medio +2.00
+  --- por ticker (ordenado por R medio a 1R) ---
+  SPY            n= 12  1R: llega  83% stop   8% R medio +0.75  |  2R: llega  33% R medio +0.78   · mitades +0.88 / +0.50
+  MSFT           n= 15  1R: llega  53% stop   7% R medio +0.40  |  2R: llega  27% R medio +0.59   · mitades +0.52 / +0.26
+  IWM            n= 15  1R: llega  53% stop  27% R medio +0.31  |  2R: llega  13% R medio +0.25   · mitades +0.32 / +0.30
+  AMD            n= 18  1R: llega  50% stop  17% R medio +0.28  |  2R: llega  17% R medio +0.31   · mitades +0.25 / +0.30
+  GOOGL          n= 16  1R: llega  25% stop  12% R medio +0.21  |  2R: llega   6% R medio +0.25   · mitades +0.11 / +0.30
+  MU             n= 19  1R: llega  47% stop  32% R medio +0.16  |  2R: llega  11% R medio +0.11   · mitades +0.00 / +0.27
+  META           n= 13  1R: llega  38% stop  31% R medio +0.04  |  2R: llega  15% R medio +0.17   · mitades +0.76 / -0.80
+  MSTR           n= 12  1R: llega  33% stop  33% R medio -0.01  |  2R: llega   8% R medio +0.04   · mitades -0.26 / +0.33
+  PLTR           n= 20  1R: llega  35% stop  25% R medio -0.02  |  2R: llega  10% R medio +0.12   · mitades -0.05 / +0.01
+  AAPL           n= 20  1R: llega  15% stop  15% R medio -0.04  |  2R: llega   0% R medio -0.09   · mitades +0.35 / -0.35
+  TSLA           n= 17  1R: llega  18% stop  29% R medio -0.09  |  2R: llega   6% R medio -0.01   · mitades +0.16 / -0.37
+  NVDA           n= 17  1R: llega  24% stop  24% R medio -0.10  |  2R: llega  12% R medio +0.06   · mitades -0.10 / -0.10
+  SPCX           n= 16  1R: llega  19% stop  25% R medio -0.12  |  2R: llega   6% R medio -0.01   · mitades +0.08 / -0.46
+  QQQ            n= 12  1R: llega  25% stop  42% R medio -0.13  |  2R: llega  25% R medio +0.12   · mitades +0.08 / -0.43
+  MRVL           n= 19  1R: llega  26% stop  42% R medio -0.14  |  2R: llega  16% R medio -0.07   · mitades +0.11 / -0.37
+  AMZN           n= 17  1R: llega  24% stop  29% R medio -0.15  |  2R: llega   6% R medio -0.00   · mitades +0.27 / -0.76
+
+=== Variante: stop en el nivel del premercado (más corto) ===
+  TODOS          n=238  1R: llega  47% stop  50% R medio -0.03  |  2R: llega  28% R medio +0.03
+    1ª mitad     n=124  1R: llega  48% stop  48% R medio -0.01  |  2R: llega  33% R medio +0.19
+    2ª mitad     n=114  1R: llega  46% stop  51% R medio -0.05  |  2R: llega  22% R medio -0.14
+    CALL         n=114  1R: llega  52% stop  45% R medio +0.07  |  2R: llega  32% R medio +0.16
+    PUT          n=124  1R: llega  42% stop  54% R medio -0.12  |  2R: llega  24% R medio -0.08
+    abre dentro  n=237  1R: llega  46% stop  50% R medio -0.04  |  2R: llega  27% R medio +0.02
+    abre fuera   n=  1  1R: llega 100% stop   0% R medio +1.00  |  2R: llega 100% R medio +2.00
+  --- por ticker (ordenado por R medio a 1R) ---
+  SPY            n=  9  1R: llega  78% stop  22% R medio +0.56  |  2R: llega  56% R medio +0.78   · mitades +0.67 / +0.33
+  IWM            n= 12  1R: llega  67% stop  33% R medio +0.33  |  2R: llega  42% R medio +0.66   · mitades +0.60 / +0.14
+  QQQ            n= 11  1R: llega  64% stop  36% R medio +0.27  |  2R: llega  36% R medio +0.19   · mitades +0.43 / +0.00
+  PLTR           n= 19  1R: llega  63% stop  37% R medio +0.26  |  2R: llega  37% R medio +0.27   · mitades +0.00 / +0.56
+  MU             n= 18  1R: llega  56% stop  39% R medio +0.13  |  2R: llega  50% R medio +0.52   · mitades -0.14 / +0.31
+  MSFT           n= 14  1R: llega  50% stop  50% R medio +0.00  |  2R: llega  21% R medio -0.01   · mitades -0.43 / +0.43
+  AMD            n= 18  1R: llega  50% stop  50% R medio +0.00  |  2R: llega  33% R medio +0.18   · mitades -0.25 / +0.20
+  AAPL           n= 17  1R: llega  41% stop  41% R medio -0.00  |  2R: llega   6% R medio -0.25   · mitades +0.22 / -0.25
+  GOOGL          n= 15  1R: llega  47% stop  53% R medio -0.07  |  2R: llega  40% R medio +0.34   · mitades +0.14 / -0.25
+  AMZN           n= 15  1R: llega  47% stop  53% R medio -0.07  |  2R: llega  27% R medio -0.12   · mitades +0.11 / -0.33
+  SPCX           n= 16  1R: llega  38% stop  50% R medio -0.15  |  2R: llega  31% R medio +0.22   · mitades +0.17 / -0.67
+  MRVL           n= 19  1R: llega  37% stop  58% R medio -0.19  |  2R: llega  16% R medio -0.17   · mitades -0.11 / -0.27
+  TSLA           n= 16  1R: llega  38% stop  62% R medio -0.25  |  2R: llega  19% R medio -0.25   · mitades -0.25 / -0.25
+  NVDA           n= 17  1R: llega  29% stop  65% R medio -0.34  |  2R: llega  12% R medio -0.58   · mitades -0.20 / -0.54
+  MSTR           n= 11  1R: llega  27% stop  64% R medio -0.38  |  2R: llega   0% R medio -0.93   · mitades -0.67 / -0.04
+  META           n= 11  1R: llega  27% stop  73% R medio -0.45  |  2R: llega  27% R medio -0.18   · mitades -0.33 / -0.60
+
