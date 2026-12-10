@@ -211,7 +211,7 @@ body.solo .tabs button{min-height:26px;padding:1px 6px;font-size:12px}
 <div class="colL">
 <section class="card" id="chartc">
   <div class="chead"><h2 id="chtitle"><span class="sym" id="symw"><button id="symb" aria-haspopup="true" title="Cambiar de ticker">SPY ▾</button><div class="symm" id="symm" hidden><input id="symq" placeholder="Buscar ticker" autocomplete="off"><div id="syml" style="display:grid;gap:3px"></div></div></span></h2>
-    <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">1d</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button><span class="indw"><button id="indb" aria-expanded="false">Indicadores ▾</button><div class="indm" id="indm" hidden></div></span><span class="indw" id="gridw"><button id="gridb" title="Ventanas con 4 gráficos (se pueden llevar a otra pantalla)">Cuadrículas ▾</button><div class="indm" id="gridm" hidden></div></span><button id="kron" aria-pressed="true" title="Trayectoria proyectada por Kronos (8:30 ET, solo SPY y QQQ). Experimental.">Kronos</button></div></div>
+    <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">1d</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button><span class="indw"><button id="indb" aria-expanded="false">Indicadores ▾</button><div class="indm" id="indm" hidden></div></span><span id="gridw" hidden><button id="gridb" hidden></button><div class="indm" id="gridm" hidden></div></span><button id="kron" aria-pressed="true" title="Trayectoria proyectada por Kronos (8:30 ET, solo SPY y QQQ). Experimental.">Kronos</button></div></div>
   <div class="tend" id="tend"></div>
   <div class="lvrow"><div>Soporte 1m <b class="up" id="sup">—</b></div><div>Resist. 1m <b class="down" id="res">—</b></div><div>VWAP 1m <b id="vwap">—</b></div></div>
   <div class="obrow"><span id="ob">Order block</span><span id="conf">Esperando confirmación</span></div>
@@ -266,7 +266,7 @@ body.solo .tabs button{min-height:26px;padding:1px 6px;font-size:12px}
 </main>
 
 <script>
-const QS = new URLSearchParams(location.search), GRID = !!QS.get('cuadricula'), SOLO = QS.get('solo') === '1';
+const QS = new URLSearchParams(location.search), GRID = false /* sin-cuadriculas v1 */, SOLO = QS.get('solo') === '1';
 // grafico-tv v3: cuadrículas guardadas en este navegador { id: { n: nombre, tks: [4], tfs: [4], at } }
 function grids() { try { return JSON.parse(localStorage.getItem('no-grids') || '{}'); } catch (e) { return {}; } }
 function guardarGrids(G) { try { localStorage.setItem('no-grids', JSON.stringify(G)); } catch (e) {} }
