@@ -1,0 +1,58 @@
+Primeros retesteos (TOMADO) medidos con velas de 1 min · 19 días · 15 tickers
+
+  Referencia (minuto al azar, misma prueba ±0.25%): 53% de 4171
+
+=== Order Blocks de 3m ===
+  todos                      n=2988  reacciona +0.25% antes de −0.25%:  59%  · aguanta 60 min sin cerrar del otro lado:  46%  · recorrido med 60 min 0.43%  · alto del bloque med 0.26%
+  alcistas (CALL)            n=1436  reacciona +0.25% antes de −0.25%:  56%  · aguanta 60 min sin cerrar del otro lado:  43%  · recorrido med 60 min 0.43%  · alto del bloque med 0.26%
+  bajistas (PUT)             n=1552  reacciona +0.25% antes de −0.25%:  61%  · aguanta 60 min sin cerrar del otro lado:  49%  · recorrido med 60 min 0.44%  · alto del bloque med 0.26%
+  score ≥ 70                 n=1357  reacciona +0.25% antes de −0.25%:  58%  · aguanta 60 min sin cerrar del otro lado:  46%  · recorrido med 60 min 0.44%  · alto del bloque med 0.24%
+  score < 70                 n=1631  reacciona +0.25% antes de −0.25%:  59%  · aguanta 60 min sin cerrar del otro lado:  47%  · recorrido med 60 min 0.42%  · alto del bloque med 0.28%
+  BOS externo                n=2570  reacciona +0.25% antes de −0.25%:  59%  · aguanta 60 min sin cerrar del otro lado:  47%  · recorrido med 60 min 0.43%  · alto del bloque med 0.26%
+  BOS interno                n= 418  reacciona +0.25% antes de −0.25%:  58%  · aguanta 60 min sin cerrar del otro lado:  44%  · recorrido med 60 min 0.46%  · alto del bloque med 0.25%
+  1ª mitad de los días       n=1511  reacciona +0.25% antes de −0.25%:  59%  · aguanta 60 min sin cerrar del otro lado:  46%  · recorrido med 60 min 0.49%  · alto del bloque med 0.29%
+  2ª mitad de los días       n=1477  reacciona +0.25% antes de −0.25%:  58%  · aguanta 60 min sin cerrar del otro lado:  47%  · recorrido med 60 min 0.38%  · alto del bloque med 0.23%
+
+=== Order Blocks de 5m ===
+  todos                      n=1733  reacciona +0.25% antes de −0.25%:  58%  · aguanta 60 min sin cerrar del otro lado:  57%  · recorrido med 60 min 0.46%  · alto del bloque med 0.34%
+  alcistas (CALL)            n= 824  reacciona +0.25% antes de −0.25%:  57%  · aguanta 60 min sin cerrar del otro lado:  52%  · recorrido med 60 min 0.44%  · alto del bloque med 0.33%
+  bajistas (PUT)             n= 909  reacciona +0.25% antes de −0.25%:  59%  · aguanta 60 min sin cerrar del otro lado:  61%  · recorrido med 60 min 0.48%  · alto del bloque med 0.35%
+  score ≥ 70                 n= 724  reacciona +0.25% antes de −0.25%:  59%  · aguanta 60 min sin cerrar del otro lado:  56%  · recorrido med 60 min 0.54%  · alto del bloque med 0.32%
+  score < 70                 n=1009  reacciona +0.25% antes de −0.25%:  58%  · aguanta 60 min sin cerrar del otro lado:  58%  · recorrido med 60 min 0.42%  · alto del bloque med 0.36%
+  BOS externo                n=1475  reacciona +0.25% antes de −0.25%:  57%  · aguanta 60 min sin cerrar del otro lado:  57%  · recorrido med 60 min 0.45%  · alto del bloque med 0.34%
+  BOS interno                n= 258  reacciona +0.25% antes de −0.25%:  62%  · aguanta 60 min sin cerrar del otro lado:  54%  · recorrido med 60 min 0.48%  · alto del bloque med 0.32%
+  1ª mitad de los días       n= 850  reacciona +0.25% antes de −0.25%:  60%  · aguanta 60 min sin cerrar del otro lado:  56%  · recorrido med 60 min 0.54%  · alto del bloque med 0.39%
+  2ª mitad de los días       n= 883  reacciona +0.25% antes de −0.25%:  57%  · aguanta 60 min sin cerrar del otro lado:  57%  · recorrido med 60 min 0.41%  · alto del bloque med 0.30%
+
+=== Order Blocks de 15m ===
+  todos                      n= 619  reacciona +0.25% antes de −0.25%:  51%  · aguanta 60 min sin cerrar del otro lado:  68%  · recorrido med 60 min 0.61%  · alto del bloque med 0.60%
+  alcistas (CALL)            n= 307  reacciona +0.25% antes de −0.25%:  52%  · aguanta 60 min sin cerrar del otro lado:  66%  · recorrido med 60 min 0.65%  · alto del bloque med 0.59%
+  bajistas (PUT)             n= 312  reacciona +0.25% antes de −0.25%:  51%  · aguanta 60 min sin cerrar del otro lado:  70%  · recorrido med 60 min 0.59%  · alto del bloque med 0.60%
+  score ≥ 70                 n= 276  reacciona +0.25% antes de −0.25%:  53%  · aguanta 60 min sin cerrar del otro lado:  64%  · recorrido med 60 min 0.71%  · alto del bloque med 0.55%
+  score < 70                 n= 343  reacciona +0.25% antes de −0.25%:  50%  · aguanta 60 min sin cerrar del otro lado:  72%  · recorrido med 60 min 0.55%  · alto del bloque med 0.65%
+  BOS externo                n= 557  reacciona +0.25% antes de −0.25%:  51%  · aguanta 60 min sin cerrar del otro lado:  67%  · recorrido med 60 min 0.60%  · alto del bloque med 0.60%
+  BOS interno                n=  62  reacciona +0.25% antes de −0.25%:  56%  · aguanta 60 min sin cerrar del otro lado:  75%  · recorrido med 60 min 0.82%  · alto del bloque med 0.60%
+  1ª mitad de los días       n= 302  reacciona +0.25% antes de −0.25%:  51%  · aguanta 60 min sin cerrar del otro lado:  67%  · recorrido med 60 min 0.70%  · alto del bloque med 0.66%
+  2ª mitad de los días       n= 317  reacciona +0.25% antes de −0.25%:  52%  · aguanta 60 min sin cerrar del otro lado:  69%  · recorrido med 60 min 0.55%  · alto del bloque med 0.55%
+
+=== Order Blocks de 1h ===
+  todos                      n= 176  reacciona +0.25% antes de −0.25%:  51%  · aguanta 60 min sin cerrar del otro lado:  79%  · recorrido med 60 min 0.67%  · alto del bloque med 1.20%
+  alcistas (CALL)            n=  86  reacciona +0.25% antes de −0.25%:  51%  · aguanta 60 min sin cerrar del otro lado:  78%  · recorrido med 60 min 0.71%  · alto del bloque med 1.19%
+  bajistas (PUT)             n=  90  reacciona +0.25% antes de −0.25%:  50%  · aguanta 60 min sin cerrar del otro lado:  79%  · recorrido med 60 min 0.63%  · alto del bloque med 1.21%
+  score ≥ 70                 n= 103  reacciona +0.25% antes de −0.25%:  50%  · aguanta 60 min sin cerrar del otro lado:  77%  · recorrido med 60 min 0.76%  · alto del bloque med 1.19%
+  score < 70                 n=  73  reacciona +0.25% antes de −0.25%:  51%  · aguanta 60 min sin cerrar del otro lado:  81%  · recorrido med 60 min 0.52%  · alto del bloque med 1.21%
+  BOS externo                n= 158  reacciona +0.25% antes de −0.25%:  52%  · aguanta 60 min sin cerrar del otro lado:  79%  · recorrido med 60 min 0.62%  · alto del bloque med 1.23%
+  BOS interno                n=  18  reacciona +0.25% antes de −0.25%:  39%  · aguanta 60 min sin cerrar del otro lado:  72%  · recorrido med 60 min 0.86%  · alto del bloque med 1.03%
+  1ª mitad de los días       n=  85  reacciona +0.25% antes de −0.25%:  49%  · aguanta 60 min sin cerrar del otro lado:  75%  · recorrido med 60 min 0.72%  · alto del bloque med 1.22%
+  2ª mitad de los días       n=  91  reacciona +0.25% antes de −0.25%:  52%  · aguanta 60 min sin cerrar del otro lado:  82%  · recorrido med 60 min 0.61%  · alto del bloque med 1.19%
+
+=== Operación típica de order block (entra en el borde, stop al cerrar del otro lado, ventana 120 min) ===
+  temporalidad      n    objetivo 1R: gana  R medio   |  objetivo 2R: gana  R medio
+  3m   todos        3312         62%   +0.207   |         38%   +0.156
+  3m   score ≥ 70   1522         64%   +0.242   |         39%   +0.176
+  5m   todos        1912         56%   +0.147   |         32%   +0.146
+  5m   score ≥ 70    813         59%   +0.196   |         35%   +0.217
+  15m  todos         656         45%   +0.101   |         23%   +0.116
+  15m  score ≥ 70    298         47%   +0.118   |         27%   +0.114
+  1h   todos         178         28%   -0.049   |         11%   -0.064
+  1h   score ≥ 70    103         32%   +0.008   |         16%   +0.015
