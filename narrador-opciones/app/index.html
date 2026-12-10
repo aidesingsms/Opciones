@@ -188,6 +188,7 @@ body.solo #chartc>*:not(.chead):not(#fig){display:none!important}
 body.solo #chartc{padding:4px 6px;border-radius:8px}
 body.solo .chead h2{font-size:14px}body.solo #gridb{display:none}
 body.solo .tabs button{min-height:26px;padding:1px 6px;font-size:12px}
+/* cuadricula-ligera v1 */ body.solo #tfs button[data-tf="60"],body.solo #tfs button[data-tf="240"],body.solo #tfs button[data-tf="1440"]{display:none}
 </style>
 </head>
 <body>
@@ -333,7 +334,7 @@ const lado = (up) => (up ? 'CALL' : 'PUT');
 const S = { tk: 'SPY', bars: [], live: null, ticks: [], seenTk: new Set(), gex: null, gexAt: 0, gexErr: null, err: null, tf: 1, wide: false, zoom: false,
   seen: new Map(), init: false, last: { p: null, t: 0 }, narr: { key: '', at: 0 }, voice: false, cur: { 5: null, 15: null, 60: null, 240: null }, mom: [], hb: [], db: [], ext: [], ctx: null, view: { n: null, off: 0 }, vivo: false, hold: 0, bigSeen: new Set(), optSeen: 0, scan: {}, alertAt: {} };
 try { S.voice = localStorage.getItem('no-voz') === '1'; const t = localStorage.getItem('no-tk'); if (TKS.includes(t)) S.tk = t; } catch (e) {}
-if (SOLO) { S.voice = false; const t = (QS.get('tk') || '').toUpperCase(); if (TKS.includes(t)) S.tk = t; const tf = +QS.get('tf'); if ([1, 3, 5, 15, 60, 240, 1440].includes(tf)) S.tf = tf; }
+if (SOLO) { S.voice = false; const t = (QS.get('tk') || '').toUpperCase(); if (TKS.includes(t)) S.tk = t; const tf = +QS.get('tf'); if ([1, 3, 5, 15].includes(tf)) S.tf = tf; }
 
 // ---------- velas e indicadores ----------
 function sesion(t) {
@@ -533,7 +534,9 @@ function renderWins() {
 
 // ---------- niveles GEX ----------
 function levels() {
-  const G = S.gex, px = S.last.p; if (!G || !px) return {};
+  const G = S.gex, px = S.last.p;
+  if (!G && SOLO && S.ctx && S.ctx.gex) { const c = S.ctx.gex; return { call: c.call_wall, put: c.put_wall, iman: null, flip: c.zero_gamma, total: null }; }
+  if (!G || !px) return {};
   const st = G.strikes, near = st.filter((x) => Math.abs(x.strike - px) / px <= 0.015);
   const pick = (f, up) => { let b = null; for (const s of st) if ((up ? s.strike >= px * 0.995 : s.strike <= px * 1.005) && f(s) > 0 && (!b || f(s) > f(b))) b = s; return b ? b.strike : null; };
   const mag = near.filter((x) => x.net > 0).sort((a, b) => b.net - a.net)[0];
@@ -1540,7 +1543,7 @@ async function grandesOpciones() {
 let mcp = null, gen = 0;
 const wbBars = (a, tk) => { const x = listOf(a).find((y) => y.symbol === tk); return ((x && x.result) || []).map((b) => ({ t: Date.parse(b.time), o: +b.open, h: +b.high, l: +b.low, c: +b.close, v: +b.volume })).filter((b) => isFinite(b.t) && b.c > 0); };
 async function call(server, tool, input) { return payload(await mcp.callTool(server, tool, input)); }
-function loop(fn, ms, g) { if (SOLO) ms = Math.max(ms * 6, 12000); /* cuadrícula: menos consultas */ const run = async () => { if (g !== gen) return; try { if (!document.hidden) await fn(); S.err = null; } catch (e) { S.err = (e && (e.message || e.code)) || 'error'; } if (g === gen) setTimeout(run, ms); }; run(); }
+function loop(fn, ms, g) { if (SOLO) ms = Math.max(ms * 6, 20000); /* cuadrícula: menos consultas */ const run = async () => { if (g !== gen) return; try { if (!document.hidden) await fn(); S.err = null; } catch (e) { S.err = (e && (e.message || e.code)) || 'error'; } if (g === gen) setTimeout(run, ms); }; run(); }
 async function startLive(tk) {
   const g = ++gen;
   const cat = ETF.has(tk) ? 'US_ETF' : 'US_STOCK';
@@ -1558,15 +1561,15 @@ async function startLive(tk) {
   loop(async () => { if (S.histAt && Date.now() - S.histAt < 300000) return; S.histAt = Date.now(); const h = {};
     for (const [tf, ts, n] of [[5, 'M5', 600], [15, 'M15', 400]]) h[tf] = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: 'US_STOCK', timespan: ts, count: n, trading_sessions: 'RTH,PRE,ATH' }), tk).sort((a, b) => a.t - b.t);
     if (g === gen) { S.hist = h; render(); } }, 30000, g);
-  loop(async () => { if (!rthNow(Date.now())) return; const a = listOf(await call(WB, 'get_stock_tick', { symbol: tk, category: cat, count: '500', trading_sessions: 'RTH' }));
+  if (!SOLO) loop(async () => { if (!rthNow(Date.now())) return; const a = listOf(await call(WB, 'get_stock_tick', { symbol: tk, category: cat, count: '500', trading_sessions: 'RTH' }));
     for (const x of a) { const k = x.time + '|' + x.price + '|' + x.volume + '|' + x.side; if (S.seenTk.has(k)) continue; S.seenTk.add(k); S.ticks.push({ at: Date.now(), t: Number(x.time), p: +x.price, v: +x.volume, s: x.side === 'B' ? 1 : x.side === 'S' ? -1 : 0 }); }
     S.ticks = S.ticks.filter((x) => Date.now() - x.at <= 120000); if (S.seenTk.size > 50000) S.seenTk = new Set(); grandesAcciones(); render(); }, 4000, g);
-  loop(async () => { if (S.gexAt && Date.now() - S.gexAt < 300000) return; await loadGex(tk, g); render(); }, 30000, g);
+  if (!SOLO) loop(async () => { if (S.gexAt && Date.now() - S.gexAt < 300000) return; await loadGex(tk, g); render(); }, 30000, g);
   loop(async () => { await cargarCtx(tk, g); render(); }, 60000, g);
   loop(async () => { await cargarMotor(); render(); }, 10000, g);
-  loop(async () => { await cargarIvp(tk); render(); }, 300000, g);
+  if (!SOLO) loop(async () => { await cargarIvp(tk); render(); }, 300000, g);
   if (tk === 'SPY' || tk === 'QQQ') loop(async () => { await cargarKronos(tk, g); render(); }, 600000, g); else S.kron = null;
-  loop(async () => { if (S.hbAt && Date.now() - S.hbAt < 110000) return; S.hbAt = Date.now(); const h = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: 'US_STOCK', timespan: 'M60', count: 300, trading_sessions: 'RTH' }), tk);
+  if (!SOLO) loop(async () => { if (S.hbAt && Date.now() - S.hbAt < 110000) return; S.hbAt = Date.now(); const h = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: 'US_STOCK', timespan: 'M60', count: 300, trading_sessions: 'RTH' }), tk);
     const d = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: 'US_STOCK', timespan: 'D', count: 200, trading_sessions: 'RTH' }), tk);
     if (g === gen) { if (h.length) S.hb = h.sort((a, b) => a.t - b.t); if (d.length) S.db = d.sort((a, b) => a.t - b.t); } render(); }, 120000, g);
 }
