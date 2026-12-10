@@ -171,12 +171,13 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
 @media(max-width:420px){.mlados{grid-template-columns:1fr}}
 /* grafico-tv v2 */
 .indw{position:relative;display:inline-block}
-.indm[hidden],.symm[hidden]{display:none!important}
+.indm[hidden],.symm[hidden],#gridm[hidden]{display:none!important}
+#gridm{min-width:280px}
 .indm{position:absolute;right:0;top:110%;z-index:30;min-width:230px;background:#0b1c18;border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:4px;box-shadow:0 10px 30px rgb(0 0 0/.5)}
 .indm label{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}.indm .sec{font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:.06em}
 .indm .bot{display:flex;gap:6px;margin-top:6px}.indm .bot button{min-height:26px;font-size:12px}
-.sym{position:absolute;top:6px;right:68px;z-index:20}.sym>button{min-height:28px;padding:2px 10px;font:700 13px var(--display);background:rgb(6 18 16/.85)}
-.symm{position:absolute;right:0;top:110%;z-index:30;width:220px;max-height:340px;overflow:auto;background:#0b1c18;border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:3px}
+.sym{position:relative;display:inline-block;z-index:25}.sym>button{min-height:32px;padding:2px 12px;font:800 18px var(--display);background:transparent;border-color:transparent;color:var(--ink)}.sym>button:hover{border-color:var(--line);background:#0a1a16}
+.symm{position:absolute;left:0;top:110%;z-index:30;width:220px;max-height:340px;overflow:auto;background:#0b1c18;border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:3px}
 .symm input{background:#061210;border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:6px 8px;font:13px var(--display)}
 .symm button{text-align:left;min-height:28px}
 body.solo main{max-width:none;padding:3px;display:block}
@@ -208,12 +209,12 @@ body.solo .tabs button{min-height:26px;padding:1px 6px;font-size:12px}
 
 <div class="colL">
 <section class="card" id="chartc">
-  <div class="chead"><h2 id="chtitle">Velas de SPY</h2>
-    <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">1d</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button><span class="indw"><button id="indb" aria-expanded="false">Indicadores ▾</button><div class="indm" id="indm" hidden></div></span><button id="gridb" title="Abre 4 gráficos en una ventana aparte (se puede llevar a otra pantalla)">Cuadrícula 4</button><button id="kron" aria-pressed="true" title="Trayectoria proyectada por Kronos (8:30 ET, solo SPY y QQQ). Experimental.">Kronos</button></div></div>
+  <div class="chead"><h2 id="chtitle"><span class="sym" id="symw"><button id="symb" aria-haspopup="true" title="Cambiar de ticker">SPY ▾</button><div class="symm" id="symm" hidden><input id="symq" placeholder="Buscar ticker" autocomplete="off"><div id="syml" style="display:grid;gap:3px"></div></div></span></h2>
+    <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">1d</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button><span class="indw"><button id="indb" aria-expanded="false">Indicadores ▾</button><div class="indm" id="indm" hidden></div></span><span class="indw" id="gridw"><button id="gridb" title="Ventanas con 4 gráficos (se pueden llevar a otra pantalla)">Cuadrículas ▾</button><div class="indm" id="gridm" hidden></div></span><button id="kron" aria-pressed="true" title="Trayectoria proyectada por Kronos (8:30 ET, solo SPY y QQQ). Experimental.">Kronos</button></div></div>
   <div class="tend" id="tend"></div>
   <div class="lvrow"><div>Soporte 1m <b class="up" id="sup">—</b></div><div>Resist. 1m <b class="down" id="res">—</b></div><div>VWAP 1m <b id="vwap">—</b></div></div>
   <div class="obrow"><span id="ob">Order block</span><span id="conf">Esperando confirmación</span></div>
-  <div class="fig" id="fig"><div class="sym" id="symw"><button id="symb" aria-haspopup="true">SPY ▾</button><div class="symm" id="symm" hidden><input id="symq" placeholder="Buscar ticker" autocomplete="off"><div id="syml" style="display:grid;gap:3px"></div></div></div><svg id="svg" role="img" aria-label="Velas con niveles y eventos"></svg><svg id="cross" aria-hidden="true"></svg></div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Velas con niveles y eventos"></svg><svg id="cross" aria-hidden="true"></svg></div>
   <div class="gsec">MAPA GEX · muros, imán, barreras y vacíos</div><div class="gmap" id="gmap"></div>
   <div class="gsec">NODOS A ±1.5% DEL PRECIO</div><div class="gnodes" id="gnodes"></div>
   <div class="lectg" id="lect"></div>
@@ -264,8 +265,31 @@ body.solo .tabs button{min-height:26px;padding:1px 6px;font-size:12px}
 </main>
 
 <script>
-const QS = new URLSearchParams(location.search), GRID = QS.get('cuadricula') === '1', SOLO = QS.get('solo') === '1';
-if (GRID) { // grafico-tv v2: ventana con 4 gráficos; cada uno es la misma página en modo "solo gráfico" (sin voz)
+const QS = new URLSearchParams(location.search), GRID = !!QS.get('cuadricula'), SOLO = QS.get('solo') === '1';
+// grafico-tv v3: cuadrículas guardadas en este navegador { id: { n: nombre, tks: [4], tfs: [4], at } }
+function grids() { try { return JSON.parse(localStorage.getItem('no-grids') || '{}'); } catch (e) { return {}; } }
+function guardarGrids(G) { try { localStorage.setItem('no-grids', JSON.stringify(G)); } catch (e) {} }
+function abrirGrid(id) { window.open(location.pathname + '?cuadricula=' + encodeURIComponent(id), 'cp-' + id, 'width=1600,height=900'); }
+function nuevaGrid() { const G = grids(), id = 'c' + Date.now().toString(36); G[id] = { n: 'Cuadrícula ' + (Object.keys(G).length + 1), tks: ['SPY', 'QQQ', 'IWM', 'NVDA'], tfs: [1, 1, 1, 1], at: Date.now() }; guardarGrids(G); abrirGrid(id); }
+if (GRID) { // ventana con 4 gráficos; cada uno es la misma página en modo "solo gráfico" (sin voz)
+  const id = QS.get('cuadricula'), G = grids();
+  if (!G[id]) { G[id] = { n: 'Cuadrícula ' + (Object.keys(G).length + 1), tks: ['SPY', 'QQQ', 'IWM', 'NVDA'], tfs: [1, 1, 1, 1], at: Date.now() }; guardarGrids(G); }
+  const C = G[id]; document.title = C.n + ' · CallPut';
+  const st = document.createElement('style');
+  st.textContent = 'html,body{height:100%;margin:0;overflow:hidden;background:#061210;color:#e8f5ef;font:13px system-ui,sans-serif}.gbar{display:flex;gap:8px;align-items:center;height:34px;padding:0 8px}.gbar input{background:#0b1c18;border:1px solid #1d3a33;border-radius:6px;color:#e8f5ef;padding:4px 8px;font:700 13px system-ui;min-width:200px}.gbar button{background:#0a1a16;border:1px solid #1d3a33;border-radius:6px;color:#e8f5ef;padding:4px 10px;cursor:pointer}.gbar span{color:#86a89c;font-size:12px}.grid4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px;height:calc(100vh - 34px);padding:0 4px 4px;box-sizing:border-box}.grid4 iframe{width:100%;height:100%;border:1px solid #1d3a33;border-radius:8px;background:#061210}';
+  document.head.append(st);
+  const bar = document.createElement('div'); bar.className = 'gbar';
+  const nom = document.createElement('input'); nom.value = C.n; nom.title = 'Nombre de esta cuadrícula';
+  nom.addEventListener('change', () => { const G2 = grids(); if (G2[id]) { G2[id].n = nom.value.trim() || G2[id].n; guardarGrids(G2); document.title = G2[id].n + ' · CallPut'; } });
+  const nb = document.createElement('button'); nb.textContent = '+ Nueva cuadrícula'; nb.addEventListener('click', nuevaGrid);
+  const tx = document.createElement('span'); tx.textContent = 'Se guarda sola en este navegador (tickers y temporalidades).';
+  bar.append(nom, nb, tx);
+  const g = document.createElement('div'); g.className = 'grid4';
+  [0, 1, 2, 3].forEach((i) => { const f = document.createElement('iframe'); f.src = '?solo=1&grid=' + encodeURIComponent(id) + '&slot=' + i + '&tk=' + encodeURIComponent(C.tks[i] || 'SPY') + '&tf=' + ((C.tfs || [])[i] || 1); f.title = 'Gráfico ' + (i + 1); g.append(f); });
+  document.body.replaceChildren(bar, g);
+}
+function gridSet(campo, v) { if (!SOLO) return; const id = QS.get('grid'), i = +(QS.get('slot') || 0), G = grids(); if (!G[id]) return; (G[id][campo] = G[id][campo] || [])[i] = v; guardarGrids(G); }
+if (false) { // (cuadrícula v2 reemplazada)
   document.title = 'Cuadrícula · ' + document.title;
   const st = document.createElement('style');
   st.textContent = 'html,body{height:100%;margin:0;overflow:hidden;background:#061210}.grid4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px;height:100vh;padding:4px;box-sizing:border-box}.grid4 iframe{width:100%;height:100%;border:1px solid #1d3a33;border-radius:8px;background:#061210}';
@@ -309,7 +333,7 @@ const lado = (up) => (up ? 'CALL' : 'PUT');
 const S = { tk: 'SPY', bars: [], live: null, ticks: [], seenTk: new Set(), gex: null, gexAt: 0, gexErr: null, err: null, tf: 1, wide: false, zoom: false,
   seen: new Map(), init: false, last: { p: null, t: 0 }, narr: { key: '', at: 0 }, voice: false, cur: { 5: null, 15: null, 60: null, 240: null }, mom: [], hb: [], db: [], ext: [], ctx: null, view: { n: null, off: 0 }, vivo: false, hold: 0, bigSeen: new Set(), optSeen: 0, scan: {}, alertAt: {} };
 try { S.voice = localStorage.getItem('no-voz') === '1'; const t = localStorage.getItem('no-tk'); if (TKS.includes(t)) S.tk = t; } catch (e) {}
-if (SOLO) { S.voice = false; const t = (QS.get('tk') || '').toUpperCase(); if (TKS.includes(t)) S.tk = t; }
+if (SOLO) { S.voice = false; const t = (QS.get('tk') || '').toUpperCase(); if (TKS.includes(t)) S.tk = t; const tf = +QS.get('tf'); if ([1, 3, 5, 15, 60, 240, 1440].includes(tf)) S.tf = tf; }
 
 // ---------- velas e indicadores ----------
 function sesion(t) {
@@ -1040,8 +1064,8 @@ function draw() {
   const day = etDay(S.bars[S.bars.length - 1].t), hi1 = S.tf > 15, all = hi1 ? serieAlta(S.tf) : serieBaja(S.tf), ms = S.tf * 60000;
   if (!all.length) { svg.innerHTML = ''; return; }
   const nAuto = S.zoom ? 3 : Math.min(all.length, (S.wide ? 2 : 1) * (narrow ? 14 : big ? 45 : 22));
-  const n = S.view.n ? Math.max(3, Math.min(all.length, Math.round(S.view.n))) : nAuto; S.view.off = Math.max(0, Math.min(all.length - n, Math.round(S.view.off || 0)));
-  const fin = all.length - S.view.off, bars = all.slice(Math.max(0, fin - n), fin).map((b) => ({ ...b })), lb = bars[bars.length - 1]; S.view.len = all.length; S.view.vis = bars.length;
+  const n = S.view.n ? Math.max(3, Math.min(all.length, Math.round(S.view.n))) : nAuto; S.view.off = Math.max(-Math.floor(n * 0.8), Math.min(all.length - n, Math.round(S.view.off || 0)));
+  const vac = Math.max(0, -S.view.off), fin = all.length - Math.max(0, S.view.off), bars = all.slice(Math.max(0, fin - (n - vac)), fin).map((b) => ({ ...b })), lb = bars[bars.length - 1]; S.view.len = all.length; S.view.vis = bars.length;
   const full = hi1 ? serieTF(S.tf) : all, BBN = 15, bbDe = new Map();
   for (let i = BBN - 1; i < full.length; i++) { const w = full.slice(i - BBN + 1, i + 1).map((b) => b.c), mu = d3.mean(w), sd = Math.sqrt(d3.mean(w, (v) => (v - mu) ** 2)); bbDe.set(full[i].t, [mu, mu + 2 * sd, mu - 2 * sd]); }
   for (const b of bars) { const e = bbDe.get(b.t); if (e) { b.bm = e[0]; b.bu = e[1]; b.bl = e[2]; } }
@@ -1059,6 +1083,7 @@ function draw() {
   const y = d3.scaleLinear([lo - pad, hi + pad], [H - m.b, m.t]), inY = (v) => v >= lo - pad && v <= hi + pad;
   const xa = pr;
   const extra = []; if (KR && !S.view.off && !S.zoom) { const fin = KR.pts[KR.pts.length - 1].t, lim = Math.max(4, Math.round(bars.length * 0.8)); for (let t = lb.t + ms; t <= fin && extra.length < lim; t += ms) extra.push(t); }
+  for (let k = extra.length; k < vac; k++) extra.push(lb.t + ms * (k + 1)); // espacio vacío a la derecha
   const x = d3.scaleBand(bars.map((b) => b.t).concat(extra), [m.l, xr]).padding(S.zoom ? 0.55 : 0.28), cx = (b) => x(b.t) + x.bandwidth() / 2;
   const s = d3.select(svg).attr('viewBox', `0 0 ${W} ${HT}`); s.selectAll('*').remove();
   s.append('defs').append('filter').attr('id', 'glow').attr('x', '-60%').attr('y', '-60%').attr('width', '220%').attr('height', '220%').append('feGaussianBlur').attr('stdDeviation', 4);
@@ -1113,7 +1138,7 @@ function draw() {
         s.append('path').attr('d', d3.line().x((b) => cx(b)).y((b) => yy(val(b)))(vis)).attr('fill', 'none').attr('stroke', '#f2c14e').attr('stroke-width', 1.4); lbl(f2(hi2), yy(hi2)); lbl(f2(lo2), yy(lo2)); nom = 'ATR 14 · ' + f2(val(vis[vis.length - 1])); }
       s.append('text').attr('x', m.l + 4).attr('y', top + 9).attr('font-size', 10.5).attr('font-family', 'var(--display)').attr('fill', 'var(--muted)').text(nom); });
   }
-  if (S.view.n || S.view.off || S.view.yd) s.append('text').attr('x', xr - 4).attr('y', H - m.b - 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-family', 'var(--display)').attr('fill', 'var(--muted)').text(bars.length + ' velas' + (S.view.off ? ' · −' + S.view.off : '') + (S.view.yd ? ' · precio manual' : '') + ' · doble clic: restablecer');
+  if (S.view.n || S.view.off || S.view.yd) s.append('text').attr('x', xr - 4).attr('y', H - m.b - 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-family', 'var(--display)').attr('fill', 'var(--muted)').text(bars.length + ' velas' + (S.view.off > 0 ? ' · −' + S.view.off : S.view.off < 0 ? ' · espacio ' + (-S.view.off) : '') + (S.view.yd ? ' · precio manual' : '') + ' · doble clic: restablecer');
   if (IND.vp) { // perfil de volumen del rango visible: compra (sube) y venta (baja) por precio, POC y área de valor 70%
     const [d0, d1] = y.domain(), NB = Math.max(24, Math.min(80, Math.round((H - m.b - m.t) / 6))), bs = (d1 - d0) / NB, up = new Float64Array(NB), dn = new Float64Array(NB);
     for (const b of bars) { const v = b.v || 0; if (!v || !(b.h >= b.l)) continue; const i0 = Math.floor((b.l - d0) / bs), i1 = Math.floor((b.h - d0) / bs), nn = i1 - i0 + 1, A = b.c >= b.o ? up : dn;
@@ -1244,7 +1269,7 @@ $('fig').addEventListener('wheel', (e) => { e.preventDefault(); const cur = S.vi
   fig.addEventListener('pointerleave', () => { S.mouse = null; cruz(null); });
   window.addEventListener('pointermove', (e) => { if (!D || !S.chart) return; const dy = e.clientY - D.y, span = D.dom[1] - D.dom[0], ppx = span / Math.max(1, S.chart.bot - S.chart.top);
     if (D.eje) { const f = Math.exp(dy * 0.006), mid = (D.dom[0] + D.dom[1]) / 2; S.view.yd = [mid - (span * f) / 2, mid + (span * f) / 2]; }
-    else { S.view.off = Math.max(0, D.off + Math.round((e.clientX - D.x) / Math.max(2, S.chart.step))); if (!S.view.n) S.view.n = D.n; if (D.movY || Math.abs(dy) > 6) { D.movY = true; S.view.yd = [D.dom[0] + dy * ppx, D.dom[1] + dy * ppx]; } }
+    else { S.view.off = Math.max(-Math.floor((S.view.n || S.view.vis || 30) * 0.8), D.off + Math.round((e.clientX - D.x) / Math.max(2, S.chart.step))); if (!S.view.n) S.view.n = D.n; if (D.movY || Math.abs(dy) > 6) { D.movY = true; S.view.yd = [D.dom[0] + dy * ppx, D.dom[1] + dy * ppx]; } }
     render(); });
   window.addEventListener('pointerup', () => { if (!D) return; D = null; fig.classList.remove('drag'); });
   fig.addEventListener('dblclick', () => { S.view = { n: null, off: 0, yd: null }; render(); }); }
@@ -1576,9 +1601,9 @@ async function loadGex(tk, g) {
 function selectTk(tk, desdeVivo) {
   if (!desdeVivo && S.vivo) vivoOn(false); if (!desdeVivo) pararInforme();
   if (S.tk && S.bars.length) CACHE.set(S.tk, { hist: S.hist, histAt: S.histAt, ext: S.ext, bars: S.bars, hb: S.hb, db: S.db, hbAt: S.hbAt || 0, gex: S.gex, gexAt: S.gexAt, ctx: S.ctx, at: Date.now() });
-  S.tk = tk; try { if (SOLO) localStorage.setItem('no-grid-' + (QS.get('slot') || '0'), tk); else localStorage.setItem('no-tk', tk); } catch (e) {}
+  S.tk = tk; try { if (SOLO) gridSet('tks', tk); else localStorage.setItem('no-tk', tk); } catch (e) {}
   Object.assign(S, { view: { n: null, off: 0 }, hbAt: 0, ext: [], hist: null, histAt: 0, bars: [], ticks: [], seenTk: new Set(), gex: null, gexAt: 0, gexErr: null, seen: new Map(), init: false, last: { p: null, t: 0 }, cur: { 5: null, 15: null, 60: null, 240: null }, mom: [], hb: [], db: [], ctx: null });
-  $('tkname').textContent = tk + ' · dólares'; $('chtitle').textContent = 'Velas de ' + tk; $('px').textContent = '—'; document.title = 'Narrador Opciones · ' + tk;
+  $('tkname').textContent = tk + ' · dólares'; $('symb').textContent = tk + ' ▾'; $('px').textContent = '—'; document.title = 'Narrador Opciones · ' + tk;
   document.querySelectorAll('#tks button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tk === tk)));
   const ca = CACHE.get(tk); if (ca && Date.now() - ca.at < 20 * 60000) { S.bars = ca.bars; S.ext = ca.ext || []; S.hist = ca.hist || null; S.histAt = ca.histAt || 0; S.hb = ca.hb; S.db = ca.db; S.hbAt = ca.hbAt; S.gex = ca.gex; S.gexAt = ca.gexAt; S.ctx = ca.ctx; const l = S.bars[S.bars.length - 1]; if (l) S.last = { p: l.c, t: l.t }; }
   pintarVivo();
@@ -1587,18 +1612,26 @@ function selectTk(tk, desdeVivo) {
 }
 $('vivo').addEventListener('click', () => vivoOn(!S.vivo)); $('informe').addEventListener('click', () => { S.voice = true; paintVoice(); informeManual(); });
 $('tks').replaceChildren(...TKS.map((t) => { const b = el('button', null, t); b.dataset.tk = t; b.addEventListener('click', () => selectTk(t)); return b; }));
-$('tfs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.tf = +b.dataset.tf; S.view = { n: null, off: 0 }; document.querySelectorAll('#tfs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); });
+if (SOLO) document.querySelectorAll('#tfs button').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.tf === S.tf)));
+$('tfs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.tf = +b.dataset.tf; gridSet('tfs', S.tf); S.view = { n: null, off: 0 }; document.querySelectorAll('#tfs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); });
 $('wide').addEventListener('click', () => { S.wide = !S.wide; $('wide').setAttribute('aria-pressed', String(S.wide)); render(); });
 try { S.kronOff = localStorage.getItem('no-kron') === '0'; } catch (e) {}
 $('kron').setAttribute('aria-pressed', String(!S.kronOff));
 $('kron').addEventListener('click', () => { S.kronOff = !S.kronOff; $('kron').setAttribute('aria-pressed', String(!S.kronOff)); try { localStorage.setItem('no-kron', S.kronOff ? '0' : '1'); } catch (e) {} render(); });
 $('indb').addEventListener('click', (e) => { e.stopPropagation(); const m = $('indm'); m.hidden = !m.hidden; $('indb').setAttribute('aria-expanded', String(!m.hidden)); if (!m.hidden) pintarMenuInd(); });
-$('gridb').addEventListener('click', () => window.open(location.pathname + '?cuadricula=1', 'cp-cuadricula', 'width=1600,height=900'));
+function pintarGrids() { const m = $('gridm'), G = grids(); m.replaceChildren();
+  const nb = el('button', null, '+ Nueva cuadrícula'); nb.addEventListener('click', () => { m.hidden = true; nuevaGrid(); }); m.append(nb);
+  const ids = Object.keys(G).sort((a, b) => (G[b].at || 0) - (G[a].at || 0)); m.append(el('div', 'sec', ids.length ? 'MIS CUADRÍCULAS' : 'Todavía no hay cuadrículas guardadas'));
+  for (const id of ids) { const r = el('div'); r.style.cssText = 'display:flex;gap:4px;align-items:center';
+    const ab = el('button', null, G[id].n + ' · ' + (G[id].tks || []).join(' ')); ab.style.flex = '1'; ab.style.textAlign = 'left'; ab.addEventListener('click', () => { m.hidden = true; abrirGrid(id); });
+    const bo = el('button', null, '✕'); bo.title = 'Borrar'; bo.addEventListener('click', (e) => { e.stopPropagation(); if (confirm('¿Borrar ' + G[id].n + '?')) { const G2 = grids(); delete G2[id]; guardarGrids(G2); pintarGrids(); } });
+    r.append(ab, bo); m.append(r); } }
+$('gridb').addEventListener('click', (e) => { e.stopPropagation(); const m = $('gridm'); m.hidden = !m.hidden; if (!m.hidden) pintarGrids(); });
 $('symw').addEventListener('pointerdown', (e) => e.stopPropagation());
 $('symb').addEventListener('click', (e) => { e.stopPropagation(); const m = $('symm'); m.hidden = !m.hidden; if (!m.hidden) { $('symq').value = ''; pintarSym(); setTimeout(() => $('symq').focus(), 0); } });
 $('symq').addEventListener('input', pintarSym);
 $('symq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const q = $('symq').value.toUpperCase(), t = TKS.find((x) => x === q) || TKS.find((x) => x.includes(q)); if (t) { $('symm').hidden = true; selectTk(t); } } });
-document.addEventListener('click', (e) => { if (!e.target.closest('.indw')) $('indm').hidden = true; if (!e.target.closest('#symw')) $('symm').hidden = true; });
+document.addEventListener('click', (e) => { if (!e.target.closest('.indw')) { $('indm').hidden = true; $('gridm').hidden = true; } if (!e.target.closest('#symw')) $('symm').hidden = true; });
 $('zoom').addEventListener('click', () => { S.zoom = !S.zoom; $('zoom').setAttribute('aria-pressed', String(S.zoom)); render(); });
 const paintVoice = () => { $('voice').textContent = S.voice ? 'Voz on' : 'Voz off'; $('voice').setAttribute('aria-pressed', String(S.voice)); };
 $('voice').addEventListener('click', () => { S.voice = !S.voice; try { localStorage.setItem('no-voz', S.voice ? '1' : '0'); } catch (e) {} paintVoice(); if (S.voice) { S.narr.key = ''; say($('nt').textContent, $('nx').textContent, 'v' + Date.now()); } else if (window.speechSynthesis) speechSynthesis.cancel(); });
