@@ -19,7 +19,7 @@ services:
       - DISCORD_ROL_ID=${DISCORD_ROL_ID:-}
       - COMUNIDAD_SECRETO=${COMUNIDAD_SECRETO:-}
       # enlace de pago de Whop (no es secreto); vacío = botón "Muy pronto"
-      - WHOP_URL=https://whop.com/callput-academy/acces-pass/
+      - WHOP_URL=https://whop.com/checkout/plan_rd8WrI79y0UOH
     volumes:
       - ./app:/app:ro
       - /opt/opciones/narrador-opciones/app:/fuentes/narrador:ro
