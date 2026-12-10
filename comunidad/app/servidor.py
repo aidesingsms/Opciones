@@ -204,6 +204,30 @@ def pagina_narrador():
     return t.encode("utf-8")
 
 
+# ---------------------------------------------------------------- motor (gatillos-motor v1)
+_motor = {"t": 0, "d": None}
+
+
+def estado_motor():
+    """Lee el estado que publica el motor en la app (red interna + token) y deja solo planes, gatillos, alertas y traza."""
+    if time.time() - _motor["t"] < 8 and _motor["d"] is not None:
+        return _motor["d"]
+    tok = os.environ.get("REGISTRO_TOKEN_MOTOR", "")
+    d = {"error": "motor no disponible"}
+    if tok:
+        try:
+            req = urllib.request.Request(APP_URL + "/interno/estado", headers={"Authorization": "Bearer " + tok})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                e = json.loads(r.read() or b"{}")
+            limpiar = lambda tr: {k: {kk: vv for kk, vv in (v or {}).items() if kk not in ("opt",)} for k, v in (tr or {}).items()}
+            d = {"trades": {tk: limpiar(v) for tk, v in (e.get("trades") or {}).items()}, "plans": e.get("plans") or {},
+                 "alerts": (e.get("alerts") or [])[:30], "traza": e.get("traza") or {}, "modo": e.get("modo"), "at": e.get("at")}
+        except Exception as ex:  # noqa: BLE001
+            log("motor", type(ex).__name__)
+    _motor.update(t=time.time(), d=d)
+    return d
+
+
 # ---------------------------------------------------------------- Whop
 def whop_json(metodo, url, token, cuerpo=None):
     datos = json.dumps(cuerpo).encode() if cuerpo is not None else None
@@ -443,6 +467,8 @@ class H(BaseHTTPRequestHandler):
                     return self._json(nopc("/api/kronos?tk=" + tk))
                 except Exception:  # noqa: BLE001
                     return self._json({"error": "sin trayectoria"}, 404)
+            if p == "/narrador/api/estado":   # gatillos-motor v1: estado del motor (planes y gatillos), sin datos de opciones ni registro
+                return self._json(estado_motor())
             if p == "/narrador/api/grandes":
                 return self._json([])
             return self._enviar(404, b"no", "text/plain")

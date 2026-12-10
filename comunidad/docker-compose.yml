@@ -28,6 +28,8 @@ services:
       # registro-discord v1: enlace de suscripción de PayPal (no es secreto); vacío = sin botón
       - PAYPAL_URL=
       - APP_URL=http://app:3000
+      # gatillos-motor v1: token interno para leer el estado del motor (ya está en /opt/opciones/.env)
+      - REGISTRO_TOKEN_MOTOR=${REGISTRO_TOKEN_MOTOR:-}
     volumes:
       - ./app:/app:ro
       - ./datos:/datos
