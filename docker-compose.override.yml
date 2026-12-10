@@ -27,6 +27,7 @@ services:
       - ./bot/datos:/fuentes/bot
       - ./oficina:/salida
       - ./lab/datos:/app/datos
+      - ./narrador-opciones/datos:/fuentes/narrador:ro   # banco v1: velas con premercado y volumen (solo lectura)
     environment:
       - LAB_COSTO_R=${LAB_COSTO_R:-0.10}
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}

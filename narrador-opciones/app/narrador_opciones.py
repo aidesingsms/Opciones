@@ -202,12 +202,12 @@ def archivar_volumen():
     db = propia()
     try:
         hoy = datetime.now(ET).strftime("%Y-%m-%d")
-        if kv_get(db, "vol_dia") == hoy:
+        if kv_get(db, "vol_dia") == hoy + "+pre":
             return
         n = 0
         for tk in TKS_VOL:
             cuerpo = json.dumps({"tool": "get_stock_bars", "args": {"symbols": [tk], "category": "US_STOCK", "timespan": "M1",
-                                                                   "count": 1000, "trading_sessions": "RTH"}}).encode()
+                                                                   "count": 1000, "trading_sessions": "PRE,RTH"}}).encode()  # bodega v1: también premercado
             req = urllib.request.Request(DATOS_URL, data=cuerpo, headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=60) as r:
                 d = json.loads(r.read())
@@ -221,7 +221,7 @@ def archivar_volumen():
                                (tk, t, float(b["open"]), float(b["high"]), float(b["low"]), float(b["close"]), float(b["volume"])))
                     n += 1
             time.sleep(1)
-        kv_set(db, "vol_dia", hoy)
+        kv_set(db, "vol_dia", hoy + "+pre")
         db.commit()
         log(f"volumen archivado: {n} velas")
     finally:
