@@ -60,7 +60,12 @@ COOKIE = "cp_ses"
 
 # whop-login v1: "Entrar con Whop" (OAuth con PKCE) y revisión de la membresía con la API de Whop
 WH = {k: os.environ.get(k, "").strip().strip("<>\"' ").strip() for k in ("WHOP_CLIENT_ID", "WHOP_CLIENT_SECRET", "WHOP_API_KEY", "WHOP_PRODUCT_ID")}
-WHOP_LISTO = bool(WH["WHOP_CLIENT_ID"] and WH["WHOP_CLIENT_SECRET"] and WH["WHOP_PRODUCT_ID"]) and len(SECRETO) >= 32
+# si la API key (apik_) quedó en WHOP_CLIENT_SECRET, se usa como API key; el login con PKCE no necesita client secret
+if WH["WHOP_CLIENT_SECRET"].startswith("apik_") and not WH["WHOP_API_KEY"].startswith("apik_"):
+    WH["WHOP_API_KEY"], WH["WHOP_CLIENT_SECRET"] = WH["WHOP_CLIENT_SECRET"], ""
+if WH["WHOP_API_KEY"] and not WH["WHOP_API_KEY"].startswith("apik_"):
+    WH["WHOP_API_KEY"] = ""
+WHOP_LISTO = bool(WH["WHOP_CLIENT_ID"] and WH["WHOP_PRODUCT_ID"]) and len(SECRETO) >= 32
 WHOP_OAUTH = "https://api.whop.com/oauth"
 WHOP_API = "https://api.whop.com/api/v1"
 RECHEQUEO = 1800          # cada 30 min se vuelve a preguntar a Whop si la membresía sigue activa
@@ -367,7 +372,7 @@ class H(BaseHTTPRequestHandler):
         try:
             c, tok = whop_json("POST", WHOP_OAUTH + "/token", None, {
                 "grant_type": "authorization_code", "code": code, "redirect_uri": self._base() + "/whop/regreso",
-                "client_id": WH["WHOP_CLIENT_ID"], "client_secret": WH["WHOP_CLIENT_SECRET"], "code_verifier": g["v"]})
+                "client_id": WH["WHOP_CLIENT_ID"], "code_verifier": g["v"], **({"client_secret": WH["WHOP_CLIENT_SECRET"]} if WH["WHOP_CLIENT_SECRET"] else {})})
             at = tok.get("access_token") if c == 200 else None
             if not at:
                 log("whop token", c, tok.get("error"))
@@ -469,7 +474,8 @@ class H(BaseHTTPRequestHandler):
 
 
 def main():
-    log(f"{VERSION} en :{PUERTO} · Discord {'listo' if DISCORD_LISTO else 'sin configurar (solo dentro del panel)'}")
+    log(f"{VERSION} en :{PUERTO} · Discord {'listo' if DISCORD_LISTO else 'sin configurar (solo dentro del panel)'}"
+        f" · Whop {'listo' if WHOP_LISTO else 'sin configurar'} (API key {'sí' if WH['WHOP_API_KEY'] else 'no'}, client secret {'sí' if WH['WHOP_CLIENT_SECRET'] else 'no, PKCE'})")
     ThreadingHTTPServer(("0.0.0.0", PUERTO), H).serve_forever()
 
 
