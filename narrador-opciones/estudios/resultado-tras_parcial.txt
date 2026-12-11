@@ -1,0 +1,17 @@
+Gatillos con precios para simular: 234 · 9 días (2026-12-01 a 2026-12-11) · costo 0.1R
+
+variante      R medio  1ª mitad  2ª mitad  días nuevos
+actual         -0.092    -0.114    -0.071       +0.060
+mitad          -0.118    -0.122    -0.114       -0.006
+en_parcial     -0.118    -0.116    -0.120       -0.017
+devuelve40     -0.113    -0.106    -0.119       -0.005
+cierre3m       -0.121    -0.127    -0.114       -0.015
+todo           -0.144    -0.146    -0.142       -0.024
+
+Solo los que tocaron la parcial: 138 gatillos · la parcial queda en promedio a 0.45R de la entrada
+  actual       R medio +0.439 · total  +60.6R
+  mitad        R medio +0.395 · total  +54.6R
+  en_parcial   R medio +0.395 · total  +54.6R
+  devuelve40   R medio +0.405 · total  +55.9R
+  cierre3m     R medio +0.391 · total  +54.0R
+  todo         R medio +0.351 · total  +48.5R
