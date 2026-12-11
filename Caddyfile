@@ -18,6 +18,10 @@ opciones.aidesing.com {
 		}
 		reverse_proxy opciones-oficina:8100
 	}
+	# kronos-pc v1 — el PC de Orlando (GPU) pide contexto y entrega proyecciones; el token lo valida el servicio kronos
+	handle /kronos-pc/* {
+		reverse_proxy kronos:8400
+	}
 	handle /gatillos.json* {
 		reverse_proxy gatillos-puente:8787
 	}

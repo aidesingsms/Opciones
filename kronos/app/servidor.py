@@ -115,6 +115,70 @@ def simular(ticker, h, dias):
         return 202, {"estado": job["estado"], "seg": seg, "delante": delante}
 
 
+# ---------------------------------------------------------------- kronos-pc v1: la GPU del PC de Orlando proyecta y entrega aquí
+import hmac, glob, re, urllib.request
+PC_TOKEN = os.environ.get("KRONOS_PC_TOKEN", "")
+PC_DIR = os.environ.get("KRONOS_PC_DIR", "/datos/pc")
+NOPC_URL = os.environ.get("NOPC_URL", "http://narrador-opciones:8650")
+PC_TKS = {"SPY", "QQQ", "IWM", "TSLA", "NVDA", "SPCX", "AAPL", "AMZN", "GOOGL", "MSFT", "META", "AMD", "MRVL", "MSTR", "PLTR", "MU"}
+PC_MAX_BYTES = 400_000
+
+
+def pc_autorizado(h):
+    """Bearer token constante en el tiempo; sin token configurado nadie entra."""
+    tok = (h.headers.get("Authorization") or "")[7:] if (h.headers.get("Authorization") or "").startswith("Bearer ") else ""
+    return bool(PC_TOKEN) and bool(tok) and hmac.compare_digest(tok, PC_TOKEN)
+
+
+def pc_contexto(tk):
+    """Nuestros datos para ayudar a Kronos: GEX (muros, imán, zero gamma), VWAP y gatillos del motor (del Narrador, solo lectura)."""
+    with urllib.request.urlopen(f"{NOPC_URL}/api/contexto?tk={tk}", timeout=15) as r:
+        c = json.loads(r.read() or b"{}")
+    sel = lambda g: {k: g.get(k) for k in ("vencimiento", "spot", "call_wall", "put_wall", "max_gamma", "zero_gamma", "gex_oi", "dex") if k in g} if g else None
+    return {"tk": tk, "ts": c.get("ts"), "gex": sel(c.get("gex")), "gex2": sel(c.get("gex2")), "flujo": c.get("flujo"), "vix": c.get("vix"),
+            "estado_gatillos": c.get("estado_gatillos") or [], "gatillos": (c.get("gatillos") or [])[-10:]}
+
+
+def _lista_num(v, n=None):
+    return isinstance(v, list) and 0 < len(v) <= 500 and (n is None or len(v) == n) and all(isinstance(x, (int, float)) and x == x for x in v)
+
+
+def pc_validar(d):
+    """Solo se guarda una trayectoria con la forma que dibuja el Narrador (nada de código ni campos raros)."""
+    if not isinstance(d, dict) or str(d.get("ticker", "")).upper() not in PC_TKS:
+        return "ticker"
+    t = d.get("t")
+    if not (isinstance(t, list) and 0 < len(t) <= 500 and all(isinstance(x, str) and re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", x) for x in t)):
+        return "t"
+    for k in ("media", "p10", "p90", "min", "max"):
+        if not _lista_num(d.get(k), len(t)):
+            return k
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", str(d.get("dia", ""))):
+        return "dia"
+    return None
+
+
+def pc_guardar(d):
+    tk, dia = d["ticker"].upper(), d["dia"]
+    limpio = {k: d[k] for k in ("ticker", "intervalo", "calculado", "dia", "t", "media", "p10", "p90", "min", "max", "ultimo", "arriba",
+                                "sesgo", "trayectorias", "modelo", "contexto", "media_ponderada", "horizonte") if k in d}
+    limpio.update(ticker=tk, fuente="pc", recibido=time.strftime("%Y-%m-%d %H:%M:%S"))
+    os.makedirs(os.path.join(PC_DIR, "hist"), exist_ok=True)
+    txt = json.dumps(limpio, ensure_ascii=False)
+    tmp = os.path.join(PC_DIR, f"{dia}_{tk}.json.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(txt)
+    os.replace(tmp, os.path.join(PC_DIR, f"{dia}_{tk}.json"))
+    with open(os.path.join(PC_DIR, "hist", f"{dia}_{tk}_{time.strftime('%H%M%S')}.json"), "w", encoding="utf-8") as f:
+        f.write(txt)                                                    # historial para el marcador de aciertos
+
+
+def diario_mas_reciente(tk):
+    """La proyección más nueva de ese ticker: la del PC (cada 15 min) o la del VPS (9:36)."""
+    fs = glob.glob(os.path.join(os.environ.get("KRONOS_DIR", "/kronos"), "diario", f"*_{tk}.json")) + glob.glob(os.path.join(PC_DIR, f"*_{tk}.json"))
+    return max(fs, key=lambda f: (os.path.basename(f)[:10], os.path.getmtime(f))) if fs else None
+
+
 class H(BaseHTTPRequestHandler):
     def _enviar(self, codigo, cuerpo, tipo):
         self.send_response(codigo)
@@ -139,15 +203,28 @@ class H(BaseHTTPRequestHandler):
             tk = (parse_qs(u.query).get("tk") or ["SPY"])[0].upper()
             if not tk.isalnum() or len(tk) > 8:
                 return self._json(400, {"error": "ticker"})
-            import glob
-            fs = sorted(glob.glob(os.path.join(os.environ.get("KRONOS_DIR", "/kronos"), "diario", f"*_{tk}.json")))
-            if not fs:
+            f_ = diario_mas_reciente(tk)   # kronos-pc v1: la del PC si es más nueva
+            if not f_:
                 return self._json(404, {"error": "Sin trayectoria diaria para " + tk})
             try:
-                with open(fs[-1], encoding="utf-8") as f:
+                with open(f_, encoding="utf-8") as f:
                     return self._json(200, json.load(f))
             except (OSError, ValueError):
                 return self._json(500, {"error": "No pude leer la trayectoria"})
+        if ruta.startswith("/kronos-pc/"):   # kronos-pc v1
+            if not pc_autorizado(self):
+                return self._json(401, {"error": "token"})
+            if ruta == "/kronos-pc/salud":
+                return self._json(200, {"ok": True, "hora": time.strftime("%Y-%m-%d %H:%M:%S")})
+            if ruta == "/kronos-pc/contexto":
+                tk = (parse_qs(u.query).get("tk") or [""])[0].upper()
+                if tk not in PC_TKS:
+                    return self._json(400, {"error": "ticker"})
+                try:
+                    return self._json(200, pc_contexto(tk))
+                except Exception as e:  # noqa: BLE001 — sin contexto, el PC proyecta igual
+                    return self._json(503, {"error": "contexto no disponible", "tipo": type(e).__name__})
+            return self._json(404, {"error": "No existe"})
         if ruta == "/api/ultima":
             return self._json(*ultima())
         if ruta == "/api/simular":
@@ -159,6 +236,24 @@ class H(BaseHTTPRequestHandler):
             codigo, d = simular(t, h, d)
             return self._json(codigo, d)
         return self._json(404, {"error": "No existe"})
+
+    def do_POST(self):  # noqa: N802 — kronos-pc v1: el PC entrega su proyección
+        if urlparse(self.path).path != "/kronos-pc/resultado":
+            return self._json(404, {"error": "No existe"})
+        if not pc_autorizado(self):
+            return self._json(401, {"error": "token"})
+        n = int(self.headers.get("Content-Length") or 0)
+        if not 0 < n <= PC_MAX_BYTES:
+            return self._json(413, {"error": "tamaño"})
+        try:
+            d = json.loads(self.rfile.read(n))
+        except ValueError:
+            return self._json(400, {"error": "json"})
+        malo = pc_validar(d)
+        if malo:
+            return self._json(400, {"error": "campo inválido: " + malo})
+        pc_guardar(d)
+        return self._json(200, {"ok": True})
 
     def log_message(self, *a):  # solo errores
         pass

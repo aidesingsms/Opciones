@@ -8,6 +8,8 @@ services:
       - PUERTO=8400
       - KRONOS_DIR=/kronos
       - TZ=America/New_York
+      - KRONOS_PC_TOKEN=${KRONOS_PC_TOKEN:-}     # kronos-pc v1: token del PC de Orlando (sin token, /kronos-pc/ no deja entrar)
+      - NOPC_URL=http://narrador-opciones:8650
     volumes:
       - ./app:/app:ro
       - /root/Kronos:/kronos:ro

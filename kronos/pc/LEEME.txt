@@ -1,0 +1,12 @@
+﻿KRONOS EN TU TARJETA GRÁFICA (kronos-pc v1)
+
+1. En el VPS (una sola vez) crea el token y reinicia Kronos; te mostrará el token para pegarlo en el paso 3.
+2. Descomprime este paquete, abre PowerShell en esa carpeta y corre:
+     powershell -ExecutionPolicy Bypass -File .\instalar.ps1
+3. Cuando lo pida, pega el token (no se ve al pegarlo).
+4. Arranque: doble clic en %USERPROFILE%\KronosPC\iniciar.bat y deja la ventana abierta de 9:30 a 16:00 ET.
+
+Cada 15 min proyecta SPY, QQQ e IWM con Kronos en la GPU, la pondera con el GEX del VPS y la entrega.
+CallPut Academy y el Narrador dibujan la más reciente. Solo lee datos y proyecta: nunca envía órdenes.
+Ajustes en %USERPROFILE%\KronosPC\config.json (tickers, trayectorias). Para quitarlo: borra esa carpeta y el acceso
+"Kronos PC" de la carpeta Inicio de Windows.
