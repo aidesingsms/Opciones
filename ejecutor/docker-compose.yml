@@ -1,0 +1,23 @@
+# ejecutor v1 — proyecto aparte. NO recibe llaves de Webull: solo Telegram (sendMessage).
+services:
+  ejecutor:
+    build: .
+    container_name: ejecutor
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      DATOS_URL: http://datos:8000/tool
+    volumes:
+      - ./app:/app:ro
+      - ./config.toml:/config/config.toml:ro
+      - ./datos:/datos
+      - /opt/opciones/bot/datos:/bot:ro
+    networks:
+      red:
+        aliases: [ejecutor]
+networks:
+  red:
+    external: true
+    name: opciones_default

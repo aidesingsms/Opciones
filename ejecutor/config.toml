@@ -1,0 +1,31 @@
+# ejecutor v1 — ejecuta en SIMULADO las señales que Vigía envía a Telegram.
+# Nunca envía órdenes a un broker: no tiene llaves de Webull. Llena con bid/ask reales de `datos`.
+# Tras cambiar algo: docker restart ejecutor (fuera de 9:30–16:00 si hay posiciones abiertas).
+
+[ejecutor]
+modo = "simulado"              # único modo de la v1
+ciclo_seg = 10                 # cada cuánto revisa señales y posiciones
+tickers_excluidos = ["BTC", "MSTR"]
+edad_max_senal_min = 2.0       # señal más vieja que esto se ignora (por ejemplo, al arrancar)
+hora_ultima_entrada = "15:30"  # sin entradas nuevas después (ET)
+hora_cierre = "15:50"          # todo cerrado a esta hora (ET)
+hora_resumen = "16:05"         # resumen del día por Telegram
+
+[contrato]
+delta_min = 0.60
+delta_max = 0.70
+delta_ideal = 0.65
+hora_corte_0dte = "14:00"      # antes: vence hoy · después: siguiente día hábil
+dias_max_vencimiento = 7       # si el ticker no tiene diario, el vencimiento más cercano dentro de estos días
+rango_strikes_pct = 6.0        # busca strikes a ±6 % del precio
+
+[riesgo]
+riesgo_por_trade = 200.0
+riesgo_max_un_contrato = 300.0 # si 1 contrato ya arriesga más, se salta la señal
+max_posiciones = 3
+perdidas_seguidas_max = 2      # pérdidas (P&L realista) seguidas que apagan el día
+perdida_diaria_max = 450.0     # pérdida realista acumulada que apaga el día
+stop_prima_pct = 50.0          # respaldo: cierra si el precio medio cae este % desde la entrada
+
+[avisos]
+telegram = true                # solo sendMessage
