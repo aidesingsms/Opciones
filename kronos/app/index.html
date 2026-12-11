@@ -50,10 +50,10 @@ ir.onclick=async()=>{ir.disabled=true;est.className="";const t0=Date.now(),url=`
    const ct=r.headers.get("content-type")||"";if(!ct.includes("json"))throw new Error(`Respuesta inesperada (${r.status}). ¿Sesión vencida? Recarga la página.`);
    const d=await r.json();
    if(r.status===202){const sg=Math.round((Date.now()-t0)/1000);
-    est.textContent=d.estado==="en_fila"?`${nom}: en fila (${d.delante} delante)… ${sg} s`:`Simulando ${nom}… ${d.seg} s (con 1 CPU puede tardar varios minutos)`;
+    est.textContent=d.estado==="en_fila"?`${nom}: en fila (${d.delante} delante)… ${sg} s`:`Simulando ${nom}… ${d.seg} s (en la GPU del PC tarda segundos; si está apagado lo hace el VPS y puede tardar minutos)`;
     await new Promise(z=>setTimeout(z,2000));continue}
    if(!r.ok)throw new Error(d.error||("Error "+r.status));
-   DATA=d;dibujar();resumen();est.textContent=`${d.ticker} · velas ${d.intervalo} · calculado ${d.calculado.slice(11)} ET en ${d.segundos} s`+(d.edad_seg>5?` · hace ${d.edad_seg} s (caché)`:"");break}
+   DATA=d;dibujar();resumen();est.textContent=`${d.ticker} · velas ${d.intervalo} · calculado ${d.calculado.slice(11)} ET en ${d.segundos} s`+(d.equipo?` · ${d.equipo}`:"")+(d.edad_seg>5?` · hace ${d.edad_seg} s (caché)`:"");break}
  }catch(e){est.className="err";est.textContent="✖ "+e.message}finally{ir.disabled=false}};
 function resumen(){const r=DATA.resumen,h=DATA.h==="cierre"?"al cierre":`en ${NOMH(DATA.h)}`;
  const c=[["Último",r.ultimo],[`Media ${h}`,r.media_final],["P10 – P90",`${r.p10} – ${r.p90}`],["Mín – Máx",`${r.min} – ${r.max}`],

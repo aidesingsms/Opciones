@@ -58,9 +58,12 @@ def _trabajador():
             job.update(estado="corriendo", inicio=time.time())
             velas_fn, cfg = _cfg["velas_fn"], _cfg
         try:
-            if cfg["predictor"] is None:
-                cfg["predictor"] = cfg["predictor_fn"]()
-            r = sim.simular(*clave, velas_fn=velas_fn, predictor=cfg["predictor"])
+            r = pc_simular(clave)   # oficina-gpu v1: si el PC está conectado, lo calcula su GPU
+            if r is None:
+                if cfg["predictor"] is None:
+                    cfg["predictor"] = cfg["predictor_fn"]()
+                r = sim.simular(*clave, velas_fn=velas_fn, predictor=cfg["predictor"])
+                r["equipo"] = "VPS (procesador)"
             r["segundos"] = round(time.time() - job["inicio"], 1)
             with _mx:
                 _cache[clave] = (time.time(), r); _jobs.pop(clave, None)
@@ -179,6 +182,81 @@ def diario_mas_reciente(tk):
     return max(fs, key=lambda f: (os.path.basename(f)[:10], os.path.getmtime(f))) if fs else None
 
 
+# ---------------------------------------------------------------- oficina-gpu v1: simulaciones de la oficina en la GPU del PC
+_pc_fila = queue.Queue()
+_pc = {"visto": 0.0, "trabajos": {}}
+PC_EN_LINEA_SEG, PC_TOMAR_SEG, PC_RESULTADO_SEG = 45, 15, 300
+
+
+def pc_en_linea():
+    return time.time() - _pc["visto"] < PC_EN_LINEA_SEG
+
+
+def pc_simular(clave):
+    """Ofrece la simulación al PC. Devuelve el resultado, o None para que la haga el VPS (PC desconectado, no la tomó o falló)."""
+    if not (PC_TOKEN and pc_en_linea()):
+        return None
+    tid = f"{int(time.time() * 1000)}-{clave[0]}-{clave[1]}"
+    tr = {"clave": clave, "tomado": threading.Event(), "listo": threading.Event(), "r": None}
+    _pc["trabajos"][tid] = tr
+    _pc_fila.put(tid)
+    try:
+        if not tr["tomado"].wait(PC_TOMAR_SEG) or not tr["listo"].wait(PC_RESULTADO_SEG):
+            print(f"oficina-gpu: el PC no respondió {clave}; lo hace el VPS", flush=True)
+            return None
+        r = tr["r"]
+        if not isinstance(r, dict) or r.get("error"):
+            print(f"oficina-gpu: el PC falló {clave}: {(r or {}).get('error')}; lo hace el VPS", flush=True)
+            return None
+        return r
+    finally:
+        _pc["trabajos"].pop(tid, None)
+
+
+def pc_tomar(espera=20):
+    """El PC pregunta si hay trabajo (espera hasta 20 s). También sirve de señal de que está conectado."""
+    _pc["visto"] = time.time()
+    fin = time.time() + espera
+    while time.time() < fin:
+        try:
+            tid = _pc_fila.get(timeout=max(0.1, fin - time.time()))
+        except queue.Empty:
+            break
+        tr = _pc["trabajos"].get(tid)
+        if tr and not tr["tomado"].is_set():
+            tr["tomado"].set(); _pc["visto"] = time.time()
+            t_, h_, d_ = tr["clave"]
+            return {"id": tid, "ticker": t_, "h": h_, "dias": d_}
+    _pc["visto"] = time.time()
+    return None
+
+
+def pc_valido(r, clave):
+    """Mismo formato que sim.simular, sin campos raros."""
+    if not isinstance(r, dict) or r.get("error"):
+        return isinstance(r, dict)
+    if (r.get("ticker"), r.get("h"), r.get("dias")) != clave:
+        return False
+    n = len(r.get("futuro") or [])
+    if not (0 < n <= 600 and all(_lista_num(r.get(k), n) for k in ("media", "p10", "p90", "min", "max"))):
+        return False
+    hi = r.get("historia")
+    return isinstance(hi, list) and len(hi) <= 600 and isinstance(r.get("resumen"), dict)
+
+
+def pc_entregar(tid, r):
+    tr = _pc["trabajos"].get(tid)
+    if not tr:
+        return 404
+    if not pc_valido(r, tr["clave"]):
+        return 400
+    limpio = {k: r[k] for k in ("ticker", "h", "dias", "intervalo", "historia", "futuro", "media", "p10", "p90", "min", "max",
+                                "resumen", "calculado", "error", "trayectorias") if k in r}
+    limpio["equipo"] = "GPU del PC" + (f" · {r['gpu']}" if isinstance(r.get("gpu"), str) and len(r["gpu"]) < 60 else "")
+    tr["r"] = limpio; tr["listo"].set()
+    return 200
+
+
 class H(BaseHTTPRequestHandler):
     def _enviar(self, codigo, cuerpo, tipo):
         self.send_response(codigo)
@@ -198,7 +276,7 @@ class H(BaseHTTPRequestHandler):
             with open(os.path.join(AQUI, "index.html"), "rb") as f:
                 return self._enviar(200, f.read(), "text/html; charset=utf-8")
         if ruta == "/salud":
-            return self._json(200, {"ok": True, "modelo": _cfg["predictor"] is not None})
+            return self._json(200, {"ok": True, "modelo": _cfg["predictor"] is not None, "pc_gpu": pc_en_linea()})
         if ruta == "/api/diario":  # kronos-json v1
             tk = (parse_qs(u.query).get("tk") or ["SPY"])[0].upper()
             if not tk.isalnum() or len(tk) > 8:
@@ -215,7 +293,11 @@ class H(BaseHTTPRequestHandler):
             if not pc_autorizado(self):
                 return self._json(401, {"error": "token"})
             if ruta == "/kronos-pc/salud":
+                _pc["visto"] = time.time()
                 return self._json(200, {"ok": True, "hora": time.strftime("%Y-%m-%d %H:%M:%S")})
+            if ruta == "/kronos-pc/trabajo":   # oficina-gpu v1
+                tr = pc_tomar()
+                return self._json(200, tr) if tr else self._enviar(204, b"", "text/plain")
             if ruta == "/kronos-pc/contexto":
                 tk = (parse_qs(u.query).get("tk") or [""])[0].upper()
                 if tk not in PC_TKS:
@@ -238,7 +320,8 @@ class H(BaseHTTPRequestHandler):
         return self._json(404, {"error": "No existe"})
 
     def do_POST(self):  # noqa: N802 — kronos-pc v1: el PC entrega su proyección
-        if urlparse(self.path).path != "/kronos-pc/resultado":
+        ruta_post = urlparse(self.path).path
+        if ruta_post not in ("/kronos-pc/resultado", "/kronos-pc/trabajo"):
             return self._json(404, {"error": "No existe"})
         if not pc_autorizado(self):
             return self._json(401, {"error": "token"})
@@ -249,6 +332,10 @@ class H(BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(n))
         except ValueError:
             return self._json(400, {"error": "json"})
+        if ruta_post == "/kronos-pc/trabajo":   # oficina-gpu v1: resultado de una simulación de la oficina
+            tid = (parse_qs(urlparse(self.path).query).get("id") or [""])[0]
+            cod = pc_entregar(tid, d)
+            return self._json(cod, {"ok": cod == 200})
         malo = pc_validar(d)
         if malo:
             return self._json(400, {"error": "campo inválido: " + malo})

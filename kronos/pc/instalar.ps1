@@ -10,7 +10,7 @@ function Fallo($m) { Write-Host "  [X]  $m" -ForegroundColor Red; exit 1 }
 
 Write-Host ""; Write-Host "== Kronos en tu tarjeta gráfica (kronos-pc v1) ==" -ForegroundColor Yellow
 if (-not (Get-Command nvidia-smi -ErrorAction SilentlyContinue)) { Fallo "No encuentro nvidia-smi: instala o actualiza el driver de NVIDIA" }
-foreach ($f in "kronos_pc.py", "iniciar.bat") { if (-not (Test-Path (Join-Path $Aqui $f))) { Fallo "Falta $f junto al instalador (descomprime todo el paquete)" } }
+foreach ($f in "kronos_pc.py", "sim.py", "iniciar.bat") { if (-not (Test-Path (Join-Path $Aqui $f))) { Fallo "Falta $f junto al instalador (descomprime todo el paquete)" } }
 New-Item -ItemType Directory -Force -Path $Dest | Out-Null
 Ok "Carpeta $Dest"
 
@@ -49,6 +49,7 @@ Ok "PyTorch ve la GPU"
 
 # 4. Programa
 Copy-Item (Join-Path $Aqui "kronos_pc.py") $Dest -Force
+Copy-Item (Join-Path $Aqui "sim.py") $Dest -Force
 Copy-Item (Join-Path $Aqui "iniciar.bat") $Dest -Force
 Ok "kronos_pc.py e iniciar.bat"
 

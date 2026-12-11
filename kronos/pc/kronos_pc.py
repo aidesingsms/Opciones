@@ -1,4 +1,5 @@
-"""kronos-pc v1 — Kronos en la tarjeta gráfica del PC de Orlando, cada 15 min en horario de mercado.
+"""kronos-pc v1.1 — Kronos en la tarjeta gráfica del PC de Orlando, cada 15 min en horario de mercado.
+v1.1 (oficina-gpu v1): además atiende las simulaciones que se piden en la página de Kronos de la oficina.
 
 Cada 15 min (9:46 a 15:46 ET, un minuto después del cierre de la vela de 15 min) y por cada ticker:
   1. velas de 5 min de Yahoo (60 días), solo velas cerradas
@@ -15,7 +16,7 @@ Uso:  python kronos_pc.py            servicio (deja esta ventana abierta)
       python kronos_pc.py --una-vez --sin-enviar   prueba sin entregar al VPS
       python kronos_pc.py --prueba   con el mercado cerrado: proyecta el último día desde las 11:00 y mide la GPU (no envía)
 """
-import json, os, sys, time, urllib.request, urllib.error
+import json, os, sys, threading, time, urllib.request, urllib.error
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -38,10 +39,13 @@ def log(*a):
     print(datetime.now(ET).strftime("%H:%M:%S ET"), *a, flush=True)
 
 
-def pedir(ruta, cuerpo=None):
+GPU = threading.Lock()   # oficina-gpu v1: una sola tarea en la GPU a la vez (rondas de 15 min y oficina)
+
+
+def pedir(ruta, cuerpo=None, timeout=30):
     req = urllib.request.Request(URL + ruta, data=json.dumps(cuerpo).encode() if cuerpo is not None else None,
                                  headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json", "User-Agent": "kronos-pc/1"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read() or b"{}")
 
 
@@ -114,8 +118,9 @@ def proyectar(tk, enviar=True, prueba=False):
         log(tk, "sin velas de hoy todavía"); return
     fut = futuro(last)
     cols = ["open", "high", "low", "close", "volume", "amount"]
-    out = predictor().predict_batch([x[cols]] * PATHS, [x.timestamps] * PATHS, [pd.Series(fut)] * PATHS,
-                                    pred_len=len(fut), T=1.0, top_p=0.9, sample_count=1, verbose=False)
+    with GPU:
+        out = predictor().predict_batch([x[cols]] * PATHS, [x.timestamps] * PATHS, [pd.Series(fut)] * PATHS,
+                                        pred_len=len(fut), T=1.0, top_p=0.9, sample_count=1, verbose=False)
     P = np.array([o["close"].values for o in out])
     try:
         ctx = pedir(f"/kronos-pc/contexto?tk={tk}")
@@ -146,13 +151,63 @@ def ronda(enviar=True, prueba=False):
             log(tk, "error:", type(e).__name__, str(e)[:200])
 
 
+# ---------------------------------------------------------------- oficina-gpu v1: simulaciones de /oficina/kronos/
+def velas_oficina(ticker, intervalo):
+    import yfinance as yf
+    periodo = {"1m": "7d", "5m": "30d", "15m": "60d", "1h": "1y"}[intervalo]
+    r = yf.download(ticker, period=periodo, interval=intervalo, auto_adjust=False, progress=False)
+    if r is None or len(r) == 0:
+        return pd.DataFrame()
+    if isinstance(r.columns, pd.MultiIndex):
+        r.columns = r.columns.get_level_values(0)
+    r.index = r.index.tz_convert("America/New_York").tz_localize(None)
+    df = pd.DataFrame({"timestamps": r.index, "open": r["Open"].values, "high": r["High"].values,
+                       "low": r["Low"].values, "close": r["Close"].values, "volume": r["Volume"].values})
+    return df[df.volume > 0]
+
+
+def atender_oficina():
+    """Pregunta al VPS cada pocos segundos si alguien pidió una simulación en la oficina y la calcula en la GPU."""
+    import sim
+    sim.PATHS = PATHS
+    gpu = None
+    try:
+        import torch
+        gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    except Exception:  # noqa: BLE001
+        pass
+    while True:
+        try:
+            req = urllib.request.Request(URL + "/kronos-pc/trabajo", headers={"Authorization": "Bearer " + TOKEN, "User-Agent": "kronos-pc/1.1"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                if r.status == 204:
+                    continue
+                tr = json.loads(r.read() or b"{}")
+        except Exception as e:  # noqa: BLE001 — sin conexión: reintenta en un rato
+            log("oficina: sin conexión con el VPS:", type(e).__name__); time.sleep(30); continue
+        t0 = time.time()
+        try:
+            with GPU:
+                res = sim.simular(tr["ticker"], tr["h"], int(tr["dias"]), velas_fn=velas_oficina, predictor=predictor())
+            res.update(gpu=gpu, trayectorias=PATHS)
+            log(f"oficina: {tr['ticker']} {tr['h']} ({tr['dias']} d) en {time.time() - t0:.0f} s · {res['resumen']['sesgo']}")
+        except Exception as e:  # noqa: BLE001 — se avisa al VPS para que la haga él
+            res = {"error": f"{type(e).__name__}: {str(e)[:160]}"}; log("oficina: error", res["error"])
+        try:
+            pedir("/kronos-pc/trabajo?id=" + urllib.request.quote(tr["id"]), res)
+        except Exception as e:  # noqa: BLE001
+            log("oficina: no pude entregar el resultado:", e)
+
+
 def servicio():
-    log(f"kronos-pc v1 · {', '.join(TKS)} · {PATHS} trayectorias · cada 15 min de 9:46 a 15:46 ET. Deja esta ventana abierta.")
+    log(f"kronos-pc v1.1 · {', '.join(TKS)} · {PATHS} trayectorias · cada 15 min de 9:46 a 15:46 ET. Deja esta ventana abierta.")
     try:
         log("VPS:", pedir("/kronos-pc/salud"))
     except Exception as e:  # noqa: BLE001
         log("No pude hablar con el VPS (revisa url y token en config.json):", e)
     predictor()
+    threading.Thread(target=atender_oficina, daemon=True).start()   # oficina-gpu v1
+    log("atendiendo también las simulaciones de la oficina (/oficina/kronos/)")
     hecho = None
     while True:
         n = datetime.now(ET)
