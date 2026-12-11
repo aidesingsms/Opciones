@@ -1,6 +1,7 @@
-"""kronos-pc v1.2 — Kronos en la tarjeta gráfica del PC de Orlando, cada 15 min en horario de mercado.
+"""kronos-pc v1.3 — Kronos en la tarjeta gráfica del PC de Orlando, cada 15 min en horario de mercado.
 v1.1 (oficina-gpu v1): además atiende las simulaciones que se piden en la página de Kronos de la oficina.
-v1.2: trayectorias en tandas ("lote" en config.json, 50 por defecto) para no llenar la memoria de la GPU.
+v1.2: trayectorias en tandas ("lote" en config.json) para no llenar la memoria de la GPU.
+v1.3: una sola ventana a la vez, tope de memoria de la GPU (75 %), tandas que se achican solas y prioridad baja en Windows.
 
 Cada 15 min (9:46 a 15:46 ET, un minuto después del cierre de la vela de 15 min) y por cada ticker:
   1. velas de 5 min de Yahoo (60 días), solo velas cerradas
@@ -33,7 +34,7 @@ TKS = CFG.get("tickers", ["SPY", "QQQ", "IWM"])
 PATHS = int(CFG.get("trayectorias", 60))
 MODELO = CFG.get("modelo", "NeoQuasar/Kronos-small")
 LOOKBACK, MIN = 400, 5
-LOTE = int(CFG.get("lote", 50))   # trayectorias por tanda en la GPU: más de ~60 de golpe llenan los 8 GB y todo se vuelve 10× más lento
+LOTE = int(CFG.get("lote", 30))   # trayectorias por tanda en la GPU: más de ~60 de golpe llenan los 8 GB y todo se vuelve 10× más lento
 FESTIVOS = {"11-26", "12-25", "01-01"}
 
 
@@ -62,9 +63,16 @@ class EnTandas:
         self.p = p
 
     def predict_batch(self, dfs, xs, ys, **kw):
-        out = []
-        for i in range(0, len(dfs), LOTE):
-            out += self.p.predict_batch(dfs[i:i + LOTE], xs[i:i + LOTE], ys[i:i + LOTE], **kw)
+        import torch
+        out, i, lote = [], 0, LOTE
+        while i < len(dfs):
+            try:
+                out += self.p.predict_batch(dfs[i:i + lote], xs[i:i + lote], ys[i:i + lote], **kw); i += lote
+            except torch.cuda.OutOfMemoryError:     # v1.3: no cabe → tanda a la mitad (nunca desborda a la RAM del PC)
+                torch.cuda.empty_cache()
+                if lote <= 5:
+                    raise
+                lote //= 2; log(f"memoria de la GPU llena: tandas de {lote}")
         return out
 
 
@@ -74,6 +82,8 @@ def predictor():
         import torch
         from model import Kronos, KronosTokenizer, KronosPredictor
         dev = "cuda:0" if torch.cuda.is_available() else "cpu"
+        if dev.startswith("cuda"):   # v1.3: tope de memoria de la GPU; si se llena da error y se achica la tanda
+            torch.cuda.set_per_process_memory_fraction(float(CFG.get("memoria_gpu", 0.75)), 0)
         tok = KronosTokenizer.from_pretrained("NeoQuasar/Kronos-Tokenizer-base")
         mdl = Kronos.from_pretrained(MODELO)
         _pred = EnTandas(KronosPredictor(mdl, tok, device=dev, max_context=512))
@@ -214,8 +224,28 @@ def atender_oficina():
             log("oficina: no pude entregar el resultado:", e)
 
 
+def una_sola_ventana():
+    """v1.3: si ya hay otro Kronos abierto en este PC, este no arranca (dos a la vez congelan la GPU y Windows)."""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(("127.0.0.1", 47321))
+    except OSError:
+        print("Ya hay otra ventana de Kronos abierta en este PC. Ciérrala antes de abrir otra (o usa esa)."); sys.exit(1)
+    return s
+
+
+def prioridad_baja():
+    """v1.3: Windows le da prioridad a lo que estés usando; Kronos trabaja con lo que sobre."""
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)   # BELOW_NORMAL
+    except Exception:  # noqa: BLE001 — fuera de Windows no aplica
+        pass
+
+
 def servicio():
-    log(f"kronos-pc v1.2 · {', '.join(TKS)} · {PATHS} trayectorias · cada 15 min de 9:46 a 15:46 ET. Deja esta ventana abierta.")
+    log(f"kronos-pc v1.3 · {', '.join(TKS)} · {PATHS} trayectorias · cada 15 min de 9:46 a 15:46 ET. Deja esta ventana abierta.")
     try:
         log("VPS:", pedir("/kronos-pc/salud"))
     except Exception as e:  # noqa: BLE001
@@ -235,6 +265,7 @@ def servicio():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    _candado = una_sola_ventana(); prioridad_baja()
     if "--prueba" in a:
         predictor(); ronda(enviar=False, prueba=True)
     elif "--una-vez" in a:
