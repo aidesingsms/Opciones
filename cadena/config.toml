@@ -3,7 +3,7 @@
 datos_url = "http://datos:8000/tool"
 puerto = 8300
 
-tickers = ["SPY", "QQQ", "TSLA", "NVDA"]
+tickers = ["SPY", "QQQ", "TSLA", "NVDA", "MSFT"]   # MSFT agregado 11-dic-2026 para la cinta
 etfs = ["SPY", "QQQ", "IWM", "DIA"]       # los demás se piden como US_STOCK
 vencimientos = 2                          # 0DTE y 1DTE
 
@@ -12,7 +12,7 @@ intervalo_fuera_seg = 900                 # ciclo fuera de horario
 pausa_llamadas_seg = 0.25                 # pausa entre llamadas a Webull
 
 # cinta de opciones (ticks con lado B/S) del vencimiento más cercano
-cinta_tickers = ["SPY", "QQQ"]
+cinta_tickers = ["SPY", "QQQ", "MSFT"]
 cinta_strikes_por_lado = 3
 cinta_ticks = 100
 cinta_prima_grande = 50000                # USD: prints que salen en "grandes"
@@ -25,3 +25,4 @@ SPY = 20
 QQQ = 20
 TSLA = 15
 NVDA = 15
+MSFT = 8
