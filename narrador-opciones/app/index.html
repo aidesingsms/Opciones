@@ -213,7 +213,7 @@ body.solo .tabs button{min-height:26px;padding:1px 6px;font-size:12px}
   <div class="chead"><h2 id="chtitle"><span class="sym" id="symw"><button id="symb" aria-haspopup="true" title="Cambiar de ticker">SPY ▾</button><div class="symm" id="symm" hidden><input id="symq" placeholder="Buscar ticker" autocomplete="off"><div id="syml" style="display:grid;gap:3px"></div></div></span></h2>
     <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">1d</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button><span class="indw"><button id="indb" aria-expanded="false">Indicadores ▾</button><div class="indm" id="indm" hidden></div></span><span id="gridw" hidden><button id="gridb" hidden></button><div class="indm" id="gridm" hidden></div></span><button id="kron" aria-pressed="true" title="Trayectoria proyectada por Kronos (8:30 ET, solo SPY y QQQ). Experimental.">Kronos</button></div></div>
   <div class="tend" id="tend"></div>
-  <div class="lvrow"><div>Soporte 1m <b class="up" id="sup">—</b></div><div>Resist. 1m <b class="down" id="res">—</b></div><div>VWAP 1m <b id="vwap">—</b></div></div>
+  <div class="lvrow"><div><span class="lvtf">Soporte 1m</span> <b class="up" id="sup">—</b></div><div><span class="lvtf">Resist. 1m</span> <b class="down" id="res">—</b></div><div>VWAP 1m <b id="vwap">—</b></div></div>
   <div class="obrow"><span id="ob">Order block</span><span id="conf">Esperando confirmación</span></div>
   <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Velas con niveles y eventos"></svg><svg id="cross" aria-hidden="true"></svg></div>
   <div class="gsec">MAPA GEX · muros, imán, barreras y vacíos</div><div class="gmap" id="gmap"></div>
@@ -383,6 +383,26 @@ function pivots(B) {
   const X = B.slice(-60); let hi = null, lo = null;
   for (let i = 2; i < X.length - 2; i++) { const w = [X[i - 2], X[i - 1], X[i + 1], X[i + 2]]; if (w.every((x) => X[i].h >= x.h)) hi = X[i].h; if (w.every((x) => X[i].l <= x.l)) lo = X[i].l; }
   return { r: hi ?? (X.length ? d3.max(X, (b) => b.h) : null), s: lo ?? (X.length ? d3.min(X, (b) => b.l) : null) };
+}
+// ---------- academia-niveles v1: en CallPut Academy, S/R de 15m, apertura 9:30 y máx./mín. de ayer ----------
+const ACAD = !!window.ACADEMIA;
+function pivots15() { const now = Date.now(); return pivots(agg(S.bars, 15).filter((b) => b.t + 900000 <= now)); }
+function diaRef() {
+  const hoy = etDay(Date.now()), rth = (b) => etMin(b.t) >= 570 && etMin(b.t) < 960;
+  const ab = S.bars.find((b) => etDay(b.t) === hoy && rth(b)), prev = S.bars.filter((b) => etDay(b.t) < hoy && rth(b));
+  const pd = prev.length ? etDay(prev[prev.length - 1].t) : null, P = pd ? prev.filter((b) => etDay(b.t) === pd) : [];
+  let pdh = null, pdl = null;
+  if (P.length >= 300) { pdh = d3.max(P, (b) => b.h); pdl = d3.min(P, (b) => b.l); }
+  else { const d = (S.db || []).filter((b) => etDay(b.t + 43200000) < hoy).pop(); if (d) { pdh = d.h; pdl = d.l; } } // diaria: +12 h evita el corte de medianoche UTC
+  return { o930: ab ? ab.o : null, pdh, pdl };
+}
+function nivelesAcad(LV) {
+  const p15 = pivots15(), R = diaRef(), ok = (v) => v != null && isFinite(v);
+  for (let i = LV.length - 1; i >= 0; i--) { const k = LV[i][0];
+    if (k === 't15' || k === 't60' || k === 't240') LV.splice(i, 1);
+    else if (k === 'r') { if (ok(p15.r)) LV[i] = ['r', '15m R', p15.r, '#c98ba0', '4 4']; else LV.splice(i, 1); }
+    else if (k === 's') { if (ok(p15.s)) LV[i] = ['s', '15m S', p15.s, '#8fbfa7', '4 4']; else LV.splice(i, 1); } }
+  for (const l of [['o930', 'APERTURA 9:30', R.o930, '#e6edf7', '8 3'], ['pdh', 'MÁX AYER', R.pdh, '#ff9f5a', '10 4'], ['pdl', 'MÍN AYER', R.pdl, '#7fa8ff', '10 4']]) if (ok(l[2])) LV.push(l);
 }
 function orderBlock(B) {
   const A = atr1(B); if (!A || B.length < 10) return null; let ob = null;
@@ -1120,6 +1140,7 @@ function draw() {
   const LV = [['call', 'Call Wall', lv.call, 'var(--up)', '7 5'], ['r', '1m R', pv.r, '#c98ba0', '4 4'], ['iman', 'Imán', lv.iman, 'var(--gold)', null], ['t5', '5m APERTURA', C5 && C5.target, 'var(--gold)', null], ['vwap', 'VWAP', IND.vwap ? lb.vwap : null, 'var(--accent)', '2 3'],
     ['flip', 'Flip', lv.flip, '#b58cff', '2 5'], ['t15', '15m APERTURA', C15 && C15.target, 'var(--blue)', '9 4'], ['t60', '1h APERTURA', C60 && C60.target, '#b58cff', '6 3'], ['t240', '4h APERTURA', C240 && C240.target, '#ff9f5a', '12 4'],
     ['mg', 'Máx γ', gx && gx.max_gamma, '#f2c14e', '1 4'], ['zg', 'Zero γ', lv.flip == null && gx ? gx.zero_gamma : null, '#b58cff', '3 6'], ['s', '1m S', pv.s, '#8fbfa7', '4 4'], ['put', 'Put Wall', lv.put, 'var(--down)', '7 5'], ...(() => { try { return motorLV(); } catch (x) { return []; } })()].filter((l) => l[2] != null && isFinite(l[2]) && !(hi1 && (l[0] === 'r' || l[0] === 's')));
+  if (ACAD) nivelesAcad(LV); // academia-niveles v1
   let lo = d3.min(bars, (b) => b.l), hi = d3.max(bars, (b) => b.h); const sp = hi - lo || lb.c * 0.002;
   for (const b of bars) if (b.bu != null) { if (b.bu - hi <= sp * 0.6) hi = Math.max(hi, b.bu); if (lo - b.bl <= sp * 0.6) lo = Math.min(lo, b.bl); }
   for (const l of LV) if (Math.abs(l[2] - lb.c) <= sp * 1.8 || (!hi1 && (l[0] === 't5' || l[0] === 't15')) || (hi1 && (l[0] === 't60' || l[0] === 't240'))) { lo = Math.min(lo, l[2]); hi = Math.max(hi, l[2]); }
@@ -1284,7 +1305,7 @@ function draw() {
     if (lab) s.append('text').attr('x', Math.max(cx(b), m.l + 18)).attr('y', HT - 6).attr('text-anchor', 'middle').attr('font-size', narrow ? 10 : 11).attr('font-family', 'var(--display)').attr('fill', 'var(--muted)').text(lab); });
   pintarSym();
   S.chart = { y, W, H: HT, xa, axW, x0: m.l, top: m.t, bot: H - m.b, step: x.step(), bars, cx }; if (S.mouse) cruz(S.mouse);
-  $('sup').textContent = '$' + f2(pv.s); $('res').textContent = '$' + f2(pv.r); $('vwap').textContent = lb.vwap != null ? '$' + f2(lb.vwap) : '—';
+  const pvF = ACAD ? pivots15() : pv; $('sup').textContent = pvF.s != null ? '$' + f2(pvF.s) : '—'; $('res').textContent = pvF.r != null ? '$' + f2(pvF.r) : '—'; // academia-niveles v1 $('vwap').textContent = lb.vwap != null ? '$' + f2(lb.vwap) : '—';
   const obEl = $('ob'); obEl.replaceChildren(); if (ob) obEl.append(el('b', ob.type === 'alcista' ? 'up' : 'down', 'Order block ' + ob.type + ' '), el('span', 'num', '1m · ' + f2(ob.lo) + '–' + f2(ob.hi))); else obEl.textContent = 'Sin order block activo';
   const le = E.ev[E.ev.length - 1]; $('conf').textContent = le && now - le.at < 180000 ? (le.type === 'fail' ? 'Ruptura fallida' : le.text.startsWith('RUPTURA') ? 'Esperando confirmación' : le.text) : 'Esperando confirmación';
   const cl = B1, r1 = read(cl[cl.length - 2]), r2 = read(cl[cl.length - 1]);
@@ -1702,6 +1723,7 @@ setInterval(render, 1000);
   if (!SOLO) { setInterval(seguro(escanear), 5000); setInterval(seguro(async () => vigilarBB3()), 5000); setInterval(seguro(grandesOpciones), 10000); setInterval(pintarVivo, 1000); }
 })();
 }
+if (window.ACADEMIA) document.querySelectorAll('.lvtf').forEach((e) => { e.textContent = e.textContent.replace('1m', '15m'); }); // academia-niveles v1
 </script>
 </body>
 </html>

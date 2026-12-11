@@ -1,5 +1,6 @@
 // tshim v1 — conector de la comunidad: el Narrador Opciones pide datos "como a Webull" y aquí se piden a la
 // cuenta de Tradier del usuario (token guardado solo en este navegador). Solo lectura: nunca hay órdenes.
+window.ACADEMIA = true; // academia-niveles v1: el gráfico usa S/R de 15m, apertura 9:30 y máx./mín. de ayer
 (function () {
   const KEY = 'com-tradier';
   const cfg = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
