@@ -399,6 +399,7 @@ function pivots(B) {
 // ---------- academia-niveles v1: en CallPut Academy, S/R de 15m, apertura 9:30 y máx./mín. de ayer ----------
 const ACAD = !!window.ACADEMIA;
 function pivots15() { const now = Date.now(); return pivots(agg(S.bars, 15).filter((b) => b.t + 900000 <= now)); }
+function pivots5() { const now = Date.now(); return pivots(agg(S.bars, 5).filter((b) => b.t + 300000 <= now)); } // academia-5m v1
 function diaRef() {
   const hoy = etDay(Date.now()), rth = (b) => etMin(b.t) >= 570 && etMin(b.t) < 960;
   const ab = S.bars.find((b) => etDay(b.t) === hoy && rth(b)), prev = S.bars.filter((b) => etDay(b.t) < hoy && rth(b));
@@ -414,6 +415,7 @@ function nivelesAcad(LV) {
     if (k === 't15' || k === 't60' || k === 't240') LV.splice(i, 1);
     else if (k === 'r') { if (ok(p15.r)) LV[i] = ['r', '15m R', p15.r, '#c98ba0', '4 4']; else LV.splice(i, 1); }
     else if (k === 's') { if (ok(p15.s)) LV[i] = ['s', '15m S', p15.s, '#8fbfa7', '4 4']; else LV.splice(i, 1); } }
+  if (S.tf <= 15) { const p5 = pivots5(); if (ok(p5.r)) LV.push(['r5', '5m R', p5.r, '#e0a3b5', '2 3']); if (ok(p5.s)) LV.push(['s5', '5m S', p5.s, '#a3d9bd', '2 3']); } // academia-5m v1
   for (const l of [['o930', 'APERTURA 9:30', R.o930, '#e6edf7', '8 3'], ['pdh', 'MÁX AYER', R.pdh, '#ff9f5a', '10 4'], ['pdl', 'MÍN AYER', R.pdl, '#7fa8ff', '10 4']]) if (ok(l[2])) LV.push(l);
 }
 function orderBlock(B) {
@@ -1604,24 +1606,24 @@ function soltarAviso() {
   say(a.title, a.text, a.key, 2); feedVivo(a.tk, a.side, a.title, a.price);
 }
 const hmEt = (t) => etFmt.format(new Date(t));
-async function vigilarSR15() {
+async function vigilarSR15(tf = 15) { // academia-5m v1: tf = 5 o 15
   if (!ACAD || !rthNow(Date.now())) return;
-  const now = Date.now(), fin = Math.floor(now / 900000) * 900000;   // cierre de la última vela de 15 min
+  const ms = tf * 60000, now = Date.now(), fin = Math.floor(now / ms) * ms;   // cierre de la última vela de tf min
   if (now - fin < 20000) return;                                       // da 20 s para que la vela quede completa
   for (const tk of TKS) {
-    if (AV.sr[tk] === fin) continue;
+    if (AV.sr[tf + tk] === fin) continue;
     let B;
-    try { B = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: ETF.has(tk) ? 'US_ETF' : 'US_STOCK', timespan: 'M15', count: 120, trading_sessions: 'RTH' }), tk).sort((a, b) => a.t - b.t); }
+    try { B = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: ETF.has(tk) ? 'US_ETF' : 'US_STOCK', timespan: 'M' + tf, count: 120, trading_sessions: 'RTH' }), tk).sort((a, b) => a.t - b.t); }
     catch (e) { continue; }
-    const C = B.filter((b) => b.t + 900000 <= now), L = C[C.length - 1];
-    if (!L || L.t !== fin - 900000) continue;                           // la vela todavía no llega: se reintenta
-    AV.sr[tk] = fin;
+    const C = B.filter((b) => b.t + ms <= now), L = C[C.length - 1];
+    if (!L || L.t !== fin - ms) continue;                           // la vela todavía no llega: se reintenta
+    AV.sr[tf + tk] = fin;
     const pv = pivots(C.slice(0, -1)), ant = C[C.length - 2]; if (!ant) continue;
     const hh = hmEt(L.t);
     if (pv.r != null && L.c > pv.r && ant.c <= pv.r)
-      avisar('🔺 ROMPE RESISTENCIA 15m · ' + tk, tk + ' cerró la vela de 15 minutos de las ' + hh + ' en ' + f2(L.c) + ', por encima de la resistencia de 15 minutos ' + f2(pv.r) + '. Mira si la siguiente vela se sostiene arriba (posible CALL) o vuelve adentro (ruptura fallida).', 'sr15' + tk + fin, tk, 'u', L.c);
+      avisar('🔺 ROMPE RESISTENCIA ' + tf + 'm · ' + tk, tk + ' cerró la vela de ' + tf + ' minutos de las ' + hh + ' en ' + f2(L.c) + ', por encima de la resistencia de ' + tf + ' minutos ' + f2(pv.r) + '. Mira si la siguiente vela se sostiene arriba (posible CALL) o vuelve adentro (ruptura fallida).', 'sr' + tf + tk + fin, tk, 'u', L.c);
     if (pv.s != null && L.c < pv.s && ant.c >= pv.s)
-      avisar('🔻 ROMPE SOPORTE 15m · ' + tk, tk + ' cerró la vela de 15 minutos de las ' + hh + ' en ' + f2(L.c) + ', por debajo del soporte de 15 minutos ' + f2(pv.s) + '. Mira si la siguiente vela se queda abajo (posible PUT) o recupera el nivel (ruptura fallida).', 'sr15' + tk + fin, tk, 'd', L.c);
+      avisar('🔻 ROMPE SOPORTE ' + tf + 'm · ' + tk, tk + ' cerró la vela de ' + tf + ' minutos de las ' + hh + ' en ' + f2(L.c) + ', por debajo del soporte de ' + tf + ' minutos ' + f2(pv.s) + '. Mira si la siguiente vela se queda abajo (posible PUT) o recupera el nivel (ruptura fallida).', 'sr' + tf + tk + fin, tk, 'd', L.c);
   }
 }
 function vigilarMotorTodos() {
@@ -1784,7 +1786,7 @@ setInterval(render, 1000);
   mcp = m; selectTk(S.tk);
   cargarModelo(); setInterval(cargarModelo, 600000);
   const seguro = (fn) => async () => { try { await fn(); } catch (e) {} };
-  if (!SOLO) { setInterval(seguro(vigilarSR15), 20000); setInterval(seguro(async () => vigilarMotorTodos()), 5000); setInterval(soltarAviso, 1000); // avisos-15m v1
+  if (!SOLO) { setInterval(seguro(() => vigilarSR15(15)), 20000); setInterval(seguro(() => vigilarSR15(5)), 20000); setInterval(seguro(async () => vigilarMotorTodos()), 5000); setInterval(soltarAviso, 1000); // avisos-15m v1
   setInterval(seguro(escanear), 5000); setInterval(seguro(async () => vigilarBB3()), 5000); setInterval(seguro(grandesOpciones), 10000); setInterval(pintarVivo, 1000); }
 })();
 }
