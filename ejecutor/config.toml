@@ -21,7 +21,7 @@ rango_strikes_pct = 6.0        # busca strikes a ±6 % del precio
 
 [riesgo]
 riesgo_por_trade = 200.0
-riesgo_max_un_contrato = 300.0 # si 1 contrato ya arriesga más, se salta la señal
+riesgo_max_un_contrato = 400.0 # si 1 contrato ya arriesga más, se salta la señal (subido de 300 el 11-dic)
 max_posiciones = 3
 perdidas_seguidas_max = 2      # pérdidas (P&L realista) seguidas que apagan el día
 perdida_diaria_max = 450.0     # pérdida realista acumulada que apaga el día

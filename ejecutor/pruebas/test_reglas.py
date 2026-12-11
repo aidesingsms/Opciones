@@ -60,6 +60,7 @@ class Tamano(unittest.TestCase):
         self.assertEqual(R.contratos_a_operar(250, 200, 300), 1)
         self.assertEqual(R.contratos_a_operar(349, 200, 300), 0)
         self.assertEqual(R.contratos_a_operar(0, 200, 300), 0)
+        self.assertEqual(R.contratos_a_operar(349, 200, 400), 1)  # tope 400: la señal de AMD del 10-dic entra
 
     def test_pnl(self):
         self.assertEqual(R.pnl(14.25, 13.0, 2), -250.0)

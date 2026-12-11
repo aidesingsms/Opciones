@@ -18,7 +18,7 @@ elige un contrato y lleva la posición hasta la salida, todo con cotizaciones re
 | Señales | `decisiones` con `tipo='SENAL'`, `aprobada=1`, `enviado=1`, una vez por `gatillo_id`; ignora las de más de 2 min |
 | Tickers | Los de Vigía, excepto BTC y MSTR |
 | Contrato | ITM, \|delta\| 0.60–0.70 (el más cercano a 0.65). 0DTE antes de las 14:00, siguiente día hábil después; si no hay diario, el más cercano en ≤ 7 días |
-| Tamaño | `floor(200 / riesgo_1)` con `riesgo_1 = (|delta| × distancia_al_stop + spread) × 100`, tope la prima. Si 1 contrato arriesga > $300, se salta |
+| Tamaño | `floor(200 / riesgo_1)` con `riesgo_1 = (|delta| × distancia_al_stop + spread) × 100`, tope la prima. Si 1 contrato arriesga > $400, se salta (subido de $300 el 11-dic: salta ~8–22 % de las señales en vez de 22–36 %) |
 | Llenado simulado | P&L paper al precio medio; P&L **realista**: entrada al ask, salida al bid. Slippage = ask − medio |
 | Salidas (la primera que aplique) | 15:50 · corredor de Vigía en `FIN` · stop/trailing propio en el subyacente (lee `stop`/`trail` del corredor) · stop de prima −50 % del medio · señal opuesta |
 | Simultáneas | Máx. 3, una por ticker; señal opuesta cierra la abierta y no abre otra |
