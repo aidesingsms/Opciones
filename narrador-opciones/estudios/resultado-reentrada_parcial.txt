@@ -1,0 +1,76 @@
+### VAR=pico,entrada
+Re-entrada: objetivo = máximo anterior · stop = entrada original
+516 gatillos con velas (2026-11-13 a 2026-12-10, 19 días) · 217 tocaron la parcial · contrato 1 DTE, strike en la entrada
+
+estrategia (1 contrato)                   total US$  por gatillo  1ª mitad  2ª mitad  re-entradas
+aguantar hasta que cierra el motor            -8403        -16.3     -25.4      -6.7             
+vender todo en la parcial (sin volver)       -10361        -20.1     -18.4     -21.9             
+parcial + re-entrada si devuelve 25%         -13338        -25.8     -24.2     -27.6167 (127 ✓ 40 ✗ 0 ⏱)
+parcial + re-entrada si devuelve 38%         -11565        -22.4     -21.0     -23.9164 (112 ✓ 50 ✗ 2 ⏱)
+parcial + re-entrada si devuelve 50%         -11790        -22.8     -21.9     -23.9156 (86 ✓ 65 ✗ 5 ⏱)
+parcial + re-entrada si devuelve 62%         -13513        -26.2     -27.0     -25.4139 (58 ✓ 77 ✗ 4 ⏱)
+
+Solo los que tocaron la parcial:
+  aguantar hasta que cierra el motor         +13365 US$
+  vender todo en la parcial (sin volver)     +11406 US$
+  parcial + re-entrada si devuelve 25%        +8429 US$
+  parcial + re-entrada si devuelve 38%       +10203 US$
+  parcial + re-entrada si devuelve 50%        +9977 US$
+  parcial + re-entrada si devuelve 62%        +8254 US$
+### VAR=final,entrada
+Re-entrada: objetivo = final del motor · stop = entrada original
+516 gatillos con velas (2026-11-13 a 2026-12-10, 19 días) · 217 tocaron la parcial · contrato 1 DTE, strike en la entrada
+
+estrategia (1 contrato)                   total US$  por gatillo  1ª mitad  2ª mitad  re-entradas
+aguantar hasta que cierra el motor            -8403        -16.3     -25.4      -6.7             
+vender todo en la parcial (sin volver)       -10361        -20.1     -18.4     -21.9             
+parcial + re-entrada si devuelve 25%         -14169        -27.5     -27.9     -26.9167 (61 ✓ 99 ✗ 7 ⏱)
+parcial + re-entrada si devuelve 38%         -12851        -24.9     -24.0     -25.9164 (54 ✓ 101 ✗ 9 ⏱)
+parcial + re-entrada si devuelve 50%         -12516        -24.3     -25.4     -23.0156 (44 ✓ 101 ✗ 11 ⏱)
+parcial + re-entrada si devuelve 62%         -13235        -25.6     -27.3     -23.9139 (33 ✓ 100 ✗ 6 ⏱)
+
+Solo los que tocaron la parcial:
+  aguantar hasta que cierra el motor         +13365 US$
+  vender todo en la parcial (sin volver)     +11406 US$
+  parcial + re-entrada si devuelve 25%        +7598 US$
+  parcial + re-entrada si devuelve 38%        +8916 US$
+  parcial + re-entrada si devuelve 50%        +9251 US$
+  parcial + re-entrada si devuelve 62%        +8532 US$
+### VAR=pico,mitad
+Re-entrada: objetivo = máximo anterior · stop = mitad entre re-entrada y entrada
+516 gatillos con velas (2026-11-13 a 2026-12-10, 19 días) · 217 tocaron la parcial · contrato 1 DTE, strike en la entrada
+
+estrategia (1 contrato)                   total US$  por gatillo  1ª mitad  2ª mitad  re-entradas
+aguantar hasta que cierra el motor            -8403        -16.3     -25.4      -6.7             
+vender todo en la parcial (sin volver)       -10361        -20.1     -18.4     -21.9             
+parcial + re-entrada si devuelve 25%         -13550        -26.3     -24.7     -27.9167 (100 ✓ 67 ✗ 0 ⏱)
+parcial + re-entrada si devuelve 38%         -12176        -23.6     -22.5     -24.7164 (87 ✓ 77 ✗ 0 ⏱)
+parcial + re-entrada si devuelve 50%         -11549        -22.4     -19.5     -25.4156 (69 ✓ 86 ✗ 1 ⏱)
+parcial + re-entrada si devuelve 62%         -13460        -26.1     -25.7     -26.5139 (42 ✓ 97 ✗ 0 ⏱)
+
+Solo los que tocaron la parcial:
+  aguantar hasta que cierra el motor         +13365 US$
+  vender todo en la parcial (sin volver)     +11406 US$
+  parcial + re-entrada si devuelve 25%        +8218 US$
+  parcial + re-entrada si devuelve 38%        +9592 US$
+  parcial + re-entrada si devuelve 50%       +10219 US$
+  parcial + re-entrada si devuelve 62%        +8308 US$
+### VAR=final,mitad
+Re-entrada: objetivo = final del motor · stop = mitad entre re-entrada y entrada
+516 gatillos con velas (2026-11-13 a 2026-12-10, 19 días) · 217 tocaron la parcial · contrato 1 DTE, strike en la entrada
+
+estrategia (1 contrato)                   total US$  por gatillo  1ª mitad  2ª mitad  re-entradas
+aguantar hasta que cierra el motor            -8403        -16.3     -25.4      -6.7             
+vender todo en la parcial (sin volver)       -10361        -20.1     -18.4     -21.9             
+parcial + re-entrada si devuelve 25%         -15086        -29.2     -27.5     -31.1167 (37 ✓ 125 ✗ 5 ⏱)
+parcial + re-entrada si devuelve 38%         -13766        -26.7     -24.6     -28.8164 (35 ✓ 123 ✗ 6 ⏱)
+parcial + re-entrada si devuelve 50%         -12793        -24.8     -24.1     -25.5156 (30 ✓ 120 ✗ 6 ⏱)
+parcial + re-entrada si devuelve 62%         -13284        -25.7     -26.1     -25.3139 (23 ✓ 114 ✗ 2 ⏱)
+
+Solo los que tocaron la parcial:
+  aguantar hasta que cierra el motor         +13365 US$
+  vender todo en la parcial (sin volver)     +11406 US$
+  parcial + re-entrada si devuelve 25%        +6682 US$
+  parcial + re-entrada si devuelve 38%        +8002 US$
+  parcial + re-entrada si devuelve 50%        +8974 US$
+  parcial + re-entrada si devuelve 62%        +8483 US$
