@@ -1,0 +1,16 @@
+
+=== CAPA 1 · PRECIOS REALES DE LA CINTA (SPY, QQQ) · 36 gatillos · 9 días (2026-11-25 a 2026-12-10) · 13 tocaron la parcial ===
+  salida                      total US$  por gatillo  ganadoras  1ª mitad  2ª mitad
+  vende cuando cierra motor       -1269        -35.2        11%     -26.8     -39.0
+  vende todo en la parcial         -231         -6.4        36%     +14.4     -15.6
+  solo los que tocaron la parcial: aguantar -448 US$ · salir en la parcial +590 US$ · la parcial fue mejor en 11 de 13
+  por ticker (motor / parcial, US$): SPY -753/-17 (n=24) · QQQ -516/-214 (n=12)
+
+=== CAPA 2 · PRECIOS ESTIMADOS (Black-Scholes + acción real), todos los tickers · 202 gatillos · 8 días (2026-12-02 a 2026-12-11) · 75 tocaron la parcial ===
+  salida                      total US$  por gatillo  ganadoras  1ª mitad  2ª mitad
+  vende cuando cierra motor        -595         -2.9        21%     -20.4     +22.1
+  vende todo en la parcial        -2681        -13.3        32%     -19.6      -4.2
+  solo los que tocaron la parcial: aguantar +6085 US$ · salir en la parcial +3999 US$ · la parcial fue mejor en 35 de 75
+  por ticker (motor / parcial, US$): NVDA -525/-299 (n=21) · SPY -195/-4 (n=19) · MSTR -88/-128 (n=16) · AMD -251/+71 (n=16) · MU +67/-1242 (n=14) · MSFT +800/+164 (n=13) · MRVL -509/-452 (n=13) · SPCX -91/-201 (n=12) · PLTR -49/-238 (n=12) · AAPL +276/+98 (n=11) · TSLA +205/-156 (n=11) · IWM +310/+23 (n=10) · QQQ +265/-35 (n=10) · META -435/+88 (n=8) · AMZN -36/-69 (n=8) · GOOGL -338/-300 (n=8)
+
+Validación del modelo con 27 gatillos de SPY/QQQ: error medio en la prima de salida 15% · motor real -1029 vs modelo -816 US$ · parcial real -443 vs modelo -253 US$
