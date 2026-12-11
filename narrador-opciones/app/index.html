@@ -222,7 +222,7 @@ body.solo .tabs button{min-height:26px;padding:1px 6px;font-size:12px}
 <div class="colL">
 <section class="card" id="chartc">
   <div class="chead"><h2 id="chtitle"><span class="sym" id="symw"><button id="symb" aria-haspopup="true" title="Cambiar de ticker">SPY ▾</button><div class="symm" id="symm" hidden><input id="symq" placeholder="Buscar ticker" autocomplete="off"><div id="syml" style="display:grid;gap:3px"></div></div></span></h2>
-    <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">1d</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button><span class="indw"><button id="indb" aria-expanded="false">Indicadores ▾</button><div class="indm" id="indm" hidden></div></span><span id="gridw" hidden><button id="gridb" hidden></button><div class="indm" id="gridm" hidden></div></span><button id="kron" aria-pressed="true" title="Trayectoria proyectada por Kronos (8:30 ET, solo SPY y QQQ). Experimental.">Kronos</button></div></div>
+    <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">1d</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button><span class="indw"><button id="indb" aria-expanded="false">Indicadores ▾</button><div class="indm" id="indm" hidden></div></span><span id="gridw" hidden><button id="gridb" hidden></button><div class="indm" id="gridm" hidden></div></span><button id="kron" aria-pressed="true" title="Trayectoria proyectada por Kronos (se actualiza cada 15 min en horario de mercado). Experimental.">Kronos</button></div></div>
   <div class="tend" id="tend"></div>
   <div class="lvrow"><div><span class="lvtf">Soporte 1m</span> <b class="up" id="sup">—</b></div><div><span class="lvtf">Resist. 1m</span> <b class="down" id="res">—</b></div><div>VWAP 1m <b id="vwap">—</b></div></div>
   <div class="obrow"><span id="ob">Order block</span><span id="conf">Esperando confirmación</span></div>
@@ -1707,7 +1707,7 @@ async function startLive(tk) {
   loop(async () => { await cargarCtx(tk, g); render(); }, 60000, g);
   loop(async () => { await cargarMotor(); render(); }, 10000, g);
   if (!SOLO) loop(async () => { await cargarIvp(tk); render(); }, 300000, g);
-  if (tk === 'SPY' || tk === 'QQQ') loop(async () => { await cargarKronos(tk, g); render(); }, 600000, g); else S.kron = null;
+  loop(async () => { await cargarKronos(tk, g); render(); }, 120000, g); // kronos-todos v1: cualquier ticker con proyección, cada 2 min
   if (!SOLO) loop(async () => { if (S.hbAt && Date.now() - S.hbAt < 110000) return; S.hbAt = Date.now(); const h = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: 'US_STOCK', timespan: 'M60', count: 300, trading_sessions: 'RTH' }), tk);
     const d = wbBars(await call(WB, 'get_stock_bars', { symbols: [tk], category: 'US_STOCK', timespan: 'D', count: 200, trading_sessions: 'RTH' }), tk);
     if (g === gen) { if (h.length) S.hb = h.sort((a, b) => a.t - b.t); if (d.length) S.db = d.sort((a, b) => a.t - b.t); } render(); }, 120000, g);
