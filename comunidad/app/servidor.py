@@ -14,7 +14,7 @@ Rutas (con o sin el prefijo /comunidad):
   GET  /narrador/             el Narrador, con datos de la cuenta Tradier del usuario
   GET  /narrador/tshim.js     conector Narrador → Tradier
   GET  /vendor/d3.min.js      d3 (para no depender del panel)
-  GET  /narrador/api/modelo | contexto | grandes
+  GET  /narrador/api/modelo | contexto | grandes | simulador
   POST /tradier               puente de SOLO LECTURA a Tradier con el token que manda el navegador
   GET  /salud
 
@@ -43,6 +43,7 @@ PUERTO = int(os.environ.get("PUERTO", "8700"))
 PREFIJO = "/comunidad"
 AQUI = os.path.dirname(os.path.abspath(__file__))
 NARRADOR_HTML = os.environ.get("NARRADOR_HTML", "/fuentes/narrador/index.html")
+SIM_URL = os.environ.get("SIM_URL", "http://simulador:8750")   # simulador v1
 NOPC_URL = os.environ.get("NOPC_URL", "http://narrador-opciones:8650")
 HOST_PANEL = os.environ.get("HOST_PANEL", "opciones.aidesing.com")    # ahí entra el login del panel (Caddy)
 TRADIER = {"produccion": "https://api.tradier.com", "sandbox": "https://sandbox.tradier.com"}
@@ -471,6 +472,13 @@ class H(BaseHTTPRequestHandler):
                 return self._json(estado_motor())
             if p == "/narrador/api/grandes":
                 return self._json([])
+            if p == "/narrador/api/simulador":   # simulador v1: 1 contrato en papel por gatillo del motor (servicio aparte)
+                try:
+                    with urllib.request.urlopen(SIM_URL + "/api/simulador", timeout=8) as r:
+                        return self._json(json.loads(r.read() or b"{}"))
+                except Exception as e:  # noqa: BLE001 — el resto de la página sigue funcionando
+                    log("simulador", type(e).__name__)
+                    return self._json({"error": "simulador no disponible"}, 503)
             return self._enviar(404, b"no", "text/plain")
         except Exception as e:  # noqa: BLE001
             log("GET", p, type(e).__name__, e)

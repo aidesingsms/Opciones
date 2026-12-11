@@ -1,0 +1,27 @@
+# Simulador (proyecto aparte): toma cada gatillo del motor con 1 contrato de opciones en PAPEL (nunca envía órdenes).
+# Precios reales de Tradier (token de Orlando, montado en solo lectura; nunca se copia ni se muestra).
+services:
+  simulador:
+    image: python:3.12-slim
+    container_name: simulador
+    restart: unless-stopped
+    command: ["python", "-u", "/app/simulador.py"]
+    environment:
+      - TZ=America/New_York
+      - PUERTO=8750
+      - APP_URL=http://app:3000
+      - REGISTRO_TOKEN_MOTOR=${REGISTRO_TOKEN_MOTOR:-}
+      - TRADIER_TOKEN_FILE=/run/secrets/tradier
+    volumes:
+      - ./app:/app:ro
+      - ./datos:/datos
+      - /opt/herramientas/navegador/tradier-real:/run/secrets/tradier:ro
+    cpus: "0.25"
+    mem_limit: 128m
+    networks:
+      red:
+        aliases: [simulador]
+networks:
+  red:
+    external: true
+    name: opciones_default
