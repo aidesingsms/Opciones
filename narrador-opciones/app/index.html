@@ -153,6 +153,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
 .mlado.on.call{background:rgb(63 224 143/.16);border-color:var(--up);box-shadow:0 0 18px rgb(63 224 143/.25)}
 .mlado.on.put{background:rgb(255 95 126/.16);border-color:var(--down);box-shadow:0 0 18px rgb(255 95 126/.25)}
 .mlado.ret{border-color:var(--warn)}
+/* aviso-parcial v1 */ .mlado.parc{background:rgb(255 191 71/.13)!important;border-color:var(--warn)!important;box-shadow:0 0 18px rgb(255 191 71/.22)!important}.mest.parc{color:var(--warn)}.mparc{border:1px dashed var(--warn);border-radius:8px;padding:6px 8px;font-size:12.5px;line-height:1.35;color:var(--text,#e6edf7)}.mparc b{color:var(--warn)}.mparc.dev{border-style:solid;background:rgb(255 95 126/.10)}.mparc.dev b{color:var(--down)}.mact button.parc{color:var(--warn)!important;border-color:var(--warn)!important}
 .mlado .lt{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .mlado .lt b{font:800 18px var(--display)}.mlado.call .lt b{color:var(--up)}.mlado.put .lt b{color:var(--down)}
 .mest{font:700 11px var(--display);border:1px solid currentColor;border-radius:999px;padding:1px 7px;color:var(--muted)}
@@ -995,14 +996,24 @@ function motorLV() {
     else out.push(['m' + side + 'e', (x.ret ? 'Retesteo ' : 'Entrada ') + side, x.P.entry, c, '8 3']); }
   return out;
 }
-const MEST = { ACTIVADO: 'ACTIVADO', PARCIAL: 'PARCIAL HECHA', RETESTEO: 'ESPERANDO RETESTEO', VIGILANDO: 'VIGILANDO' };
+function avisoParcial(x, side, px) { // aviso-parcial v1: la decisión de tomar ganancia es del trader
+  const P = x.P, t = x.t, d = side === 'CALL' ? 1 : -1, ent = t.fill != null ? t.fill : P.entry, best = t.best;
+  const rec = best != null ? d * (best - ent) : null, dev = rec > 0 && px != null ? Math.max(0, d * (best - px)) / rec : null, malo = dev != null && dev >= 0.5;
+  const box = el('div', 'mparc' + (malo ? ' dev' : ''));
+  box.append(el('b', null, '✓ Tocó la parcial ' + f2(P.partial) + (best != null ? ' (mejor ' + f2(best) + ')' : '') + '. '),
+    document.createTextNode((dev != null ? 'Ya devolvió ' + Math.round(dev * 100) + '% del recorrido. ' : '') +
+      'El motor sigue hacia el final ' + f2(P.final) + ' con stop en la entrada ' + f2(t.stopNow != null ? t.stopNow : ent) + '. ' +
+      'Con 1 contrato tú decides: tomar la ganancia aquí o seguir. Ojo: la prima pierde valor con el tiempo (theta), volver a la entrada ya es pérdida en la opción.'));
+  return box;
+}
+const MEST = { ACTIVADO: 'ACTIVADO', PARCIAL: 'PARCIAL ✓', RETESTEO: 'ESPERANDO RETESTEO', VIGILANDO: 'VIGILANDO' };
 function renderMotor() {
   const box = $('motorc'); if (!box) return; const tk = S.tk, px = S.last.p, out = [];
   const hd = el('div', 'mh'); hd.append(el('b', null, 'GATILLOS DEL MOTOR · ' + tk), el('span', 'small muted', S.motor ? 'motor ' + etFmt.format(new Date(S.motor.at || Date.now())) + ' ET · modo ' + (S.motor.modo || '—') : S.motorErr || 'cargando…')); out.push(hd);
   const lados = el('div', 'mlados');
   for (const side of ['CALL', 'PUT']) {
-    const x = ladoMotor(tk, side), cls = side === 'CALL' ? 'call' : 'put', c = el('div', 'mlado ' + cls + (x && x.act ? ' on' : x && x.ret ? ' ret' : ''));
-    const est = x && x.t ? x.t.state : 'VIGILANDO', lt = el('div', 'lt'); lt.append(el('b', null, side), el('span', 'mest' + (x && x.act ? ' on' : x && x.ret ? ' ret' : ''), (x && x.re ? 'RE-ENTRADA · ' : '') + (MEST[est] || est))); c.append(lt);
+    const x = ladoMotor(tk, side), cls = side === 'CALL' ? 'call' : 'put', pz = !!(x && x.act && x.t && x.t.state === 'PARCIAL'), c = el('div', 'mlado ' + cls + (x && x.act ? ' on' : x && x.ret ? ' ret' : '') + (pz ? ' parc' : ''));
+    const est = x && x.t ? x.t.state : 'VIGILANDO', lt = el('div', 'lt'); lt.append(el('b', null, side), el('span', 'mest' + (pz ? ' parc' : x && x.act ? ' on' : x && x.ret ? ' ret' : ''), (x && x.re ? 'RE-ENTRADA · ' : '') + (MEST[est] || est))); c.append(lt);
     if (!x || !x.P) { c.append(el('div', 'mpor', S.motor ? 'Sin plan de ' + side + ' en este momento.' : (S.motorErr || 'Esperando el motor…'))); lados.append(c); continue; }
     const P = x.P, g = el('div', 'mniv'), fila = (n, v, src, cl) => { g.append(el('span', null, n)); const b = el('b', cl || null, v != null ? f2(v) : '—'); g.append(b); if (src) g.append(el('i', null, src)); };
     if (x.act) fila('Entrada real', x.t.fill, P.entrySrc ? 'plan ' + f2(P.entry) + ' · ' + P.entrySrc : null); else fila('Entrada', P.entry, P.entrySrc);
@@ -1013,6 +1024,7 @@ function renderMotor() {
       if (x.t.best != null) por.push('mejor ' + f2(x.t.best)); if (x.t.conv) por.push('convicción ' + x.t.conv); }
     else { if (x.ret) por.push('Rompió y espera el retesteo de la entrada'); if (px != null && P.atr) por.push('a ' + d3.format('+.2f')((P.entry - px) / P.atr) + ' ATR de la entrada'); if (P.obNote) por.push(P.obNote); }
     if (x.tz && x.tz.txt) por.push(x.tz.hm + ' ' + x.tz.txt);
+    if (pz) c.append(avisoParcial(x, side, px)); // aviso-parcial v1
     c.append(el('div', 'mpor', por.join(' · '))); lados.append(c);
   }
   out.push(lados);
@@ -1030,7 +1042,7 @@ function renderMotor() {
   const act = el('div', 'mact'), lista = [];
   for (const [t2, T] of Object.entries((S.motor && S.motor.trades) || {})) for (const [k, v] of Object.entries(T || {})) if (v && (v.state === 'ACTIVADO' || v.state === 'PARCIAL')) lista.push([t2, v.side || k.replace('_RE', ''), v.state]);
   act.append(el('span', 'muted', lista.length ? 'Activados:' : 'Sin gatillos activados'));
-  for (const [t2, sd, st] of lista) { const b = el('button', sd === 'CALL' ? 'call' : 'put', t2 + ' ' + sd + (st === 'PARCIAL' ? ' ✓' : '')); b.title = st; b.addEventListener('click', () => { if (TKS.includes(t2)) selectTk(t2); }); act.append(b); }
+  for (const [t2, sd, st] of lista) { const b = el('button', (sd === 'CALL' ? 'call' : 'put') + (st === 'PARCIAL' ? ' parc' : ''), t2 + ' ' + sd + (st === 'PARCIAL' ? ' ✓ parcial' : '')); b.title = st; b.addEventListener('click', () => { if (TKS.includes(t2)) selectTk(t2); }); act.append(b); }
   out.push(act);
   const al = ((S.motor && S.motor.alerts) || []).find((a) => a.tk === tk && Date.now() - Number(String(a.id).split('-')[0]) < 30 * 60000);
   if (al) out.push(el('div', 'malerta', '⚠ ' + al.side + ' — ' + al.txt));
@@ -1038,7 +1050,7 @@ function renderMotor() {
   box.replaceChildren(...out);
   // narración: cuando un lado del ticker se activa
   for (const side of ['CALL', 'PUT']) { const x = ladoMotor(tk, side), k = tk + side, st = x && x.t ? x.t.state : 'VIGILANDO';
-    if (S.motorPrev && S.motorPrev[k] && S.motorPrev[k] !== st && x && x.act) say('GATILLO ' + side + ' ' + (st === 'PARCIAL' ? 'PARCIAL' : 'ACTIVADO') + ' · ' + tk, tk + ': el motor ' + (st === 'PARCIAL' ? 'marcó la parcial del ' + side : 'activó el ' + side + ' en ' + f2(x.t.fill)) + '. Stop ' + f2(x.t.stopNow) + ', parcial ' + f2(x.P.partial) + ', final ' + f2(x.P.final) + '.', 'motor' + k + st, 2);
+    if (S.motorPrev && S.motorPrev[k] && S.motorPrev[k] !== st && x && x.act) say('GATILLO ' + side + ' ' + (st === 'PARCIAL' ? 'PARCIAL' : 'ACTIVADO') + ' · ' + tk, tk + ': el motor ' + (st === 'PARCIAL' ? 'tocó la parcial del ' + side + ' en ' + f2(x.P.partial) + ': tú decides si tomas la ganancia o sigues' : 'activó el ' + side + ' en ' + f2(x.t.fill)) + '. Stop ' + f2(x.t.stopNow) + ', parcial ' + f2(x.P.partial) + ', final ' + f2(x.P.final) + '.', 'motor' + k + st, 2);
     (S.motorPrev = S.motorPrev || {})[k] = st; }
 }
 
