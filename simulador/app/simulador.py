@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""simulador v1 — Bot simulador de CallPut Academy (PAPEL: nunca envía órdenes a ningún broker).
+"""simulador v1.1 — Bot simulador de CallPut Academy (PAPEL: nunca envía órdenes a ningún broker).
 
 Toma CADA gatillo que activa el motor con 1 contrato de opciones:
   - contrato: vencimiento más próximo (0DTE si existe) y el strike más cercano al precio de entrada del motor
@@ -259,6 +259,8 @@ def estado_api():
                 "hoy": resumen([(m, p) for r, m, p in G if r["dia"] == hoy]), "semana": resumen([(m, p) for r, m, p in G if r["dia"] >= lunes]),
                 "total": resumen([(m, p) for r, m, p in G]), "desde": todas[0]["dia"] if todas else None,
                 "dias": [{"dia": d, **resumen(v)} for d, v in sorted(dias.items())[-20:]], "posiciones": list(reversed(pos)),
+                "por_ticker": sorted(({"tk": tk, **resumen([(m, p) for r, m, p in G if r["tk"] == tk])} for tk in {r["tk"] for r, _, _ in G}),
+                                     key=lambda x: -x["parcial"]["usd"]),   # simulador v1.1: resumen por ticker desde el inicio
                 "reglas": "1 contrato por gatillo · vencimiento más próximo · strike más cercano · compra al ask, vende al bid · papel"}
     finally:
         c.close()

@@ -1772,6 +1772,13 @@ if (window.ACADEMIA) document.querySelectorAll('.lvtf').forEach((e) => { e.textC
         <span><br>desde ${esc(S.desde || 'hoy')}: ${usd(T.motor && T.motor.usd)} / ${usd(T.parcial && T.parcial.usd)}</span></div></div>
       ${P.length ? `<div class="st"><table><thead><tr><th>Hora</th><th>Gatillo · contrato</th><th>Prima entrada</th><th>En la parcial</th><th>Ahora / salida</th><th>$ motor</th><th>$ parcial</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>`
         : '<p class="note">Todavía no hay gatillos hoy. El simulador toma cada gatillo del motor con 1 contrato en cuanto se activa.</p>'}
+      ${(() => { // simulador-ticker v1
+        const PT = S.por_ticker || [], OK = ['SPY', 'QQQ', 'IWM'], OBS = ['MSFT'], NO = ['META', 'MSTR', 'GOOGL', 'TSLA', 'SPCX', 'MRVL', 'PLTR'];
+        const marca = (tk) => OK.includes(tk) ? '<span class="up" title="backtest 0DTE: operar">✓ 0DTE</span>' : OBS.includes(tk) ? '<span class="muted" title="backtest 0DTE: en observación">👁 observar</span>' : NO.includes(tk) ? '<span class="down" title="backtest 0DTE: evitar (spread alto o negativo)">✗ evitar</span>' : '<span class="muted">—</span>';
+        if (!PT.length) return '';
+        return `<div class="st" style="margin-top:10px"><table><thead><tr><th>Por ticker · desde ${esc(S.desde || 'hoy')}</th><th>0DTE</th><th>Operaciones</th><th>$ motor</th><th>$ parcial</th><th>Ganadoras (parcial)</th></tr></thead><tbody>${PT.map((x) =>
+          `<tr><td><b>${esc(x.tk)}</b></td><td>${marca(x.tk)}</td><td>${x.parcial.n}</td><td class="${cl(x.motor.usd)}">${usd(x.motor.usd)}</td><td class="${cl(x.parcial.usd)}">${usd(x.parcial.usd)}</td><td>${x.parcial.n ? Math.round(x.parcial.ganadoras / x.parcial.n * 100) + '%' : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+      })()}
       <p class="note">Ganancia por contrato (×100). Abiertas: lo que darían si se vendieran ahora al bid. ≈ = entrada aproximada (el simulador vio el gatillo tarde y usó la vela de 1 min). Simulación educativa: no son operaciones reales ni una recomendación.</p>`;
   }
   async function cargar() {
