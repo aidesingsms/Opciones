@@ -27,3 +27,9 @@ Pregunta: ¿estructura, BOS/CHoCH, order blocks, barridas, flujo o momentum sube
 ## Límites
 - No hay precios históricos de Polymarket: esto mide acierto, no ganancia. El mercado puede cobrar ya ese acierto extra.
 - Los big walls (libro de órdenes) no tienen historia: hay que grabarlos en vivo (fase 2).
+
+## Aplicado: impulso v1 (12-dic-2026, aprobado por Orlando)
+`probar_filtro.py`: con impulso, esperar a que se calme gana a saltar la ventana. 5m: 88,8 % con el 59 % de las señales
+(saltando, 88,9 % con el 43 %). 15m: 88,9 % con el 73 % (saltando, 88,4 % con el 39 %). Se instaló "esperar" con
+`../parche_impulso.py` en el servidor narrador: sombra.py y aidesing.html, respaldos `*.bak-impulso-20261212-120504`.
+Columnas nuevas en sombra.csv: `mom_5`, `mom_15`, `espera_impulso` (lado que esperó; en filas P permite ver qué habría pasado).
