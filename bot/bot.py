@@ -1042,6 +1042,70 @@ def etrade_resumen_texto(dia, sin_trades=True):
     return "\n".join(L)
 
 
+# etrade v3 — /etrade semana: la semana completa con la cuenta real de E*TRADE (solo lectura, nunca opera)
+DIAS_ES = ("Lun", "Mar", "Mié", "Jue", "Vie")
+
+
+def etrade_dia_json(dia):
+    req = urllib.request.Request(ETRADE_URL + "/resumen?" + urllib.parse.urlencode({"fecha": dia}))
+    with urllib.request.urlopen(req, timeout=90) as r:
+        return json.loads(r.read().decode())
+
+
+def etrade_semana_texto(lunes, hoy=None, dia_json=etrade_dia_json):
+    """lunes: date del lunes de la semana. Junta los cierres diarios (solo días hábiles ya ocurridos)."""
+    hoy = hoy or ahora_et().strftime("%Y-%m-%d")
+    dias = [d for d in ((lunes + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(5)) if d <= hoy]
+    if not dias:
+        return f"📅 La semana del {esc(lunes.strftime('%Y-%m-%d'))} todavía no empieza."
+    filas, trades, avisos, saldos = [], [], [], []
+    tot = {"pnl": 0.0, "n": 0, "gan": 0, "com": 0.0}
+    for i, d in enumerate(dias):
+        etiqueta = f"{DIAS_ES[i]} {d[8:]}/{d[5:7]}"
+        try:
+            r = dia_json(d)
+        except Exception as ex:  # noqa: BLE001 — se informa el día que faltó y se sigue con los demás
+            filas.append(f"{etiqueta}: ⚠️ sin respuesta"); avisos.append(f"{etiqueta}: E*TRADE no respondió ({type(ex).__name__})"); continue
+        if not r.get("ok"):
+            if r.get("sin_sesion"):
+                return ("🔐 <b>E*TRADE · semana</b>\nNo hay sesión activa. Escribe /etrade para entrar y luego /etrade semana.")
+            filas.append(f"{etiqueta}: ⚠️ {esc(str(r.get('error', 'sin datos')))}"); continue
+        n, pnl = r.get("n", 0), float(r.get("pnl", 0) or 0)
+        tot["pnl"] += pnl; tot["n"] += n; tot["gan"] += r.get("ganadores", 0); tot["com"] += float(r.get("comisiones", 0) or 0)
+        filas.append(f"{etiqueta}: " + (f"<b>{_usd(pnl)}</b> · {n} trade{'s' if n != 1 else ''}" if n else "sin trades"))
+        for c in r.get("cuentas", []):
+            if c.get("error") and ((c.get("saldo") or {}).get("valor") is None or (c.get("saldo") or {}).get("valor") > 0):
+                avisos.append(f"{etiqueta}: la cuenta ••{esc(c.get('cuenta', ''))} no devolvió todos sus movimientos")
+            for tr in c.get("trades", []):
+                trades.append(dict(tr, _dia=etiqueta))
+            if (c.get("saldo") or {}).get("valor"):
+                saldos.append(c)
+    L = [f"<b>💼 E*TRADE · semana {esc(dias[0][8:])}/{esc(dias[0][5:7])} – {esc(dias[-1][8:])}/{esc(dias[-1][5:7])}</b>"]
+    if tot["n"]:
+        icono = "🟢" if tot["pnl"] > 0 else ("🔴" if tot["pnl"] < 0 else "⚪")
+        L.append(f"{icono} Resultado: <b>{_usd(tot['pnl'])}</b> neto · {tot['n']} trades · {tot['gan']} ganadores "
+                 f"({100 * tot['gan'] / tot['n']:.0f}%) · comisiones ${tot['com']:,.2f}")
+    else:
+        L.append("Sin operaciones cerradas en la semana.")
+    L.append("\n" + "\n".join(filas))
+    if trades:
+        por = {}
+        for tr in trades:
+            tk = (str(tr.get("contrato", "")).split() or ["?"])[0]
+            a = por.setdefault(tk, [0.0, 0]); a[0] += float(tr.get("pnl", 0) or 0); a[1] += 1
+        L.append("\n<b>Por ticker:</b> " + " · ".join(f"{esc(tk)} {_usd(v[0])} ({v[1]})" for tk, v in sorted(por.items(), key=lambda kv: -kv[1][0])))
+        mejor = max(trades, key=lambda x: float(x.get("pnl", 0) or 0)); peor = min(trades, key=lambda x: float(x.get("pnl", 0) or 0))
+        L.append(f"🏆 Mejor: {esc(mejor.get('contrato', ''))} ({esc(mejor['_dia'])}) <b>{_usd(float(mejor.get('pnl', 0) or 0))}</b>")
+        if peor is not mejor:
+            L.append(f"💀 Peor: {esc(peor.get('contrato', ''))} ({esc(peor['_dia'])}) <b>{_usd(float(peor.get('pnl', 0) or 0))}</b>")
+    if saldos:
+        ult = {c.get("cuenta"): c for c in saldos}
+        L.append("\nSaldo al cierre: " + " · ".join(f"••{esc(c['cuenta'])} ${c['saldo']['valor']:,.2f}" for c in ult.values()))
+    if avisos:
+        L.append("\n" + "\n".join("⚠️ " + a for a in avisos))
+    return "\n".join(L)
+
+
 class Vigia:
     def __init__(self, cfg, trabajador=True):
         self.cfg = cfg
@@ -1290,6 +1354,17 @@ class Vigia:
                 self.tg.enviar(texto)
         threading.Thread(target=run, daemon=True).start()
 
+    def _semana_etrade_hilo(self, lunes):  # etrade v3
+        def run():
+            try:
+                texto = etrade_semana_texto(lunes)
+            except Exception as e:  # noqa: BLE001
+                log.exception("Semana E*TRADE falló: %s", e)
+                texto = f"⚠️ Semana E*TRADE falló: {esc(e)}"
+            log.info("Semana E*TRADE %s enviada", lunes)
+            self.tg.enviar(texto)
+        threading.Thread(target=run, daemon=True).start()
+
     def agenda_revision(self):
         rc = self.cfg.get("revision", {})
         a = ahora_et()
@@ -1377,6 +1452,10 @@ class Vigia:
         if c == "/aprendizaje":
             n = int(partes[1]) if len(partes) > 1 and partes[1].isdigit() else None
             return self.publicar_revision("APRENDIZAJE", dias=n, enviar=False)
+        if c == "/etrade" and len(partes) > 1 and partes[1].lower() == "semana":  # etrade v3
+            ref = datetime.strptime(partes[2], "%Y-%m-%d").date() if len(partes) > 2 and re.match(r"\d{4}-\d{2}-\d{2}$", partes[2]) else ahora_et().date()
+            self._semana_etrade_hilo(ref - timedelta(days=ref.weekday()))
+            return "⏳ Consultando E*TRADE día por día… (30–90 s)"
         if c == "/etrade" and len(partes) > 1 and partes[1].lower() == "hoy":  # etrade v2
             d = partes[2] if len(partes) > 2 and re.match(r"\d{4}-\d{2}-\d{2}$", partes[2]) else dia
             self._cierre_etrade_hilo(d, forzar=True)
@@ -1396,7 +1475,7 @@ class Vigia:
             return "🔔 Avisos reanudados."
         return ("Comandos: /analiza NVDA [pregunta] · /plan · /estado · /hoy · /stats · /datos · "
                 "/revision [AAAA-MM-DD] · /aprendizaje [días] · "
-                "/gex QQQ · /corredor · /silencio 30 · /reanudar · /etrade · /etrade hoy\n"
+                "/gex QQQ · /corredor · /silencio 30 · /reanudar · /etrade · /etrade hoy · /etrade semana\n"
                 "Solo envío señales. Nunca opero.")
 
     def texto_estado(self):
