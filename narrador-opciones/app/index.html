@@ -105,7 +105,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
 .win .hist{font-size:11px;color:var(--muted);line-height:1.25}
 .tend{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;margin-top:6px}.tchip{border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:var(--display);font-weight:700;background:#0a1a16}
 .tchip.up{border-color:var(--up)}.tchip.down{border-color:var(--down)}.tchip.warn{border-color:var(--warn)}
-#fig{touch-action:pan-y;cursor:grab}#fig.drag{cursor:grabbing}
+#fig{touch-action:none;cursor:grab}/* touch-grafico v1: el gráfico toma los gestos del dedo */#fig.drag{cursor:grabbing}
 .infb{max-height:340px;overflow:auto;display:grid;gap:6px}.blq{border-left:3px solid var(--line);padding:3px 8px;opacity:.55}.blq b{font:700 11.5px var(--display);color:var(--muted)}.blq p{margin:2px 0 0;font-size:13.5px;line-height:1.4}
 .blq.act{opacity:1;border-left-color:var(--accent);background:rgb(63 224 143 / .06)}.blq.act b{color:var(--accent)}.blq.hecho{opacity:.8}
 .vivo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12.5px}.vivo button[aria-pressed="true"]{background:#3a0f16;border-color:#ff5f7e;color:#fff}
@@ -1363,17 +1363,36 @@ let raf = 0; const render = () => { if (raf) return; raf = requestAnimationFrame
 new ResizeObserver(render).observe($('fig'));
 // rueda del mouse: acercar / alejar; arrastrar: moverse en el tiempo; doble clic: volver a la vista automática
 $('fig').addEventListener('wheel', (e) => { e.preventDefault(); const cur = S.view.n || S.view.vis || 30; S.view.n = Math.max(3, Math.min(S.view.len || 999, cur * (e.deltaY > 0 ? 1.18 : 1 / 1.18))); render(); }, { passive: false });
-{ let D = null; const fig = $('fig');
-  fig.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button !== 0 || !S.chart) return; const r = fig.getBoundingClientRect();
-    D = { x: e.clientX, y: e.clientY, off: S.view.off || 0, n: S.view.n || S.view.vis, dom: (S.view.yd || S.chart.y.domain()).slice(), eje: e.clientX - r.left > S.chart.xa, movY: !!S.view.yd }; fig.classList.add('drag'); e.preventDefault(); });
+{ // touch-grafico v1: mouse y dedo · mover en tiempo y precio · escala: estirar · 2 dedos: zoom · toque: cruz · doble toque: vista automática
+  let D = null, pinch = null, tap = 0; const fig = $('fig'), P = new Map();
+  const reset = () => { S.view = { n: null, off: 0, yd: null }; render(); };
+  fig.addEventListener('pointerdown', (e) => { if (!S.chart || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    P.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { fig.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ }
+    if (P.size === 1) { const r = fig.getBoundingClientRect();
+      D = { x: e.clientX, y: e.clientY, off: S.view.off || 0, n: S.view.n || S.view.vis, dom: (S.view.yd || S.chart.y.domain()).slice(), eje: e.clientX - r.left > S.chart.xa, movY: !!S.view.yd, movio: false, tipo: e.pointerType };
+      fig.classList.add('drag'); }
+    else if (P.size === 2) { const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, n: S.view.n || S.view.vis || 30 }; D = null; }
+    e.preventDefault(); });
   fig.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; S.mouse = { clientX: e.clientX, clientY: e.clientY }; if (!D) cruz(S.mouse); });
-  fig.addEventListener('pointerleave', () => { S.mouse = null; cruz(null); });
-  window.addEventListener('pointermove', (e) => { if (!D || !S.chart) return; const dy = e.clientY - D.y, span = D.dom[1] - D.dom[0], ppx = span / Math.max(1, S.chart.bot - S.chart.top);
+  fig.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !D) { S.mouse = null; cruz(null); } });
+  window.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId) || !S.chart) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && P.size >= 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1; S.view.n = Math.max(3, Math.min(S.view.len || 999, pinch.n * pinch.d / d)); render(); return; }
+    if (!D) return;
+    const dx = e.clientX - D.x, dy = e.clientY - D.y; if (!D.movio && Math.hypot(dx, dy) < 6) return; D.movio = true;
+    const span = D.dom[1] - D.dom[0], ppx = span / Math.max(1, S.chart.bot - S.chart.top);
     if (D.eje) { const f = Math.exp(dy * 0.006), mid = (D.dom[0] + D.dom[1]) / 2; S.view.yd = [mid - (span * f) / 2, mid + (span * f) / 2]; }
-    else { S.view.off = Math.max(-Math.floor((S.view.n || S.view.vis || 30) * 0.8), D.off + Math.round((e.clientX - D.x) / Math.max(2, S.chart.step))); if (!S.view.n) S.view.n = D.n; if (D.movY || Math.abs(dy) > 6) { D.movY = true; S.view.yd = [D.dom[0] + dy * ppx, D.dom[1] + dy * ppx]; } }
+    else { S.view.off = Math.max(-Math.floor((S.view.n || S.view.vis || 30) * 0.8), D.off + Math.round(dx / Math.max(2, S.chart.step))); if (!S.view.n) S.view.n = D.n;
+      if (D.movY || Math.abs(dy) > 6) { D.movY = true; S.view.yd = [D.dom[0] + dy * ppx, D.dom[1] + dy * ppx]; } }
+    if (D.tipo !== 'mouse') { S.mouse = null; cruz(null); }
     render(); });
-  window.addEventListener('pointerup', () => { if (!D) return; D = null; fig.classList.remove('drag'); });
-  fig.addEventListener('dblclick', () => { S.view = { n: null, off: 0, yd: null }; render(); }); }
+  const soltar = (e) => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId);
+    if (D && !D.movio && D.tipo !== 'mouse') { const t = Date.now();
+      if (t - tap < 320) { tap = 0; S.mouse = null; cruz(null); reset(); }
+      else { tap = t; S.mouse = S.mouse ? null : { clientX: e.clientX, clientY: e.clientY }; cruz(S.mouse); } }
+    if (P.size < 2) pinch = null;
+    if (!P.size) { D = null; fig.classList.remove('drag'); } };
+  window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
+  fig.addEventListener('dblclick', reset); }
 /* arrastre anterior (solo horizontal), desactivado por grafico-tv v1:
 { let dx = null, off0 = 0; const fig = $('fig');
   fig.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; dx = e.clientX; off0 = S.view.off || 0; fig.classList.add('drag'); });
