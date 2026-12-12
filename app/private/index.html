@@ -2356,6 +2356,11 @@
     return why.length ? why.join(' · ') : null;
   }
   function activate(tk, side, tr, plan, b, mode) {
+    if (tr.path !== 'premercado' && lastHalfHour(tk, Date.parse(b.t) + 180000)) { // hora-corte v1: nada en la última media hora
+      if (S.trades[tk][side] === tr) S.trades[tk][side] = { state: 'VIGILANDO', since: b.t };
+      logIt(tk, side + ' no se activa a ' + f2(b.c) + ': última media hora de la sesión (regla: nada después de las 15:30 ET)');
+      return;
+    }
     { const fab = filtroAB(tk, side, tr, plan, b, mode); // filtro-ab v1
       if (fab) {
         if (mode === 'RUPTURA') {
