@@ -647,7 +647,7 @@ function renderSemanal(S){
     (B.hecha?`<span>${B.busquedas} búsquedas · ${B.recetas} recetas · <b>${B.pasan}</b> pasan</span>`:`<span>IA: ${esc(B.motivo||'no corrió')}</span>`)+
     `<span>pasa → ${S.reglas?S.reglas.obs_dias:15} días en papel con ${S.reglas?S.reglas.obs_min:10}+ operaciones → se propone</span>`;
   $('#semSalud tbody').innerHTML=(S.salud||[]).map(x=>`<tr><td>${esc(x.nombre)}<br><small style="color:var(--dim)">${esc(x.que||x.error||'')}</small></td><td><span class="est ${cl(x.veredicto)}">${esc(x.veredicto||'—')}</span></td><td class="n">${x.n??'—'}</td><td class="n ${x.r_medio>0?'CALL':x.r_medio<0?'PUT':''}">${pct(x.r_medio)}</td>
-    <td class="mono" style="font-size:11px">${x.semanas?x.semanas.map(s=>`${esc(s.semana.slice(5))} ${pct(s.r)}`).join(' · '):x.reciente_n!=null?`últimas 2 semanas: ${x.reciente_n} op. ${pct(x.reciente_r)} · días nuevos ${pct(x.nuevos)} · azar ${pct(x.azar)}`:''}</td></tr>`).join('');
+    <td class="mono" style="font-size:11px">${x.detalle?esc(x.detalle):x.semanas?x.semanas.map(s=>`${esc(s.semana.slice(5))} ${pct(s.r)}`).join(' · '):x.reciente_n!=null?`últimas 2 semanas: ${x.reciente_n} op. ${pct(x.reciente_r)} · días nuevos ${pct(x.nuevos)} · azar ${pct(x.azar)}`:''}</td></tr>`).join('');
   const E=S.estrategias||[];$('#semEmpty').hidden=E.length>0;
   $('#semEst tbody').innerHTML=E.map(x=>{const p=x.papel;return`<tr><td>${esc(x.nombre)} ${url(x.fuente)}<br><small style="color:var(--dim)">${esc(x.descripcion||'')}${x.motivo?' · '+esc(x.motivo):''}</small></td>
     <td><span class="est ${cl(x.estado)}">${esc(x.estado==='PROPUESTA'?'ESPERA TU ✔':x.estado)}</span></td><td class="n">${x.n??'—'}</td><td class="n ${x.r_medio>0?'CALL':x.r_medio<0?'PUT':''}">${pct(x.r_medio)}</td>

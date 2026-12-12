@@ -74,7 +74,30 @@ def salud():
                     "r_medio": r.get("r_medio"), "nuevos": r.get("nuevos"), "azar": r.get("azar"),
                     "reciente_n": len(rec), "reciente_r": round(sum(o["r"] for o in rec) / len(rec), 3) if rec else None})
     out.append(salud_motor())
+    try:
+        out.append(salud_motor_nuevo())   # motor-nuevo v1
+    except Exception as e:  # noqa: BLE001 — la revisión sigue aunque esto falle
+        out.append({"nombre": "motor con la regla nueva", "error": str(e)[:120]})
     return out
+
+
+def salud_motor_nuevo():
+    """motor-nuevo v1: la regla nueva del motor (filtro A+B + nada después de 15:30, desde el 12-dic-2026) con sus gatillos reales.
+    Antes del cambio se muestra lo que la regla habría tomado (examen de probar_motor.py) como referencia."""
+    import probar_motor as PM, lab as LB
+    trades, precios, _ = LB.cargar()
+    nuevos = [t for t in trades if t["_dia"] >= "2026-12-14"]
+    ref = [t for t in trades if t["_dia"] < "2026-12-14" and PM.regla(t)]
+    med = lambda L: round(sum(L) / len(L) - COSTO_R, 3) if L else None
+    rm = lambda L: [max(-1.5, min(10.0, float(t["r_final"]))) for t in L if t.get("r_final") not in (None, "")]
+    rp = lambda L: [v for t in L if (v := PM.r_parcial(t, precios)) is not None]
+    vivo_m, vivo_p = rm(nuevos), rp(nuevos)
+    return {"nombre": "motor con la regla nueva", "que": "gatillos reales desde el 14-dic (filtro A+B + nada después de 15:30) · R neto · salida del motor / vendiendo en la parcial",
+            "n": len(vivo_m), "r_medio": med(vivo_m),
+            "detalle": (f"en vivo: {len(vivo_m)} gatillos · salida del motor {med(vivo_m) if vivo_m else '—'}R · vendiendo en la parcial "
+                        f"{med(vivo_p) if vivo_p else '—'}R ({len(vivo_p)}) · referencia antes del cambio ({len(ref)} gatillos): "
+                        f"{med(rm(ref))}R / {med(rp(ref))}R"),
+            "veredicto": ("SIN DATOS" if not vivo_m else "SANO" if (med(vivo_m) or 0) > 0 else "REVISAR")}
 
 
 def salud_motor():

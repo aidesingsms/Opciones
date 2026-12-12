@@ -1,0 +1,29 @@
+Examen del Lab · 563 gatillos (2026-11-13 a 2026-12-11, 22 días) · prueba hasta 2026-12-02 · costo 0.1R
+Pruebas: 1 prueba · 2 datos nuevos · 3 costos · 4 remuestreo ≥80 % · 5 mejor que el azar (p<0.05) · R netos de costo
+
+=== salida real del motor (563 gatillos con resultado) ===
+  Motor anterior (todos)             n=563 (357/206) · prueba -0.106 · nuevos -0.089 · neto -0.099R · acierto 34% · remuestreo 0% · azar p=1.0 · ·✔··· 
+  Regla nueva (A+B + stop + 15:30)   n= 92 (48/44) · prueba +0.036 · nuevos -0.004 · neto +0.017R · acierto 50% · remuestreo 62% · azar p=0.006 · ✔✔··✔ 
+  umbrales vecinos (R neto por gatillo):
+    volumen 1.3×       n= 91 · +0.021R
+    volumen 1.7×       n= 94 · +0.016R
+    puntaje 65         n= 79 · -0.001R
+    puntaje 85         n= 92 · +0.017R
+    parcial 1.25 ATR   n= 66 · +0.085R
+    parcial 1.75 ATR   n=103 · -0.000R
+    stop 2.25 ATR      n= 63 · +0.019R
+    stop 2.75 ATR      n=115 · +0.008R
+
+=== vende todo en la parcial (219 gatillos con resultado) ===
+  Motor anterior (todos)             n=219 (17/202) · prueba +0.168 · nuevos +0.031 · neto +0.042R · acierto 61% · remuestreo 93% · azar p=1.0 · ✔✔✔✔· 
+  Regla nueva (A+B + stop + 15:30)   n=46 · POCOS DATOS
+  umbrales vecinos (R neto por gatillo):
+    volumen 1.3×       n= 46 · +0.106R
+    volumen 1.7×       n= 47 · +0.114R
+    puntaje 65         n= 41 · +0.129R
+    puntaje 85         n= 46 · +0.106R
+    parcial 1.25 ATR   n= 34 · +0.137R
+    parcial 1.75 ATR   n= 51 · +0.087R
+    stop 2.25 ATR      n= 27 · +0.071R
+    stop 2.75 ATR      n= 58 · +0.119R
+
