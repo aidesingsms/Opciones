@@ -1,0 +1,106 @@
+Diagnóstico · 534 gatillos 0DTE · 20 días · venta en la parcial · total -2,720 US$ (-5.1 por trade) · llegan a la parcial 43%
+✔ = mismo signo en las dos mitades del período (más confiable)
+
+CÓMO FALLAN los 302 que NO llegan a la parcial: pierden -18,468 US$ (-61.2 cada uno) · nunca fueron a favor (MFE<0.1R): 52% · salen en ≤10 min: 68% · mediana 6 min
+Los 232 que SÍ llegan ganan +15,749 US$ (+67.9 cada uno) · tardan mediana 5 min
+
+— Cómo cerró el motor
+   CIERRE                 n= 29 · parcial  93% ·  +103.8 US$/trade · total  +3,011 · mitades +118.2 /  +88.4 ✔
+   FINAL                  n=104 · parcial 100% ·   +68.5 US$/trade · total  +7,128 · mitades  +68.6 /  +68.5 ✔
+   ENTRADA                n=101 · parcial 100% ·   +56.5 US$/trade · total  +5,704 · mitades  +64.9 /  +46.0 ✔
+   FALLIDA                n=249 · parcial   0% ·   -59.9 US$/trade · total -14,907 · mitades  -67.9 /  -53.0 ✔
+   PRIMA                  n= 48 · parcial   0% ·   -70.8 US$/trade · total  -3,400 · mitades  -63.6 /  -77.5 ✔
+
+— Cuánto fue a favor (MFE en R)
+   -1–0.1                 n=166 · parcial   5% ·   -53.9 US$/trade · total  -8,945 · mitades  -55.3 /  -52.7 ✔
+   0.1–0.3                n=109 · parcial  17% ·   -51.2 US$/trade · total  -5,578 · mitades  -49.9 /  -52.3 ✔
+   0.3–0.5                n= 72 · parcial  58% ·    -3.1 US$/trade · total    -225 · mitades   +5.4 /  -14.3 ·
+   0.5–1                  n=137 · parcial  85% ·   +49.2 US$/trade · total  +6,741 · mitades  +35.9 /  +63.2 ✔
+   1–99                   n= 50 · parcial  94% ·  +105.7 US$/trade · total  +5,287 · mitades +140.1 /  +65.4 ✔
+
+— Distancia a la parcial en R (parcial ÷ riesgo)
+   0–0.25                 n=122 · parcial  75% ·    -3.0 US$/trade · total    -365 · mitades   +2.2 /   -9.1 ·
+   0.25–0.4               n=108 · parcial  51% ·    +2.0 US$/trade · total    +215 · mitades   -3.7 /  +10.0 ·
+   0.4–0.6                n=124 · parcial  38% ·    -0.5 US$/trade · total     -58 · mitades   +5.8 /   -6.2 ·
+   0.6–1                  n=116 · parcial  21% ·   -24.6 US$/trade · total  -2,853 · mitades  -23.3 /  -25.5 ✔
+   1–99                   n= 64 · parcial  22% ·    +5.3 US$/trade · total    +342 · mitades  +19.3 /   -7.0 ·
+
+— Distancia a la parcial en ATR de 3 min
+   0–0.5                  n= 63 · parcial  84% ·    -9.8 US$/trade · total    -618 · mitades   -1.8 /  -22.0 ✔
+   0.5–1                  n=149 · parcial  61% ·    +7.8 US$/trade · total  +1,162 · mitades   +8.0 /   +7.6 ✔
+   1–1.5                  n=128 · parcial  38% ·    -2.5 US$/trade · total    -324 · mitades   -1.9 /   -3.0 ✔
+   1.5–2.5                n=119 · parcial  24% ·   -15.3 US$/trade · total  -1,820 · mitades  -12.2 /  -17.7 ✔
+   2.5–99                 n= 75 · parcial  16% ·   -14.9 US$/trade · total  -1,120 · mitades   -3.0 /  -24.8 ✔
+
+— Tamaño del stop en ATR de 3 min
+   1–1.5                  n= 16 · parcial  12% ·   -11.7 US$/trade · total    -187 · mitades  +77.8 /  -52.4 ·
+   1.5–2.5                n=199 · parcial  47% ·    +8.4 US$/trade · total  +1,666 · mitades   +8.1 /   +8.7 ✔
+   2.5–4                  n=245 · parcial  44% ·   -10.7 US$/trade · total  -2,630 · mitades   -8.3 /  -13.3 ✔
+   4–99                   n= 73 · parcial  37% ·   -21.5 US$/trade · total  -1,571 · mitades  -13.2 /  -29.2 ✔
+
+— Ruta del motor
+   retesteo-bloqueo       n=424 · parcial  45% ·    -0.8 US$/trade · total    -341 · mitades   +6.7 /   -7.8 ·
+   rescate                n= 18 · parcial  39% ·    -9.1 US$/trade · total    -164 · mitades   +3.6 /  -25.0 ·
+   retesteo-regimen       n= 12 · parcial  50% ·   -12.9 US$/trade · total    -154 · mitades   -6.6 /  -19.1 ✔
+   ruptura-regimen        n= 73 · parcial  33% ·   -27.1 US$/trade · total  -1,977 · mitades  -37.2 /  -11.7 ✔
+
+— Convicción
+   MEDIA                  n=189 · parcial  46% ·    +5.1 US$/trade · total    +960 · mitades  +19.7 /   -4.3 ·
+   BAJA                   n=117 · parcial  44% ·    +3.7 US$/trade · total    +431 · mitades  +12.7 /   -5.1 ·
+   ALTA                   n=228 · parcial  41% ·   -18.0 US$/trade · total  -4,110 · mitades  -18.5 /  -17.3 ✔
+
+— Régimen GEX
+   positivo               n=176 · parcial  42% ·    +4.3 US$/trade · total    +758 · mitades  +20.9 /   -3.7 ·
+   negativo               n=357 · parcial  44% ·    -9.6 US$/trade · total  -3,417 · mitades   -6.8 /  -13.4 ✔
+
+— Squeeze
+   1                      n=222 · parcial  45% ·    +1.8 US$/trade · total    +395 · mitades   +5.5 /   -1.4 ·
+   0                      n=312 · parcial  43% ·   -10.0 US$/trade · total  -3,115 · mitades   -5.2 /  -15.3 ✔
+
+— Volumen relativo (volx)
+   0–0.7                  n=190 · parcial  44% ·    +4.9 US$/trade · total    +939 · mitades  +12.9 /   -2.9 ·
+   0.7–1                  n=141 · parcial  50% ·    +0.7 US$/trade · total     +99 · mitades   +2.9 /   -1.8 ·
+   1–1.5                  n= 96 · parcial  45% ·    -7.4 US$/trade · total    -709 · mitades   +7.1 /  -17.3 ·
+   1.5–99                 n=107 · parcial  33% ·   -28.5 US$/trade · total  -3,049 · mitades  -34.5 /  -21.4 ✔
+
+— Puntaje del motor
+   0–50                   n=111 · parcial  43% ·    +6.7 US$/trade · total    +739 · mitades   +9.2 /   +4.0 ✔
+   50–65                  n=242 · parcial  45% ·    -3.5 US$/trade · total    -849 · mitades   +0.1 /   -6.6 ·
+   65–75                  n= 62 · parcial  53% ·    +5.4 US$/trade · total    +337 · mitades  +22.3 /   -9.4 ·
+   75–85                  n= 57 · parcial  32% ·   -19.2 US$/trade · total  -1,097 · mitades   -4.9 /  -45.8 ✔
+   85–101                 n= 60 · parcial  37% ·   -31.6 US$/trade · total  -1,896 · mitades  -43.0 /  -19.5 ✔
+
+— Muro de GEX entre la entrada y la parcial
+   False                  n=449 · parcial  45% ·    -4.5 US$/trade · total  -2,035 · mitades   -0.7 /   -8.5 ✔
+   True                   n= 85 · parcial  34% ·    -8.1 US$/trade · total    -685 · mitades   -3.2 /  -12.0 ✔
+
+— Hora de entrada (ET)
+   9–10                   n= 42 · parcial  50% ·   -11.5 US$/trade · total    -484 · mitades   -0.3 /  -21.7 ✔
+   10–11                  n=177 · parcial  49% ·    +4.0 US$/trade · total    +701 · mitades   +6.4 /   +1.8 ✔
+   11–12                  n= 82 · parcial  41% ·   -14.0 US$/trade · total  -1,144 · mitades  -24.6 /   -2.8 ✔
+   12–13                  n= 65 · parcial  48% ·   -12.5 US$/trade · total    -812 · mitades  -11.3 /  -14.1 ✔
+   13–14                  n= 50 · parcial  42% ·    -3.9 US$/trade · total    -197 · mitades   -3.6 /   -4.3 ✔
+   14–15                  n= 63 · parcial  32% ·   -13.0 US$/trade · total    -821 · mitades   +0.8 /  -28.2 ·
+   15–16                  n= 55 · parcial  35% ·    +0.7 US$/trade · total     +38 · mitades  +30.3 /  -22.3 ·
+
+— Dirección
+   CALL                   n=234 · parcial  45% ·    +2.2 US$/trade · total    +523 · mitades   +9.1 /   -2.4 ·
+   PUT                    n=300 · parcial  42% ·   -10.8 US$/trade · total  -3,243 · mitades   -6.7 /  -16.4 ✔
+
+— Prima pagada (US$ por acción)
+   0.5–1                  n= 44 · parcial  32% ·    -3.2 US$/trade · total    -139 · mitades   +0.4 /   -3.8 ·
+   1–2                    n= 76 · parcial  33% ·   -14.8 US$/trade · total  -1,127 · mitades   -6.5 /  -18.5 ✔
+   2–4                    n=116 · parcial  43% ·    -4.3 US$/trade · total    -503 · mitades  -18.4 /   +2.2 ·
+   4–99                   n=145 · parcial  49% ·    -6.5 US$/trade · total    -945 · mitades   -0.6 /  -12.5 ✔
+
+— Spread del contrato (%)
+   0–1                    n= 38 · parcial  42% ·    -7.2 US$/trade · total    -274 · mitades   +nan /   -7.2 ·
+   1–2                    n= 59 · parcial  39% ·    -4.0 US$/trade · total    -235 · mitades   +nan /   -4.0 ·
+   2–4                    n= 53 · parcial  38% ·    -4.8 US$/trade · total    -253 · mitades   +nan /   -4.8 ·
+   4–8                    n= 46 · parcial  50% ·    -4.2 US$/trade · total    -194 · mitades   +nan /   -4.2 ·
+   8–999                  n= 25 · parcial  28% ·   -23.6 US$/trade · total    -590 · mitades   +nan /  -23.6 ·
+
+— Delta del contrato
+   0.3–0.45               n= 33 · parcial  33% ·   -22.8 US$/trade · total    -754 · mitades   +nan /  -22.8 ·
+   0.45–0.55              n=156 · parcial  42% ·    -4.9 US$/trade · total    -766 · mitades   +nan /   -4.9 ·
+   0.55–1.01              n= 30 · parcial  40% ·    -0.9 US$/trade · total     -28 · mitades   +nan /   -0.9 ·
