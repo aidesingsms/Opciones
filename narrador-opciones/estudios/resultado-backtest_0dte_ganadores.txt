@@ -1,0 +1,39 @@
+=== Con los 5 ganadores elegidos con TODOS los días (resultado inflado) ===
+
+=== Hasta 12:30 · SPY QQQ MSFT IWM AAPL · 91 trades en 19 días · tocan parcial 52% ===
+  ganancia total +1,447 US$ · por trade +15.9 · por día +76 · días positivos 10 de 19
+  1ª mitad +12.5 por trade · 2ª mitad +18.7 por trade
+  capital a la vez: máximo 815 US$ · mediana por día 329 · posiciones a la vez: máx 4 · mediana 2
+  primas pagadas por día (cuenta de efectivo, sin reusar): mediana 998 · máximo 1,823 US$ · trades por día: mediana 5
+  rendimiento sobre el capital máximo: +178% en 19 días · peor día -366 · mejor día +811
+
+  día por día: ganancia · capital máximo a la vez · posiciones a la vez
+   2026-11-16     -24 US$ ·   266 US$ · 1
+   2026-11-17    -366 US$ ·   557 US$ · 2
+   2026-11-18     -93 US$ ·   346 US$ · 2
+   2026-11-19    +425 US$ ·   329 US$ · 2
+   2026-11-20    +387 US$ ·   462 US$ · 3
+   2026-11-23    -144 US$ ·   288 US$ · 2
+   2026-11-24    +199 US$ ·   368 US$ · 2
+   2026-11-25    +130 US$ ·   246 US$ · 2
+   2026-11-27      -2 US$ ·     0 US$ · 0
+   2026-11-30     +79 US$ ·   246 US$ · 1
+   2026-12-01    +102 US$ ·   328 US$ · 1
+   2026-12-02     -23 US$ ·   113 US$ · 1
+   2026-12-03     -96 US$ ·   428 US$ · 3
+   2026-12-04    -175 US$ ·   606 US$ · 3
+   2026-12-07     -24 US$ ·   341 US$ · 1
+   2026-12-08      +9 US$ ·   279 US$ · 1
+   2026-12-09    +163 US$ ·   267 US$ · 1
+   2026-12-10    +811 US$ ·   569 US$ · 2
+   2026-12-11     +88 US$ ·   815 US$ · 4
+
+=== Prueba hacia adelante: ganadores de la 1.ª mitad (hasta 2026-11-30): IWM, MRVL, MU, NVDA, QQQ, SPY ===
+  1.ª mitad (donde se eligieron): 64 trades · +1,043 US$ · +16.3 por trade
+  2.ª mitad (días nuevos): 70 trades · -307 US$ · -4.4 por trade
+  2.ª mitad · todos los tickers: 168 trades · -592 US$ · -3.5 por trade
+  ¿siguieron ganando en la 2.ª mitad? IWM +2 · MRVL -126 · MU -240 · NVDA -165 · QQQ +22 · SPY +200
+
+=== Cinta REAL (SPY, QQQ, desde el 25-nov) hasta 12:30 ===
+  SPY: 11 trades · vender en parcial -67 US$ · ganan 4/11
+  QQQ: 6 trades · vender en parcial -107 US$ · ganan 3/6
