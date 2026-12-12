@@ -789,6 +789,12 @@ class H(BaseHTTPRequestHandler):
                 desde = max(desde, int(time.time() * 1000) - 10 * 60000)
                 minimo = float((q.get("min") or ["100000"])[0] or 100000)
                 return self._json(grandes(desde, minimo))
+            if p == "/api/simulador":  # simulador-panel v1: el simulador (1 contrato en papel por gatillo) también en el panel
+                try:
+                    with urllib.request.urlopen(os.environ.get("SIM_URL", "http://simulador:8750") + "/api/simulador", timeout=8) as r:
+                        return self._enviar(200, r.read(), "application/json; charset=utf-8")
+                except Exception:  # noqa: BLE001 — el resto del Narrador sigue funcionando
+                    return self._json({"error": "simulador no disponible"}, 503)
             if p == "/api/kronos":  # kronos-json v1: trayectoria diaria de Kronos (SPY, QQQ)
                 tk = (parse_qs(u.query).get("tk") or ["SPY"])[0].upper()
                 if not tk.isalnum() or len(tk) > 8:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""simulador v1.1 — Bot simulador de CallPut Academy (PAPEL: nunca envía órdenes a ningún broker).
+"""simulador v1.2 — Bot simulador de CallPut Academy (PAPEL: nunca envía órdenes a ningún broker).
 
 Toma CADA gatillo que activa el motor con 1 contrato de opciones:
   - contrato: vencimiento más próximo (0DTE si existe) y el strike más cercano al precio de entrada del motor
@@ -259,11 +259,52 @@ def estado_api():
                 "hoy": resumen([(m, p) for r, m, p in G if r["dia"] == hoy]), "semana": resumen([(m, p) for r, m, p in G if r["dia"] >= lunes]),
                 "total": resumen([(m, p) for r, m, p in G]), "desde": todas[0]["dia"] if todas else None,
                 "dias": [{"dia": d, **resumen(v)} for d, v in sorted(dias.items())[-20:]], "posiciones": list(reversed(pos)),
+                "plan": plan_api(todas, G, hoy, lunes, n.isoformat(timespec="seconds")),   # plan-1230 v1
+                "capital_hoy": capital([r for r, _, _ in G if r["dia"] == hoy], n.isoformat(timespec="seconds")) if any(r["dia"] == hoy for r, _, _ in G) else None,
                 "por_ticker": sorted(({"tk": tk, **resumen([(m, p) for r, m, p in G if r["tk"] == tk])} for tk in {r["tk"] for r, _, _ in G}),
                                      key=lambda x: -x["parcial"]["usd"]),   # simulador v1.1: resumen por ticker desde el inicio
                 "reglas": "1 contrato por gatillo · vencimiento más próximo · strike más cercano · compra al ask, vende al bid · papel"}
     finally:
         c.close()
+
+
+# ---------------------------------------------------------------- plan-1230 v1: cuenta "Plan 12:30" (filtro de las mismas posiciones)
+PLAN = {"nombre": "Plan 12:30", "tickers": ["SPY", "QQQ", "IWM", "MSFT", "AAPL"], "hasta": "12:30",
+        "reglas": "SPY, QQQ, IWM, MSFT, AAPL · entradas hasta las 12:30 ET · 0DTE · vende todo en la parcial (si no la toca, cuando cierra el motor)"}
+
+
+def en_plan(r):
+    return r["tk"] in PLAN["tickers"] and (r["abierta_ts"] or "")[11:16] <= PLAN["hasta"] and r["vence"] == r["dia"]
+
+
+def capital(filas, ahora_iso):
+    """Máximo capital comprometido a la vez y máximo de posiciones a la vez (la plata de una venta se reusa en el día)."""
+    ev = []
+    for r in filas:
+        fin = r["parcial_ts"] or r["cierre_ts"] or ahora_iso
+        ev += [(r["abierta_ts"], 1, r["entrada"] * 100), (fin, -1, r["entrada"] * 100)]
+    n = c = mn = mc = 0
+    for _, k, v in sorted(ev, key=lambda e: (e[0], e[1])):
+        n += k; c += k * v; mn = max(mn, n); mc = max(mc, c)
+    return {"max_usd": round(mc), "max_pos": mn, "primas_usd": round(sum(r["entrada"] * 100 for r in filas))}
+
+
+def plan_api(todas, G, hoy, lunes, ahora_iso):
+    P = [(r, m, p) for r, m, p in G if en_plan(r)]
+    dias = {}
+    for r, m, p in P:
+        dias.setdefault(r["dia"], []).append((r, p))
+    porDia = [{"dia": d, "usd": round(sum(p for _, p in v if p is not None), 2), "n": len(v), "ganadoras": sum(1 for _, p in v if p and p > 0),
+               **capital([r for r, _ in v], ahora_iso)} for d, v in sorted(dias.items())]
+    sel = lambda f: [p for r, m, p in P if f(r) and p is not None]
+    res = lambda L: {"n": len(L), "usd": round(sum(L), 2), "ganadoras": sum(1 for x in L if x > 0)}
+    hoyP = [(r, p) for r, m, p in P if r["dia"] == hoy]
+    return {"nombre": PLAN["nombre"], "reglas": PLAN["reglas"], "hoy": res(sel(lambda r: r["dia"] == hoy)),
+            "semana": res(sel(lambda r: r["dia"] >= lunes)), "total": res(sel(lambda r: True)),
+            "capital_hoy": capital([r for r, _ in hoyP], ahora_iso) if hoyP else None,
+            "capital_max": max((d["max_usd"] for d in porDia), default=0), "dias": porDia[-20:],
+            "posiciones": [{"tk": r["tk"], "lado": r["lado"], "contrato": r["contrato"], "abierta_ts": r["abierta_ts"], "entrada": r["entrada"],
+                            "parcial_prima": r["parcial_prima"], "parcial_ts": r["parcial_ts"], "estado": r["estado"], "usd": p} for r, p in hoyP]}
 
 
 class H(BaseHTTPRequestHandler):

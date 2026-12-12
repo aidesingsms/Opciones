@@ -1794,7 +1794,7 @@ if (window.ACADEMIA) document.querySelectorAll('.lvtf').forEach((e) => { e.textC
 
 // ---------- simulador v1: 1 contrato en papel por cada gatillo del motor (solo CallPut Academy) ----------
 (function () {
-  if (!window.ACADEMIA) return;
+  if (!window.ACADEMIA && !location.pathname.startsWith('/oficina/')) return; // simulador-plan v1: también en el panel
   const box = document.getElementById('simc'); if (!box) return;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = (v) => v == null ? '—' : (v >= 0 ? '+' : '−') + '$' + Math.abs(v).toFixed(0);
@@ -1814,6 +1814,16 @@ if (window.ACADEMIA) document.querySelectorAll('.lvtf').forEach((e) => { e.textC
       <div class="sk">${kpi('Hoy · vendiendo cuando cierra el motor', H.motor)}${kpi('Hoy · vendiendo todo en la parcial', H.parcial)}
         <div><small>Semana · motor / parcial</small><b class="${cl(W.motor && W.motor.usd)}" style="font-size:16px">${usd(W.motor && W.motor.usd)}</b> <span>/</span> <b class="${cl(W.parcial && W.parcial.usd)}" style="font-size:16px">${usd(W.parcial && W.parcial.usd)}</b>
         <span><br>desde ${esc(S.desde || 'hoy')}: ${usd(T.motor && T.motor.usd)} / ${usd(T.parcial && T.parcial.usd)}</span></div></div>
+      ${(() => { // simulador-plan v1: cuenta Plan 12:30
+        const L = S.plan; if (!L) return '';
+        const H2 = L.hoy || {}, C2 = L.capital_hoy, W2 = L.semana || {}, T2 = L.total || {};
+        const filas2 = (L.posiciones || []).map((x) => `${esc(x.tk)} ${p2(x.entrada)}→${x.parcial_prima != null ? p2(x.parcial_prima) : '…'} <b class="${cl(x.usd)}" style="font-size:inherit">${usd(x.usd)}</b>`).join(' · ');
+        return `<div class="sk" style="border-top:1px solid var(--line);padding-top:8px"><div style="grid-column:1/-1"><small>🎯 ${esc(L.nombre)} · ${esc(L.reglas)}</small></div>
+          <div><small>Plan · hoy</small><b class="${cl(H2.usd)}">${usd(H2.usd)}</b> <span>${H2.n || 0} operaciones · ${H2.ganadoras || 0} ganadoras</span></div>
+          <div><small>Capital usado hoy</small><b style="font-size:18px">${C2 ? '$' + C2.max_usd.toLocaleString('en-US') : '—'}</b> <span>${C2 ? 'máximo a la vez · ' + C2.max_pos + ' posiciones a la vez · primas del día $' + C2.primas_usd.toLocaleString('en-US') : 'sin operaciones'}</span></div>
+          <div><small>Plan · semana / total</small><b class="${cl(W2.usd)}" style="font-size:16px">${usd(W2.usd)}</b> <span>/</span> <b class="${cl(T2.usd)}" style="font-size:16px">${usd(T2.usd)}</b> <span><br>capital máximo usado en un día: $${(L.capital_max || 0).toLocaleString('en-US')}</span></div>
+          ${filas2 ? `<div style="grid-column:1/-1"><span>${filas2}</span></div>` : ''}</div>`;
+      })()}
       ${P.length ? `<div class="st"><table><thead><tr><th>Hora</th><th>Gatillo · contrato</th><th>Prima entrada</th><th>En la parcial</th><th>Ahora / salida</th><th>$ motor</th><th>$ parcial</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>`
         : '<p class="note">Todavía no hay gatillos hoy. El simulador toma cada gatillo del motor con 1 contrato en cuanto se activa.</p>'}
       ${(() => { // simulador-ticker v1
