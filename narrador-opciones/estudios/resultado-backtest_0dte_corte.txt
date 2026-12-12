@@ -1,0 +1,76 @@
+0DTE · salida en la PARCIAL · 1 contrato por gatillo · modelo Black-Scholes validado con la cinta real de SPY/QQQ
+
+=== Entradas hasta las 12:30 · 333 trades en 20 días · tocan parcial 46% ===
+  ganancia total -1,883 US$ · por trade -5.7 · por día -94 · días positivos 9 de 20
+  1ª mitad -7.8 por trade · 2ª mitad -3.5 por trade
+  capital a la vez: máximo 2,577 US$ · mediana por día 1,272 · posiciones a la vez: máx 8 · mediana 4
+  primas pagadas por día (cuenta de efectivo, sin reusar): mediana 4,230 · máximo 7,019 US$ · trades por día: mediana 18
+  rendimiento sobre el capital máximo: -73% en 20 días · peor día -1,426 · mejor día +815
+
+=== Entradas hasta las 15:30 · 515 trades en 20 días · tocan parcial 44% ===
+  ganancia total -2,624 US$ · por trade -5.1 · por día -131 · días positivos 6 de 20
+  1ª mitad -1.2 por trade · 2ª mitad -9.0 por trade
+  capital a la vez: máximo 2,577 US$ · mediana por día 1,272 · posiciones a la vez: máx 8 · mediana 4
+  primas pagadas por día (cuenta de efectivo, sin reusar): mediana 5,443 · máximo 8,657 US$ · trades por día: mediana 26
+  rendimiento sobre el capital máximo: -102% en 20 días · peor día -1,586 · mejor día +1,283
+
+=== Todo el día · 534 trades en 20 días · tocan parcial 43% ===
+  ganancia total -2,720 US$ · por trade -5.1 · por día -136 · días positivos 6 de 20
+  1ª mitad -1.1 por trade · 2ª mitad -9.1 por trade
+  capital a la vez: máximo 2,577 US$ · mediana por día 1,272 · posiciones a la vez: máx 8 · mediana 4
+  primas pagadas por día (cuenta de efectivo, sin reusar): mediana 5,487 · máximo 8,871 US$ · trades por día: mediana 27
+  rendimiento sobre el capital máximo: -106% en 20 días · peor día -1,695 · mejor día +1,316
+
+=== Entradas desde las 12:31 (lo que se deja fuera) · 201 trades en 20 días · tocan parcial 39% ===
+  ganancia total -837 US$ · por trade -4.2 · por día -42 · días positivos 4 de 20
+  1ª mitad +9.9 por trade · 2ª mitad -18.4 por trade
+  capital a la vez: máximo 1,010 US$ · mediana por día 382 · posiciones a la vez: máx 7 · mediana 2
+  primas pagadas por día (cuenta de efectivo, sin reusar): mediana 1,121 · máximo 4,603 US$ · trades por día: mediana 9
+  rendimiento sobre el capital máximo: -83% en 20 días · peor día -389 · mejor día +1,123
+
+=== Hasta las 12:30 · solo SPY, QQQ, IWM · 53 trades en 15 días · tocan parcial 53% ===
+  ganancia total +1,072 US$ · por trade +20.2 · por día +71 · días positivos 9 de 15
+  1ª mitad +35.5 por trade · 2ª mitad +11.0 por trade
+  capital a la vez: máximo 606 US$ · mediana por día 328 · posiciones a la vez: máx 3 · mediana 1
+  primas pagadas por día (cuenta de efectivo, sin reusar): mediana 558 · máximo 1,350 US$ · trades por día: mediana 4
+  rendimiento sobre el capital máximo: +177% en 15 días · peor día -335 · mejor día +502
+
+Día por día (entradas hasta las 12:30): ganancia · capital máximo a la vez · posiciones a la vez
+  2026-11-13       +47 US$ ·    218 US$ · 1
+  2026-11-16      -303 US$ ·    971 US$ · 2
+  2026-11-17      -497 US$ ·  1,463 US$ · 4
+  2026-11-18      -739 US$ ·  1,367 US$ · 6
+  2026-11-19      +192 US$ ·  1,186 US$ · 4
+  2026-11-20       +16 US$ ·  1,437 US$ · 6
+  2026-11-23      -259 US$ ·  1,358 US$ · 2
+  2026-11-24      -529 US$ ·  1,391 US$ · 3
+  2026-11-25      +193 US$ ·    886 US$ · 4
+  2026-11-27      +588 US$ ·  1,790 US$ · 5
+  2026-11-30      -235 US$ ·    868 US$ · 4
+  2026-12-01      -163 US$ ·  1,858 US$ · 6
+  2026-12-02       +91 US$ ·  1,186 US$ · 2
+  2026-12-03        -9 US$ ·  1,500 US$ · 5
+  2026-12-04    -1,426 US$ ·  2,577 US$ · 8
+  2026-12-07        -1 US$ ·  1,107 US$ · 4
+  2026-12-08      -644 US$ ·    954 US$ · 4
+  2026-12-09      +229 US$ ·  1,007 US$ · 2
+  2026-12-10      +815 US$ ·    865 US$ · 4
+  2026-12-11      +752 US$ ·  2,420 US$ · 8
+
+Por ticker (hasta las 12:30):
+  SPY    n= 19     +653 US$ · gana 47%
+  QQQ    n= 14     +296 US$ · gana 71%
+  MSFT   n= 26     +263 US$ · gana 46%
+  IWM    n= 20     +122 US$ · gana 50%
+  AAPL   n= 12     +112 US$ · gana 50%
+  AMZN   n= 12       +0 US$ · gana 50%
+  MRVL   n= 27      -51 US$ · gana 56%
+  NVDA   n= 26     -139 US$ · gana 35%
+  MU     n= 28     -144 US$ · gana 46%
+  SPCX   n= 22     -245 US$ · gana 41%
+  PLTR   n= 25     -290 US$ · gana 52%
+  TSLA   n= 17     -298 US$ · gana 41%
+  META   n= 15     -366 US$ · gana 33%
+  GOOGL  n= 17     -465 US$ · gana 24%
+  AMD    n= 28     -659 US$ · gana 50%
+  MSTR   n= 25     -672 US$ · gana 24%
