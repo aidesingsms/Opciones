@@ -2334,7 +2334,42 @@
       if (!cur || cur.state === 'VIGILANDO') { S.trades[tk][side] = o[tk][side]; logIt(tk, side + ' ' + o[tk][side].state + ' recuperado (' + src + ')'); }
     }
   }
+  // ---------- filtro-ab v1: no activar entradas de impulso (backtest 0DTE de 534 gatillos, aprobado 11-dic-2026) ----------
+  const FAB = { on: true, volxMax: 1.5, scoreMax: 75, parcialAtr: 1.5, stopAtr: 2.5 };
+  function filtroAB(tk, side, tr, plan, b, mode) {
+    if (!FAB.on || CRYPTO.has(tk) || tr.path === 'premercado' || tr.reent) return null;
+    const why = []; let conv = null, volx = null, sc = null;
+    try { conv = conviction(tk, side).level; } catch (e) { /* sin dato */ }
+    try { volx = volxOf(tk, b); } catch (e) { /* sin dato */ }
+    try { const o = scoreOf(tk, side, plan); sc = o ? o.score : null; } catch (e) { /* sin dato */ }
+    const atr = plan.atr || atr3(tk), ent = b.c;
+    if (conv === 'ALTA') why.push('convicción ALTA');
+    if (volx != null && volx >= FAB.volxMax) why.push('volumen ' + volx.toFixed(1) + '× (≥' + FAB.volxMax + '×)');
+    if (mode === 'RUPTURA') why.push('entrada por ruptura');
+    if (sc != null && sc >= FAB.scoreMax) why.push('puntaje ' + Math.round(sc) + ' (≥' + FAB.scoreMax + ')');
+    if (!(atr > 0)) why.push('sin ATR');
+    else {
+      const pa = Math.abs(plan.partial - ent) / atr, sa = Math.abs(ent - plan.stop) / atr;
+      if (pa >= FAB.parcialAtr) why.push('parcial a ' + pa.toFixed(1) + ' ATR (≥' + FAB.parcialAtr + ')');
+      if (sa >= FAB.stopAtr) why.push('stop a ' + sa.toFixed(1) + ' ATR (≥' + FAB.stopAtr + ')');
+    }
+    return why.length ? why.join(' · ') : null;
+  }
   function activate(tk, side, tr, plan, b, mode) {
+    { const fab = filtroAB(tk, side, tr, plan, b, mode); // filtro-ab v1
+      if (fab) {
+        if (mode === 'RUPTURA') {
+          Object.assign(tr, { state: 'RETESTEO', plan, brk: b.t, wait: 0, mode: 'RETESTEO', path: 'retesteo-bloqueo', recheck: null });
+          try { verdict(tk, side, plan, b, 'RETESTEO', 'filtro A+B: ' + fab); } catch (e) { /* solo informativo */ }
+          dropPlan(tk, side);
+          logIt(tk, side + ' filtro A+B: no entra por ruptura a ' + f2(b.c) + ' (' + fab + '): espera el retesteo de ' + f2(plan.entry));
+        } else {
+          S.trades[tk][side] = { state: 'VIGILANDO', since: b.t };
+          logIt(tk, side + ' filtro A+B: retesteo descartado a ' + f2(b.c) + ' (' + fab + ')');
+        }
+        try { blockAlert(tk, side, plan, b, 'filtro A+B: ' + fab); } catch (e) { /* solo informativo */ }
+        return;
+      } }
     const sq = squeezeOf(tk); let scObj = null; try { scObj = scoreOf(tk, side, plan); } catch (e) {}
     try { verdict(tk, side, plan, b, 'ACTIVADO', null); } catch (e) {}
     Object.assign(tr, { scoreObj: scObj, state: 'ACTIVADO', side, mode, plan, at: b.t, fill: b.c, best: b.c, stopNow: plan.stop, bars: 0, conv: conviction(tk, side).level,
