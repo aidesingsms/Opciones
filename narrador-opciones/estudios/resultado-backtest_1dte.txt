@@ -1,0 +1,9 @@
+0DTE vs 1DTE · mismas 534 entradas · 20 días · venta en la parcial, mismo día · modelo Black-Scholes
+
+grupo                                           n │ 0DTE $/trade    total        mitades │ 1DTE $/trade    total        mitades  prima 1DTE
+Motor anterior (todos)                        534 │         -5.1   -2,720   -1.1/  -9.1 │        -16.1   -8,618  -14.0/ -18.2        593$
+Regla nueva (A+B + stop < 2.5 ATR)             90 │        +33.4   +3,004  +40.9/ +27.8 │        +22.0   +1,977  +27.3/ +18.1        773$
+Regla nueva + nada después de 15:30            90 │        +33.4   +3,004  +40.9/ +27.8 │        +22.0   +1,977  +27.3/ +18.1        773$
+Todos + nada después de 15:30                 515 │         -5.1   -2,624   -1.2/  -9.0 │        -15.6   -8,050  -13.6/ -17.6        584$
+
+prima 1DTE = costo medio de 1 contrato (para comparar: 0DTE 213$)
