@@ -301,7 +301,7 @@ const AG=[
  {id:'noticias',name:'Noticias',svc:'noticias · webull + haiku',c:'#ffb547',x:8.2,y:4.2,d:1,role:'Lee titulares de Webull (Fed, petróleo, aranceles, guerra, compras grandes) y el calendario macro; Haiku juzga el impacto y deja el sesgo por ticker para el motor. Solo contexto.'},
  {id:'flujo',name:'Flujo',svc:'flujo · webull',c:'#3ee08f',x:15.8,y:4.2,d:1,role:'Sigue el dinero: flujo de capital por tamaño de orden (grandes, medianas, chicas) en SPY, QQQ, TSLA y NVDA, y la actividad inusual de Webull. Sin IA: solo datos.'},
  {id:'jefe',name:'Mensajero',svc:'vigía · telegram',c:'#5aa8ff',x:20,y:11,d:-1,role:'Redacta la señal CALL/PUT y la manda a Telegram, con su parcial y cierre.'},
- {id:'narrador',name:'Aidesing Market',svc:'aidesing market · btc + polymarket',c:'#4fd1c5',x:12,y:4.2,d:1,always:true,role:'Modo sombra en el VPS nuevo: calcula las ventanas de BTC de 5 y 15 min, bloquea la llamada al 80% y la compara con el precio de Polymarket US. Solo registra; no envía órdenes.'}, /* narrador-oficina v1 */
+ {id:'narrador',name:'Bitcoin Polymarket',svc:'bitcoin · polymarket · 5m y 15m',c:'#4fd1c5',x:12,y:4.2,d:1,always:true,role:'Modo sombra en el VPS nuevo: calcula las ventanas de BTC de 5 y 15 min, bloquea la llamada al 80% y la compara con el precio de Polymarket US. Solo registra; no envía órdenes.'}, /* narrador-oficina v1 */
 ];
 const A={};
 const seatOf=a=>a.brain?[a.x,a.y]:[a.x,a.y-a.d*0.95];
@@ -569,7 +569,7 @@ function found(a){
 function screenOf(a){
   const dec=(D&&D.decisiones||[]).slice().sort((p,q)=>q.id-p.id);
   switch(a.id){
-    case'narrador':{const R=NR&&NR.record||{},fila=w=>{const r=R[w]&&R[w].hoy;return r?`<li><b>${w}</b> ${r.w}W ${r.l}L · precio PM ${r.precio==null?'—':'$'+r.precio.toFixed(2)} · PnL/acc ${r.pnl==null?'—':(r.pnl>=0?'+':'')+r.pnl.toFixed(2)}</li>`:''};return{t:'Aidesing Market vs Polymarket · hoy',html:(NR?`<div style="font:12px var(--mono);margin:2px 0 6px">BTC ${f2(NR.px)} · ${esc(nrVent(5))} · ${esc(nrVent(15))}</div><ul class="mini">${fila('5m')}${fila('15m')}</ul>`:'<p class="mini">Sin datos del VPS de Narrador.</p>')+'<p class="mini"><a href="/oficina/narrador/" style="color:var(--cyan)">Abrir Aidesing Market →</a></p>'}}
+    case'narrador':{const R=NR&&NR.record||{},fila=w=>{const r=R[w]&&R[w].hoy;return r?`<li><b>${w}</b> ${r.w}W ${r.l}L · precio PM ${r.precio==null?'—':'$'+r.precio.toFixed(2)} · PnL/acc ${r.pnl==null?'—':(r.pnl>=0?'+':'')+r.pnl.toFixed(2)}</li>`:''};return{t:'Aidesing Market vs Polymarket · hoy',html:(NR?`<div style="font:12px var(--mono);margin:2px 0 6px">BTC ${f2(NR.px)} · ${esc(nrVent(5))} · ${esc(nrVent(15))}</div><ul class="mini">${fila('5m')}${fila('15m')}</ul>`:'<p class="mini">Sin datos del VPS de Narrador.</p>')+'<p class="mini"><a href="/oficina/narrador/" style="color:var(--cyan)">Abrir Bitcoin Polymarket →</a></p>'}}
     case'precios':return{t:'Precios en vivo · esta sesión',canvas:'precios'};
     case'tm':{const r=dec.find(x=>x.tm&&x.tm.parcial);return{t:r?`${r.ticker} ${r.direccion} · 10,000 sesiones`:'Simulaciones',canvas:'tm',r}}
     case'registro':return{t:'R de los gatillos de hoy',canvas:'registro'};
@@ -762,8 +762,8 @@ function nrRec(w){const r=NR&&NR.record&&NR.record[w]&&NR.record[w].hoy;return r
 function nrVent(w){const V=NR&&NR.ventanas&&NR.ventanas[w];if(!V)return`${w}m —`;const L=V.lock;return L?`${w}m ${L.lado==='UP'?'↑':'↓'} ${nrPc(L.p)}🔒`:`${w}m ↑${nrPc(V.p_up)}`}
 async function pollNarrador(){const a=A.narrador;if(!a||Date.now()-NR_T<10000)return;NR_T=Date.now();
   try{const r=await fetch('/oficina/narrador/api/estado',{cache:'no-store',credentials:'same-origin'});if(!(r.headers.get('content-type')||'').includes('json'))throw 0;NR=await r.json();if(!NR.ok)throw 0}
-  catch(e){NR=null;setState(a,'alert','Sin respuesta del VPS de Narrador');return}
-  if(Date.now()-NR.ts>60000){setState(a,'alert','Narrador sin datos nuevos hace más de 1 min');return}
+  catch(e){NR=null;setState(a,'alert','Sin respuesta del VPS de Bitcoin Polymarket');return}
+  if(Date.now()-NR.ts>60000){setState(a,'alert','Bitcoin Polymarket sin datos nuevos hace más de 1 min');return}
   const reciente=(NR.eventos||[]).find(e=>Date.now()-e.ts<60000);
   setState(a,reciente?'alert':'work',`BTC ${f2(NR.px)} · ${nrVent(5)} · ${nrVent(15)} · hoy 5m ${nrRec('5m')} · 15m ${nrRec('15m')}`);
   for(const e of (NR.eventos||[]).slice(0,10).reverse()){const k=e.ts+e.texto;if(NR_VISTOS.has(k))continue;NR_VISTOS.add(k);if(NR_PRIMERA)continue;
