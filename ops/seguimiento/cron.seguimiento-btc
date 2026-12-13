@@ -1,0 +1,4 @@
+# seguimiento-btc v1 (13-dic-2026, pedido de Orlando): bot de Polymarket y señales BTC del Narrador -> Telegram (solo sendMessage)
+# alerta: cada 10 min, avisa solo si algo cambia · diario: reporte a las 21:07 ET (el script revisa la hora ET)
+*/10 * * * * root /usr/bin/python3 /opt/opciones/ops/seguimiento/seguimiento_btc.py alerta >> /var/log/seguimiento-btc.log 2>&1
+7 * * * * root /usr/bin/python3 /opt/opciones/ops/seguimiento/seguimiento_btc.py diario >> /var/log/seguimiento-btc.log 2>&1
