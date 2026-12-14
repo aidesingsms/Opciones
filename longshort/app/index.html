@@ -53,13 +53,13 @@
 </header>
 <main>
   <section class="card">
-    <h2>Gráfico <span class="tabs" id="tabTf"><button data-v="4h" class="on">4 h</button><button data-v="1h">1 h</button></span>
+    <h2>Gráfico <span class="tabs" id="tabTf"><button data-v="5m">5 m</button><button data-v="15m">15 m</button><button data-v="1h">1 h</button><button data-v="4h" class="on">4 h</button><button data-v="1d">Día</button><button data-v="1w">Semana</button></span>
       <span class="sub">arrastra para mover · rueda o pellizco para zoom · arrastra la escala de precios para estirar · doble clic reinicia</span></h2>
     <div id="graf"><canvas id="cv"></canvas><div id="tip"></div></div>
     <div class="ley">
       <span><i style="background:#d29922"></i>EMA 9</span><span><i style="background:#58a6ff"></i>EMA 21</span>
-      <span><i style="background:#8b949e"></i>Canal 20 velas (ruptura)</span><span><i style="background:#bc8cff"></i>EMA 200 diaria</span>
-      <span>▲▼ entradas · ✕ salidas (papel en color, último año simulado en gris)</span><span><i style="background:#f85149"></i>stop · <i style="background:#3fb950"></i>parcial</span>
+      <span><i style="background:#8b949e"></i>Canal de ruptura (20 velas de 4 h)</span><span><i style="background:#bc8cff"></i>EMA 200 diaria</span>
+      <span>▲ LONG · ▼ SHORT entradas · ✕ salidas con su R (papel en color, último año simulado en gris; etiquetas grises al hacer zoom)</span><span><i style="background:#f85149"></i>stop · <i style="background:#3fb950"></i>parcial</span>
     </div>
   </section>
   <section class="card">
@@ -114,9 +114,9 @@
       S[key] = b.dataset.v; $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); cb();
     });
   }
-  tabs('tabActivo', 'activo', () => { S.d = null; S.vista = null; cargar(); });
+  tabs('tabActivo', 'activo', () => { S.d = null; S.vista = null; cargar(); asegurarVelas(); });
   tabs('tabVer', 'ver', () => pintar());
-  tabs('tabTf', 'tf', () => { S.vista = null; S.yEsc = 1; dibujar(); });
+  tabs('tabTf', 'tf', () => { S.vista = null; S.yEsc = 1; asegurarVelas(); dibujar(); });
 
   async function cargar() {
     try {
@@ -173,71 +173,149 @@
     curva.forEach((x, i) => (i ? g.lineTo(X(i), Y(x[1])) : g.moveTo(X(i), Y(x[1])))); g.stroke();
   }
 
-  // ---------- gráfico ----------
+  // ---------- gráfico ----------  tf v2: 5m, 15m, 1h, 4h, día y semana; etiquetas LONG/SHORT
   const cv = $('cv'), ctx = cv.getContext('2d');
+  const TF = { '5m': { paso: 300, gran: 300, pags: 3, ancho: 200 }, '15m': { paso: 900, gran: 900, pags: 3, ancho: 200 },
+    '1h': { paso: 3600, ancho: 200 }, '4h': { paso: 14400, ancho: 140 }, '1d': { paso: 86400, gran: 86400, pags: 4, ancho: 180 },
+    '1w': { paso: 604800, gran: 86400, pags: 4, ancho: 120 } };
+  const CACHE = {};
+  const PROD = { BTC: 'BTC-USD', ETH: 'ETH-USD' };
+  async function bajarCoinbase(activo, gran, pags) {
+    const out = new Map(); let fin = Math.floor(Date.now() / 1000);
+    for (let p = 0; p < pags; p++) {
+      const ini = fin - 300 * gran, iso = (t) => new Date(t * 1000).toISOString();
+      const r = await fetch('https://api.exchange.coinbase.com/products/' + PROD[activo] + '/candles?granularity=' + gran + '&start=' + iso(ini) + '&end=' + iso(fin));
+      if (!r.ok) throw new Error('Coinbase ' + r.status);
+      const a = await r.json(); if (!a.length) break;
+      a.forEach((x) => out.set(x[0], { t: x[0], l: x[1], h: x[2], o: x[3], c: x[4], v: x[5] }));
+      fin = ini;
+    }
+    return [...out.values()].sort((a, b) => a.t - b.t);
+  }
+  function semanas(d1) {   // semanas que empiezan el lunes (UTC)
+    const m = new Map();
+    for (const b of d1) {
+      const dia = new Date(b.t * 1000), lunes = b.t - ((dia.getUTCDay() + 6) % 7) * 86400, w = m.get(lunes);
+      if (!w) m.set(lunes, { t: lunes, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v });
+      else { w.h = Math.max(w.h, b.h); w.l = Math.min(w.l, b.l); w.c = b.c; w.v += b.v; }
+    }
+    return [...m.values()].sort((a, b) => a.t - b.t);
+  }
+  async function asegurarVelas() {
+    const tf = S.tf, cfg = TF[tf]; if (!cfg.gran) return;
+    const k = S.activo + tf, vida = cfg.gran >= 86400 ? 600000 : 60000;
+    if (CACHE[k] && Date.now() - CACHE[k].at < vida) return;
+    if (CACHE[k] && CACHE[k].cargando) return;
+    CACHE[k] = { ...(CACHE[k] || {}), cargando: true };
+    try {
+      let v = await bajarCoinbase(S.activo, cfg.gran, cfg.pags);
+      if (tf === '1w') v = semanas(v);
+      CACHE[k] = { v, at: Date.now() };
+    } catch (e) { CACHE[k] = { v: (CACHE[k] && CACHE[k].v) || [], at: Date.now() - vida + 15000, err: e.message }; }
+    dibujar();
+  }
+  function emaArr(xs, n) { const a = 2 / (n + 1); let e = null; return xs.map((x) => (e = e == null ? x : e + a * (x - e))); }
   function datosGraf() {
     const d = S.d; if (!d || !d.versiones) return null;
-    const v = d.versiones[S.ver], velas = S.tf === '4h' ? d.velas4 : d.velas1, paso = S.tf === '4h' ? 14400 : 3600;
+    const v = d.versiones[S.ver], cfg = TF[S.tf];
+    let velas = S.tf === '4h' ? d.velas4 : S.tf === '1h' ? d.velas1 : ((CACHE[S.activo + S.tf] || {}).v || []);
+    if (S.tf === '1h' && velas.length) {   // la última vela de 1 h llega con el estado; para 1 h basta
+      velas = d.velas1;
+    }
     const ind = new Map(v.ind.map((x) => [x.t, x]));
-    return { v, velas, paso, ind };
+    return { v, velas, paso: cfg.paso, ind };
+  }
+  function idxDe(velas, t, paso) {   // vela que contiene el instante t (búsqueda binaria)
+    let lo = 0, hi = velas.length - 1, r = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (velas[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+    return r >= 0 && t < velas[r].t + paso ? r : null;
   }
   function dibujar() {
     const G = datosGraf(); if (!G) return;
     const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const { velas, paso, ind, v } = G, n = velas.length; if (!n) return;
+    const { velas, paso, ind, v } = G, n = velas.length;
+    ctx.font = '12px system-ui'; ctx.fillStyle = '#8b949e';
+    if (!n) { const c = CACHE[S.activo + S.tf]; ctx.fillText(c && c.err ? 'No se pudieron bajar las velas de Coinbase (' + c.err + ')' : 'Cargando velas…', 20, 30); asegurarVelas(); return; }
     const PR = 62, PB = 20, wPlot = W - PR, hPlot = H - PB;
-    if (!S.vista) S.vista = { fin: n + 3, ancho: Math.min(n, S.tf === '4h' ? 140 : 200) };
+    if (!S.vista) S.vista = { fin: n + 3, ancho: Math.min(n, TF[S.tf].ancho) };
     const vi = S.vista, ini = vi.fin - vi.ancho, bw = wPlot / vi.ancho;
     const X = (i) => (i - ini + 0.5) * bw;
     const vis = velas.filter((_, i) => i >= Math.floor(ini) - 1 && i <= Math.ceil(vi.fin));
+    if (!vis.length) return;
     let mn = Math.min(...vis.map((b) => b.l)), mx = Math.max(...vis.map((b) => b.h));
-    const pos = v.pos; if (pos) { mn = Math.min(mn, pos.sl, pos.tp1); mx = Math.max(mx, pos.sl, pos.tp1); }
-    const mid = (mn + mx) / 2, half = (mx - mn) / 2 * 1.08 * S.yEsc || 1; mn = mid - half; mx = mid + half;
+    const pos = v.pos; if (pos && paso <= 14400) { mn = Math.min(mn, pos.sl, pos.tp1); mx = Math.max(mx, pos.sl, pos.tp1); }
+    const mid = (mn + mx) / 2, half = (mx - mn) / 2 * 1.1 * S.yEsc || 1; mn = mid - half; mx = mid + half;
     const Y = (p) => (mx - p) / (mx - mn) * hPlot;
     ctx.font = '11px system-ui'; ctx.fillStyle = '#8b949e'; ctx.strokeStyle = '#21262d'; ctx.lineWidth = 1;
     const paso_y = niceStep((mx - mn) / 7);
     for (let y = Math.ceil(mn / paso_y) * paso_y; y < mx; y += paso_y) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(wPlot, Y(y)); ctx.stroke(); ctx.fillText(f0(y), wPlot + 4, Y(y) + 4); }
-    const idx = new Map(velas.map((b, i) => [b.t, i]));
-    // indicadores (solo existen para 4 h; en 1 h se dibujan en escalón)
-    const linea = (campo, color, dash) => {
+    const enVista = (i) => i >= ini - 1 && i <= vi.fin + 1;
+    const trazo = (vals, color, dash) => {
       ctx.strokeStyle = color; ctx.lineWidth = 1.3; ctx.setLineDash(dash || []); ctx.beginPath(); let on = false;
-      velas.forEach((b, i) => {
-        if (i < ini - 1 || i > vi.fin + 1) return;
-        const k = S.tf === '4h' ? b.t : Math.floor(b.t / 14400) * 14400, r = ind.get(k), val = r && r[campo];
-        if (val == null) { on = false; return; }
+      vals.forEach((val, i) => {
+        if (!enVista(i) || val == null) { on = false; return; }
         if (on) ctx.lineTo(X(i), Y(val)); else { ctx.moveTo(X(i), Y(val)); on = true; }
       });
       ctx.stroke(); ctx.setLineDash([]);
     };
-    linea('don_hi', '#6e7681', [4, 3]); linea('don_lo', '#6e7681', [4, 3]); linea('ema200d', '#bc8cff'); linea('ema21', '#58a6ff'); linea('ema9', '#d29922');
+    // canal de ruptura y EMA 200 D de la estrategia (velas de 4 h) en temporalidades de 4 h o menos
+    if (paso <= 14400) {
+      const de4 = (campo) => velas.map((b) => { const r = ind.get(Math.floor(b.t / 14400) * 14400); return r ? r[campo] : null; });
+      trazo(de4('don_hi'), '#6e7681', [4, 3]); trazo(de4('don_lo'), '#6e7681', [4, 3]); trazo(de4('ema200d'), '#bc8cff');
+    } else if (paso === 86400) trazo(emaArr(velas.map((b) => b.c), 200).map((x, i) => (i >= 199 ? x : null)), '#bc8cff');
+    const cierres = velas.map((b) => b.c);
+    trazo(emaArr(cierres, 21), '#58a6ff'); trazo(emaArr(cierres, 9), '#d29922');
     // velas
     velas.forEach((b, i) => {
-      if (i < ini - 1 || i > vi.fin + 1) return;
+      if (!enVista(i)) return;
       const up = b.c >= b.o, x = X(i); ctx.strokeStyle = ctx.fillStyle = up ? '#3fb950' : '#f85149';
       ctx.beginPath(); ctx.moveTo(x, Y(b.h)); ctx.lineTo(x, Y(b.l)); ctx.stroke();
       const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)); ctx.fillRect(x - Math.max(1, bw * 0.35), y1, Math.max(2, bw * 0.7), Math.max(1, y2 - y1));
     });
-    // operaciones: historial simulado (gris) y papel (color)
-    const iDe = (t) => { const k = Math.floor(t / paso) * paso; return idx.has(k) ? idx.get(k) : null; };
+    // operaciones: entradas con etiqueta LONG/SHORT y salidas con su resultado
+    const ocupadas = [];
+    const etiqueta = (x, y, txt, fondo, color, arriba) => {
+      ctx.font = 'bold 11px system-ui'; const w = ctx.measureText(txt).width + 10, h = 17;
+      let yy = arriba ? y - h - 12 : y + 12;
+      for (let k = 0; k < 4 && ocupadas.some((o) => Math.abs(o.x - x) < (o.w + w) / 2 && Math.abs(o.y - yy) < h); k++) yy += arriba ? -h - 2 : h + 2;
+      ocupadas.push({ x, y: yy, w });
+      ctx.fillStyle = fondo; ctx.fillRect(x - w / 2, yy, w, h); ctx.fillStyle = color; ctx.fillText(txt, x - w / 2 + 5, yy + 12);
+      ctx.strokeStyle = fondo; ctx.beginPath(); ctx.moveTo(x, arriba ? yy + h : yy); ctx.lineTo(x, y); ctx.stroke();
+      ctx.font = '11px system-ui';
+    };
     const marca = (o, papel) => {
-      const ie = iDe(o.t), lado = o.side === 'LONG' ? 1 : -1;
-      if (ie != null) { ctx.fillStyle = papel ? (lado > 0 ? '#3fb950' : '#f85149') : '#6e7681'; tri(X(ie), Y(o.ent) + lado * 9, lado); }
-      if (o.t_fin) { const is = iDe(o.t_fin - 1); if (is != null) { ctx.strokeStyle = papel ? (o.pnl > 0 ? '#3fb950' : '#f85149') : '#6e7681'; cruz(X(is), Y(o.salida)); } }
+      const lado = o.side === 'LONG' ? 1 : -1, ie = idxDe(velas, o.t, paso);
+      const color = lado > 0 ? '#3fb950' : '#f85149';
+      if (ie != null && enVista(ie)) {
+        const x = X(ie), y = Y(o.ent);
+        ctx.fillStyle = papel ? color : '#6e7681'; tri(x, y + lado * 9, lado);
+        if (papel || bw >= 7) etiqueta(x, y, (lado > 0 ? '▲ LONG ' : '▼ SHORT ') + f0(o.ent), papel ? color : '#30363d', papel ? '#0d1117' : '#c9d1d9', lado < 0);
+      }
+      if (o.t_fin) {
+        const is = idxDe(velas, o.t_fin - 1, paso);
+        if (is != null && enVista(is)) {
+          const x = X(is), y = Y(o.salida), gana = o.pnl > 0;
+          ctx.strokeStyle = papel ? (gana ? '#3fb950' : '#f85149') : '#8b949e'; cruz(x, y);
+          if (papel || bw >= 7) etiqueta(x, y, '✕ ' + (o.r > 0 ? '+' : '') + o.r.toFixed(2) + 'R', papel ? (gana ? '#238636' : '#da3633') : '#30363d', '#fff', lado > 0);
+        }
+      }
     };
     (v.hist.ops || []).forEach((o) => marca(o, false)); v.ops.forEach((o) => marca(o, true));
     if (pos) {
       const nivel = (p, c, t) => { ctx.strokeStyle = c; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(wPlot, Y(p)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = c; ctx.fillText(t + ' ' + f0(p), 6, Y(p) - 3); };
-      nivel(pos.ent, '#c9d1d9', 'entrada'); nivel(pos.sl, '#f85149', 'stop'); if (!pos.half) nivel(pos.tp1, '#3fb950', 'parcial');
+      nivel(pos.ent, '#c9d1d9', pos.side + ' entrada'); nivel(pos.sl, '#f85149', 'stop'); if (!pos.half) nivel(pos.tp1, '#3fb950', 'parcial');
       marca(pos, true);
     }
     const px = S.d.precio && S.d.precio.p;
-    if (px) { ctx.fillStyle = '#1f6feb'; ctx.fillRect(wPlot, Y(px) - 8, PR, 16); ctx.fillStyle = '#fff'; ctx.fillText(f0(px), wPlot + 4, Y(px) + 4); }
+    if (px && px > mn && px < mx) { ctx.fillStyle = '#1f6feb'; ctx.fillRect(wPlot, Y(px) - 8, PR, 16); ctx.fillStyle = '#fff'; ctx.fillText(f0(px), wPlot + 4, Y(px) + 4); }
     // eje de tiempo
-    ctx.fillStyle = '#8b949e'; const cada = Math.max(1, Math.round(90 / bw));
-    velas.forEach((b, i) => { if (i < ini || i > vi.fin || i % cada) return; ctx.fillText(fet.format(new Date(b.t * 1000)).replace(',', ''), X(i) - 30, H - 5); });
+    ctx.fillStyle = '#8b949e'; const cada = Math.max(1, Math.round(95 / bw));
+    velas.forEach((b, i) => { if (i < ini || i > vi.fin || i % cada) return; ctx.fillText(fechaEje(b.t), X(i) - 30, H - 5); });
     S.geo = { X, Y, ini, bw, mn, mx, hPlot, wPlot, velas };
   }
+  const fdia = new Intl.DateTimeFormat('es-US', { timeZone: 'UTC', day: '2-digit', month: 'short', year: '2-digit' });
+  const fechaEje = (t) => TF[S.tf].paso >= 86400 ? fdia.format(new Date(t * 1000)) : fet.format(new Date(t * 1000)).replace(',', '');
   function tri(x, y, lado) { ctx.beginPath(); ctx.moveTo(x, y - lado * 6); ctx.lineTo(x - 5, y + lado * 3); ctx.lineTo(x + 5, y + lado * 3); ctx.closePath(); ctx.fill(); }
   function cruz(x, y) { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4); ctx.stroke(); ctx.lineWidth = 1; }
   function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
@@ -267,10 +345,10 @@
   function limitar() { const n = S.geo ? S.geo.velas.length : 600; S.vista.fin = Math.min(n + S.vista.ancho * 0.5, Math.max(S.vista.ancho * 0.3, S.vista.fin)); }
   function tip(x) {
     const g = S.geo; if (!g) return; const i = Math.floor(g.ini + x / g.bw), b = g.velas[i]; if (!b) { $('tip').textContent = ''; return; }
-    $('tip').textContent = hora(b.t) + ' · A ' + f0(b.o) + ' · M ' + f0(b.h) + ' · m ' + f0(b.l) + ' · C ' + f0(b.c) + ' (' + sg((b.c / b.o - 1) * 100) + ' %)';
+    $('tip').textContent = (TF[S.tf].paso >= 86400 ? fechaEje(b.t) : hora(b.t)) + ' · A ' + f0(b.o) + ' · M ' + f0(b.h) + ' · m ' + f0(b.l) + ' · C ' + f0(b.c) + ' (' + sg((b.c / b.o - 1) * 100) + ' %)';
   }
   addEventListener('resize', () => { dibujar(); });
-  cargar(); setInterval(cargar, 30000);
+  cargar(); setInterval(() => { cargar(); asegurarVelas(); }, 30000);
 }
 </script>
 <script src="/oficina/nav.js" defer></script><!-- nav v1 -->
