@@ -1,0 +1,55 @@
+== correr_confluencia ==
+
+=== ORIGINAL Binance.US: 2025-08-11 a 2026-12-14 · comprar y mantener -60.6% ===
+Confluencia + Régimen + Macro (maker 0.02%)    ops   69 · gana  46.4% · PF  1.56 · retorno   +32.3% · caída  -11.6% · Sharpe +1.45 · long +369 short +2864 · tendencia +2575 rango +657
+Confluencia + Régimen + Macro (taker 0.05%)    ops   69 · gana  46.4% · PF  1.47 · retorno   +27.4% · caída  -11.9% · Sharpe +1.26 · long +264 short +2474 · tendencia +2210 rango +529
+Confluencia sin Macro (maker)                  ops  121 · gana  41.3% · PF  1.25 · retorno   +28.3% · caída  -18.6% · Sharpe +1.03 · long -806 short +3637 · tendencia +2041 rango +790
+Cruce SMA 20 (taker)                           ops  310 · gana  25.8% · PF  0.93 · retorno   -14.7% · caída  -35.7% · Sharpe -0.31 · long -2231 short +705 · tendencia -553 rango +1428
+  control: misma señal, dirección al azar      retorno mediano -2.6% (rango -24.3% a +24.4%)
+
+=== VALIDACIÓN Coinbase (antes de la ventana): 2021-11-12 a 2025-08-11 · comprar y mantener +86.5% ===
+Confluencia + Régimen + Macro (maker 0.02%)    ops  203 · gana  41.9% · PF  1.35 · retorno   +78.9% · caída  -17.6% · Sharpe +1.08 · long +8386 short -495 · tendencia +7901 rango -10
+Confluencia + Régimen + Macro (taker 0.05%)    ops  203 · gana  41.9% · PF  1.28 · retorno   +63.5% · caída  -19.2% · Sharpe +0.92 · long +7034 short -680 · tendencia +6631 rango -277
+Confluencia sin Macro (maker)                  ops  311 · gana  39.2% · PF  1.19 · retorno   +68.0% · caída  -27.4% · Sharpe +0.81 · long +8678 short -1877 · tendencia +7169 rango -367
+Cruce SMA 20 (taker)                           ops  999 · gana  22.0% · PF  0.89 · retorno   -46.3% · caída  -51.5% · Sharpe -0.55 · long -3101 short -1532 · tendencia +147 rango +926
+  control: misma señal, dirección al azar      retorno mediano +47.6% (rango -25.3% a +142.6%)
+
+=== MISMA VENTANA con Coinbase (control de fuente): 2025-08-11 a 2026-12-14 · comprar y mantener -60.6% ===
+Confluencia + Régimen + Macro (maker 0.02%)    ops   69 · gana  46.4% · PF  1.49 · retorno   +30.3% · caída  -13.8% · Sharpe +1.40 · long +758 short +2268 · tendencia +2778 rango +248
+Confluencia + Régimen + Macro (taker 0.05%)    ops   69 · gana  46.4% · PF  1.41 · retorno   +25.5% · caída  -14.1% · Sharpe +1.21 · long +628 short +1926 · tendencia +2416 rango +138
+Confluencia sin Macro (maker)                  ops  120 · gana  40.0% · PF  1.20 · retorno   +21.3% · caída  -17.4% · Sharpe +0.81 · long +349 short +1785 · tendencia +1908 rango +226
+Cruce SMA 20 (taker)                           ops  304 · gana  25.3% · PF  0.88 · retorno   -25.0% · caída  -39.3% · Sharpe -0.71 · long -2312 short -188 · tendencia +30 rango +2159
+  control: misma señal, dirección al azar      retorno mediano +4.1% (rango -11.5% a +39.0%)
+== robustez_confluencia ==
+BASE completo: ops 272 · retorno +133.1% · caída -17.6% · PF 1.39 · Sharpe 1.16
+Azar (50): mediana +58.0% · p90 +163.7% · máx +327.3% · el azar iguala o supera a la base en 16% de los casos
+
+Por año (pnl en $ sobre $10,000 iniciales, interés compuesto):
+      ops     pnl  gana
+anio                   
+2021    8  -543.0    25
+2022   41  1731.0    44
+2023   59  3993.0    44
+2024   60   889.0    40
+2025   60  3259.0    45
+2026   44  3977.0    45
+
+Parámetros vecinos (retorno total %, caída %):
+  SL 1.25     ops  294 ·  +207.8% · caída  -21.1% · PF 1.44
+  SL 1.75     ops  269 ·  +100.5% · caída  -16.9% · PF 1.36
+  SL 2.0      ops  251 ·   +76.9% · caída  -18.0% · PF 1.33
+  TP1 2.5     ops  296 ·  +111.1% · caída  -19.4% · PF 1.32
+  TP1 3.5     ops  259 ·  +124.9% · caída  -18.5% · PF 1.36
+  TP1 2.0     ops  328 ·   +95.8% · caída  -20.6% · PF 1.29
+  trail 0.75  ops  279 ·  +149.7% · caída  -19.0% · PF 1.42
+  trail 1.5   ops  256 ·  +133.2% · caída  -16.0% · PF 1.41
+  trail 2.0   ops  249 ·  +121.4% · caída  -16.5% · PF 1.4
+  tiempo 3    ops  273 ·  +122.2% · caída  -17.1% · PF 1.39
+  tiempo 8    ops  271 ·  +126.1% · caída  -18.7% · PF 1.38
+  riesgo 1%   ops  272 ·   +77.5% · caída  -11.9% · PF 1.39
+  ADX 22      ops  256 ·  +135.0% · caída  -17.9% · PF 1.38
+  ADX 30      ops  285 ·  +141.4% · caída  -16.7% · PF 1.41
+  solo TENDENCIA (sin rango) ops 216 · +126.2% · caída -14.3% · PF 1.44
+== costos_confluencia ==
+maker en todo (como el original)   retorno +133.1% · días medios por operación 2.2 · funding aprox $1,479 → retorno con funding ≈ +118.3%
+taker en todo (peor caso)          retorno +105.3% · días medios por operación 2.2 · funding aprox $1,380 → retorno con funding ≈ +91.5%

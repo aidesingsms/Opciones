@@ -23,3 +23,12 @@ Conclusión: no hay base para un bot de perpetuos. La ventaja medida está en lo
    (ruptura de 20 velas, retroceso a la EMA 20). 1 h (5 años), 15 min (2.5 años), 5 min (1.5 años): R bruto −0.10 a +0.10,
    sin superar a la dirección al azar; ADX no mejora y Hurst reduce casos sin mejorar. Nada pasa ni con costo maker.
    Resultado: `resultado_formula.txt`.
+
+5. `confluencia.py` (14-dic, código que pasó Orlando; solo se cambió el User-Agent que se hacía pasar por Google):
+   4 h, EMA 200 D, régimen ADX/ER/Hurst, ruptura en TENDENCIA y reversión en RANGO, SL 1.5 ATR, 50 % en 3 ATR,
+   trailing 1 ATR, riesgo 1.5 % por operación con nocional ≤2×. **Primera que pasa**: +32 % en su ventana
+   (ago-2025 a dic-2026, BTC −61 %), +79 % en nov-2021 a ago-2025 que no vio, positiva cada año 2022-2026,
+   estable con parámetros vecinos. Completo 5 años: +133 % maker, ≈+92 % con taker y funding; caída máx ≈ −18 %.
+   Ojo: con dirección al azar y las mismas salidas da +58 % (mediana): buena parte de la ventaja está en la salida.
+   Lo que aporta es la TENDENCIA (el RANGO ≈ 0). Siguiente paso: sombra en papel. Necesita venv con pandas
+   (`python3 -m venv venv && venv/bin/pip install numpy pandas requests`). Resultado: `resultado_confluencia.txt`.
