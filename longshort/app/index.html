@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Long Short BTC</title>
+<style>
+  :root { --bg:#0d1117; --pan:#161b22; --bor:#30363d; --tx:#c9d1d9; --mu:#8b949e; --up:#3fb950; --dn:#f85149; --az:#58a6ff; --am:#d29922; --mo:#bc8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { padding:12px 16px; border-bottom:1px solid var(--bor); display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
+  h1 { font-size:19px; margin:0; }
+  .sub { color:var(--mu); font-size:12px; }
+  .tabs { display:flex; gap:4px; }
+  .tabs button { all:unset; cursor:pointer; padding:5px 11px; border-radius:7px; border:1px solid var(--bor); color:var(--tx); font-size:13px; }
+  .tabs button.on { background:#1f6feb; border-color:#1f6feb; color:#fff; }
+  .px { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  main { padding:12px 16px 70px; display:grid; gap:12px; grid-template-columns: minmax(0,2.1fr) minmax(300px,1fr); max-width:1500px; }
+  @media (max-width:980px) { main { grid-template-columns: 1fr; padding:10px 8px 70px; } }
+  .card { background:var(--pan); border:1px solid var(--bor); border-radius:10px; padding:12px; min-width:0; }
+  .card h2 { font-size:14px; margin:0 0 8px; color:#e6edf3; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .full { grid-column:1 / -1; }
+  #graf { position:relative; height:min(62vh,560px); min-height:330px; touch-action:none; user-select:none; }
+  #graf canvas { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; }
+  #tip { position:absolute; top:6px; left:8px; font-size:12px; color:var(--mu); pointer-events:none; font-variant-numeric:tabular-nums; }
+  .ley { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--mu); margin-top:6px; }
+  .ley i { display:inline-block; width:14px; height:3px; vertical-align:middle; margin-right:4px; border-radius:2px; }
+  ul.narr { margin:0; padding-left:18px; } ul.narr li { margin:3px 0; }
+  .libros { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .libro { border:1px solid var(--bor); border-radius:8px; padding:8px; cursor:pointer; }
+  .libro.on { border-color:#1f6feb; box-shadow:0 0 0 1px #1f6feb inset; }
+  .libro .n { font-size:12px; color:var(--mu); }
+  .libro .v { font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  th, td { padding:5px 6px; border-bottom:1px solid #21262d; text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--mu); font-weight:500; }
+  .tabla { overflow-x:auto; }
+  .up { color:var(--up); } .dn { color:var(--dn); } .mu { color:var(--mu); } .am { color:var(--am); }
+  .chip { font-size:11px; padding:2px 7px; border-radius:20px; border:1px solid var(--bor); color:var(--mu); }
+  .chip.t { color:var(--up); border-color:#238636; } .chip.r { color:var(--am); border-color:#9e6a03; }
+  .aviso { background:#2d2208; border:1px solid #9e6a03; color:#e3b341; border-radius:8px; padding:8px 10px; font-size:13px; }
+  details summary { cursor:pointer; color:var(--az); }
+  .err { color:var(--dn); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Long Short BTC</h1><div class="sub">Estrategia confluencia · sombra en papel · <b>no envía órdenes</b></div></div>
+  <div class="tabs" id="tabActivo"><button data-v="BTC" class="on">BTC</button><button data-v="ETH">ETH</button></div>
+  <div class="tabs" id="tabVer"><button data-v="original" class="on">Original</button><button data-v="C">Versión C</button></div>
+  <div><span class="px" id="px">—</span> <span class="sub" id="act"></span></div>
+</header>
+<main>
+  <section class="card">
+    <h2>Gráfico <span class="tabs" id="tabTf"><button data-v="4h" class="on">4 h</button><button data-v="1h">1 h</button></span>
+      <span class="sub">arrastra para mover · rueda o pellizco para zoom · arrastra la escala de precios para estirar · doble clic reinicia</span></h2>
+    <div id="graf"><canvas id="cv"></canvas><div id="tip"></div></div>
+    <div class="ley">
+      <span><i style="background:#d29922"></i>EMA 9</span><span><i style="background:#58a6ff"></i>EMA 21</span>
+      <span><i style="background:#8b949e"></i>Canal 20 velas (ruptura)</span><span><i style="background:#bc8cff"></i>EMA 200 diaria</span>
+      <span>▲▼ entradas · ✕ salidas (papel en color, último año simulado en gris)</span><span><i style="background:#f85149"></i>stop · <i style="background:#3fb950"></i>parcial</span>
+    </div>
+  </section>
+  <section class="card">
+    <h2>🎙️ Narrador <span class="chip" id="reg">—</span></h2>
+    <ul class="narr" id="narr"><li class="mu">Cargando…</li></ul>
+    <p class="sub" id="fund" style="margin:10px 0 0"></p>
+  </section>
+  <section class="card">
+    <h2>📒 Libros en papel <span class="sub" id="inicio"></span></h2>
+    <div class="libros" id="libros"></div>
+    <div id="posAbierta" style="margin-top:10px"></div>
+  </section>
+  <section class="card">
+    <h2>🧪 Último año simulado (mismas reglas, con costos)</h2>
+    <div id="hist"></div>
+  </section>
+  <section class="card full">
+    <h2>Operaciones en papel</h2>
+    <div class="tabla" id="opsPapel"></div>
+  </section>
+  <section class="card full">
+    <details><summary>¿Cómo funciona la estrategia?</summary>
+      <ul class="narr">
+        <li><b>Macro:</b> solo LONG si el cierre diario de ayer está sobre la EMA 200 diaria; solo SHORT si está debajo.</li>
+        <li><b>Régimen (original):</b> TENDENCIA con ADX ≥ 26 y ER ≥ 0.35 → busca rupturas (cierre fuera del canal de 20 velas, EMA 9 vs 21, RSI con volumen; 2 de 3).
+          RANGO con ADX &lt; 25, ER &lt; 0.32 y Hurst ≤ 0.52 → busca extremos de Bollinger, z y RSI (2 de 3), sale a las 5 velas.</li>
+        <li><b>Versión C:</b> solo tendencia, régimen solo con ER ≥ 0.35. Mejor en el backtest pero elegida mirando los datos: el papel decide.</li>
+        <li><b>Salidas:</b> stop 1.5 ATR; 50 % en 3 ATR (2 R) y stop a la entrada; el resto con stop móvil a 1 ATR del mejor precio. Vigilado cada hora.</li>
+        <li><b>Tamaño:</b> riesgo 1 % del capital por operación, nocional máximo 2×. Costos: entrada y parcial con orden límite (0.02 %), stops 0.05 % + 0.03 % de deslizamiento, funding 0.01 % cada 8 h.</li>
+        <li><b>Backtest 5 años (riesgo 1.5 %, costos reales):</b> BTC +13 %/año (caída −20 %), ETH +12 %/año; BTC+ETH juntos +13 %/año con caída −13 %. Falla en SOL. Años planos posibles (2024 en BTC).</li>
+      </ul>
+    </details>
+  </section>
+</main>
+<script>
+{
+  'use strict';
+  const BASE = location.pathname.replace(/\/index\.html$/, '').replace(/\/$/, '');
+  const S = { activo: 'BTC', ver: 'original', tf: '4h', d: null, vista: null, yEsc: 1 };
+  const $ = (id) => document.getElementById(id);
+  const f0 = (x) => x == null ? '—' : x.toLocaleString('es-US', { maximumFractionDigits: 0 });
+  const f2 = (x) => x == null ? '—' : x.toLocaleString('es-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sg = (x, d = 2) => x == null ? '—' : (x > 0 ? '+' : '') + x.toFixed(d);
+  const cls = (x) => x > 0 ? 'up' : x < 0 ? 'dn' : 'mu';
+  const fet = new Intl.DateTimeFormat('es-US', { timeZone: 'America/New_York', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const hora = (t) => t ? fet.format(new Date(t * 1000)) : '—';
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  function tabs(id, key, cb) {
+    $(id).addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      S[key] = b.dataset.v; $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); cb();
+    });
+  }
+  tabs('tabActivo', 'activo', () => { S.d = null; S.vista = null; cargar(); });
+  tabs('tabVer', 'ver', () => pintar());
+  tabs('tabTf', 'tf', () => { S.vista = null; S.yEsc = 1; dibujar(); });
+
+  async function cargar() {
+    try {
+      const r = await fetch(BASE + '/api/estado?activo=' + S.activo, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      S.d = await r.json(); pintar();
+    } catch (e) { $('act').innerHTML = '<span class="err">sin conexión con el servicio (' + esc(e.message) + ')</span>'; }
+  }
+
+  function pintar() {
+    const d = S.d; if (!d) return;
+    if (!d.versiones) { $('narr').innerHTML = '<li class="mu">' + esc(d.msg || 'Cargando…') + '</li>'; return; }
+    const v = d.versiones[S.ver];
+    $('px').textContent = d.precio ? f2(d.precio.p) : '—';
+    $('act').innerHTML = 'act. ' + hora(d.act) + (d.error ? ' · <span class="err">' + esc(d.error) + '</span>' : '');
+    const u = v.ult, rn = { TREND: ['TENDENCIA', 't'], RANGE: ['RANGO', 'r'], NEUTRAL: ['NEUTRO', ''] }[u.regime];
+    $('reg').textContent = rn[0] + ' · ' + (u.macro_bull ? 'solo LONG' : 'solo SHORT'); $('reg').className = 'chip ' + rn[1];
+    $('narr').innerHTML = v.narrador.map((x) => '<li>' + esc(x) + '</li>').join('');
+    $('fund').textContent = d.narrador_funding || '';
+    $('inicio').textContent = 'desde ' + hora(d.inicio_papel);
+    $('libros').innerHTML = Object.entries(d.versiones).map(([k, x]) => {
+      const rt = x.ops.reduce((a, o) => a + o.r, 0), g = x.ops.length ? Math.round(x.ops.filter((o) => o.pnl > 0).length / x.ops.length * 100) : null;
+      return '<div class="libro' + (k === S.ver ? ' on' : '') + '" data-v="' + k + '"><div class="n">' + esc(x.nombre) + '</div>' +
+        '<div class="v ' + cls(x.capital - 10000) + '">$' + f0(x.capital) + '</div>' +
+        '<div class="sub">' + x.ops.length + ' ops · R ' + sg(rt) + (g != null ? ' · gana ' + g + ' %' : '') + (x.pos ? ' · <b class="am">' + x.pos.side + ' abierta</b>' : '') + '</div></div>';
+    }).join('');
+    $('libros').querySelectorAll('.libro').forEach((el) => el.onclick = () => { S.ver = el.dataset.v; $('tabVer').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.ver)); pintar(); });
+    const p = v.pos, px = d.precio ? d.precio.p : null;
+    if (p) {
+      const lado = p.side === 'LONG' ? 1 : -1, r = px ? lado * (px - p.ent) / Math.abs(p.ent - p.sl0) : null;
+      $('posAbierta').innerHTML = '<div class="tabla"><table><tr><th>Abierta</th><th>Entrada</th><th>Stop</th><th>Parcial</th><th>R ahora</th></tr><tr><td class="' + (lado > 0 ? 'up' : 'dn') + '">' +
+        p.side + ' · ' + hora(p.t) + '</td><td>' + f0(p.ent) + '</td><td class="dn">' + f0(p.sl) + '</td><td class="up">' + (p.half ? 'hecha' : f0(p.tp1)) + '</td><td class="' + cls(r) + '">' + sg(r) + '</td></tr></table></div>';
+    } else $('posAbierta').innerHTML = '<p class="sub">Sin posición abierta en ' + esc(v.nombre) + '.</p>';
+    const h = v.hist, hg = h.gana == null ? '—' : Math.round(h.gana) + ' %';
+    $('hist').innerHTML = '<p style="margin:0 0 6px">Capital $10,000 → <b class="' + cls(h.capital - 10000) + '">$' + f0(h.capital) + '</b> (' + sg((h.capital / 10000 - 1) * 100, 1) + ' %) · ' +
+      h.ops.length + ' ops · gana ' + hg + ' · R total ' + sg(h.r_total) + '</p><canvas id="spark" style="width:100%;height:70px"></canvas>' +
+      '<p class="sub" style="margin:6px 0 0">Referencia, no papel: reconstruido con las velas del último año.</p>';
+    spark($('spark'), h.curva);
+    $('opsPapel').innerHTML = v.ops.length ? '<table><tr><th>Entrada</th><th>Lado</th><th>Precio</th><th>Salida</th><th>Motivo</th><th>Precio</th><th>R</th><th>$</th><th>Funding</th></tr>' +
+      v.ops.slice().reverse().map((o) => '<tr><td>' + hora(o.t) + '</td><td class="' + (o.side === 'LONG' ? 'up' : 'dn') + '">' + o.side + '</td><td>' + f0(o.ent) + '</td><td>' + hora(o.t_fin) +
+        '</td><td>' + esc(o.motivo) + '</td><td>' + f0(o.salida) + '</td><td class="' + cls(o.r) + '">' + sg(o.r) + '</td><td class="' + cls(o.pnl) + '">' + sg(o.pnl, 0) + '</td><td class="mu">' + f2(o.funding) + '</td></tr>').join('') + '</table>'
+      : '<p class="sub">Todavía no hay operaciones en papel. La estrategia opera ~1 vez por semana por activo; cada señal llega también por Telegram.</p>';
+    dibujar();
+  }
+
+  function spark(cv, curva) {
+    if (!cv || !curva || curva.length < 2) return;
+    const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const ys = curva.map((x) => x[1]), mn = Math.min(...ys, 10000), mx = Math.max(...ys, 10000);
+    const X = (i) => i / (curva.length - 1) * (W - 4) + 2, Y = (v) => H - 4 - (v - mn) / (mx - mn || 1) * (H - 8);
+    g.strokeStyle = '#30363d'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(0, Y(10000)); g.lineTo(W, Y(10000)); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = ys[ys.length - 1] >= 10000 ? '#3fb950' : '#f85149'; g.lineWidth = 1.5; g.beginPath();
+    curva.forEach((x, i) => (i ? g.lineTo(X(i), Y(x[1])) : g.moveTo(X(i), Y(x[1])))); g.stroke();
+  }
+
+  // ---------- gráfico ----------
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  function datosGraf() {
+    const d = S.d; if (!d || !d.versiones) return null;
+    const v = d.versiones[S.ver], velas = S.tf === '4h' ? d.velas4 : d.velas1, paso = S.tf === '4h' ? 14400 : 3600;
+    const ind = new Map(v.ind.map((x) => [x.t, x]));
+    return { v, velas, paso, ind };
+  }
+  function dibujar() {
+    const G = datosGraf(); if (!G) return;
+    const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const { velas, paso, ind, v } = G, n = velas.length; if (!n) return;
+    const PR = 62, PB = 20, wPlot = W - PR, hPlot = H - PB;
+    if (!S.vista) S.vista = { fin: n + 3, ancho: Math.min(n, S.tf === '4h' ? 140 : 200) };
+    const vi = S.vista, ini = vi.fin - vi.ancho, bw = wPlot / vi.ancho;
+    const X = (i) => (i - ini + 0.5) * bw;
+    const vis = velas.filter((_, i) => i >= Math.floor(ini) - 1 && i <= Math.ceil(vi.fin));
+    let mn = Math.min(...vis.map((b) => b.l)), mx = Math.max(...vis.map((b) => b.h));
+    const pos = v.pos; if (pos) { mn = Math.min(mn, pos.sl, pos.tp1); mx = Math.max(mx, pos.sl, pos.tp1); }
+    const mid = (mn + mx) / 2, half = (mx - mn) / 2 * 1.08 * S.yEsc || 1; mn = mid - half; mx = mid + half;
+    const Y = (p) => (mx - p) / (mx - mn) * hPlot;
+    ctx.font = '11px system-ui'; ctx.fillStyle = '#8b949e'; ctx.strokeStyle = '#21262d'; ctx.lineWidth = 1;
+    const paso_y = niceStep((mx - mn) / 7);
+    for (let y = Math.ceil(mn / paso_y) * paso_y; y < mx; y += paso_y) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(wPlot, Y(y)); ctx.stroke(); ctx.fillText(f0(y), wPlot + 4, Y(y) + 4); }
+    const idx = new Map(velas.map((b, i) => [b.t, i]));
+    // indicadores (solo existen para 4 h; en 1 h se dibujan en escalón)
+    const linea = (campo, color, dash) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 1.3; ctx.setLineDash(dash || []); ctx.beginPath(); let on = false;
+      velas.forEach((b, i) => {
+        if (i < ini - 1 || i > vi.fin + 1) return;
+        const k = S.tf === '4h' ? b.t : Math.floor(b.t / 14400) * 14400, r = ind.get(k), val = r && r[campo];
+        if (val == null) { on = false; return; }
+        if (on) ctx.lineTo(X(i), Y(val)); else { ctx.moveTo(X(i), Y(val)); on = true; }
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    linea('don_hi', '#6e7681', [4, 3]); linea('don_lo', '#6e7681', [4, 3]); linea('ema200d', '#bc8cff'); linea('ema21', '#58a6ff'); linea('ema9', '#d29922');
+    // velas
+    velas.forEach((b, i) => {
+      if (i < ini - 1 || i > vi.fin + 1) return;
+      const up = b.c >= b.o, x = X(i); ctx.strokeStyle = ctx.fillStyle = up ? '#3fb950' : '#f85149';
+      ctx.beginPath(); ctx.moveTo(x, Y(b.h)); ctx.lineTo(x, Y(b.l)); ctx.stroke();
+      const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)); ctx.fillRect(x - Math.max(1, bw * 0.35), y1, Math.max(2, bw * 0.7), Math.max(1, y2 - y1));
+    });
+    // operaciones: historial simulado (gris) y papel (color)
+    const iDe = (t) => { const k = Math.floor(t / paso) * paso; return idx.has(k) ? idx.get(k) : null; };
+    const marca = (o, papel) => {
+      const ie = iDe(o.t), lado = o.side === 'LONG' ? 1 : -1;
+      if (ie != null) { ctx.fillStyle = papel ? (lado > 0 ? '#3fb950' : '#f85149') : '#6e7681'; tri(X(ie), Y(o.ent) + lado * 9, lado); }
+      if (o.t_fin) { const is = iDe(o.t_fin - 1); if (is != null) { ctx.strokeStyle = papel ? (o.pnl > 0 ? '#3fb950' : '#f85149') : '#6e7681'; cruz(X(is), Y(o.salida)); } }
+    };
+    (v.hist.ops || []).forEach((o) => marca(o, false)); v.ops.forEach((o) => marca(o, true));
+    if (pos) {
+      const nivel = (p, c, t) => { ctx.strokeStyle = c; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(wPlot, Y(p)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = c; ctx.fillText(t + ' ' + f0(p), 6, Y(p) - 3); };
+      nivel(pos.ent, '#c9d1d9', 'entrada'); nivel(pos.sl, '#f85149', 'stop'); if (!pos.half) nivel(pos.tp1, '#3fb950', 'parcial');
+      marca(pos, true);
+    }
+    const px = S.d.precio && S.d.precio.p;
+    if (px) { ctx.fillStyle = '#1f6feb'; ctx.fillRect(wPlot, Y(px) - 8, PR, 16); ctx.fillStyle = '#fff'; ctx.fillText(f0(px), wPlot + 4, Y(px) + 4); }
+    // eje de tiempo
+    ctx.fillStyle = '#8b949e'; const cada = Math.max(1, Math.round(90 / bw));
+    velas.forEach((b, i) => { if (i < ini || i > vi.fin || i % cada) return; ctx.fillText(fet.format(new Date(b.t * 1000)).replace(',', ''), X(i) - 30, H - 5); });
+    S.geo = { X, Y, ini, bw, mn, mx, hPlot, wPlot, velas };
+  }
+  function tri(x, y, lado) { ctx.beginPath(); ctx.moveTo(x, y - lado * 6); ctx.lineTo(x - 5, y + lado * 3); ctx.lineTo(x + 5, y + lado * 3); ctx.closePath(); ctx.fill(); }
+  function cruz(x, y) { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4); ctx.stroke(); ctx.lineWidth = 1; }
+  function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+
+  // interacción: arrastrar (tiempo), escala de precios (estirar), rueda/pellizco (zoom), doble clic (reinicio)
+  const punteros = new Map(); let arr = null, pinch = null;
+  cv.addEventListener('pointerdown', (e) => {
+    cv.setPointerCapture(e.pointerId); punteros.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    if (punteros.size === 2) { const [a, b] = [...punteros.values()]; pinch = { d: Math.abs(a.x - b.x) || 1, ancho: S.vista.ancho }; arr = null; }
+    else arr = { x: e.offsetX, y: e.offsetY, fin: S.vista && S.vista.fin, yEsc: S.yEsc, eje: S.geo && e.offsetX > S.geo.wPlot };
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (punteros.has(e.pointerId)) punteros.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    if (pinch && punteros.size === 2) { const [a, b] = [...punteros.values()]; zoom(pinch.ancho * pinch.d / (Math.abs(a.x - b.x) || 1), true); return; }
+    if (arr && S.geo) {
+      if (arr.eje) S.yEsc = Math.min(5, Math.max(0.2, arr.yEsc * Math.exp((e.offsetY - arr.y) / 150)));
+      else S.vista.fin = arr.fin - (e.offsetX - arr.x) / S.geo.bw;
+      limitar(); dibujar(); return;
+    }
+    tip(e.offsetX);
+  });
+  const soltar = (e) => { punteros.delete(e.pointerId); if (punteros.size < 2) pinch = null; if (!punteros.size) arr = null; };
+  cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); if (S.vista) zoom(S.vista.ancho * (e.deltaY > 0 ? 1.12 : 0.89)); }, { passive: false });
+  cv.addEventListener('dblclick', () => { S.vista = null; S.yEsc = 1; dibujar(); });
+  function zoom(ancho, abs) { S.vista.ancho = Math.min(600, Math.max(20, ancho)); limitar(); dibujar(); }
+  function limitar() { const n = S.geo ? S.geo.velas.length : 600; S.vista.fin = Math.min(n + S.vista.ancho * 0.5, Math.max(S.vista.ancho * 0.3, S.vista.fin)); }
+  function tip(x) {
+    const g = S.geo; if (!g) return; const i = Math.floor(g.ini + x / g.bw), b = g.velas[i]; if (!b) { $('tip').textContent = ''; return; }
+    $('tip').textContent = hora(b.t) + ' · A ' + f0(b.o) + ' · M ' + f0(b.h) + ' · m ' + f0(b.l) + ' · C ' + f0(b.c) + ' (' + sg((b.c / b.o - 1) * 100) + ' %)';
+  }
+  addEventListener('resize', () => { dibujar(); });
+  cargar(); setInterval(cargar, 30000);
+}
+</script>
+<script src="/oficina/nav.js" defer></script><!-- nav v1 -->
+</body>
+</html>
