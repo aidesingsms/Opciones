@@ -11,3 +11,10 @@ Pregunta de Orlando: ¿la señal sube/baja del Narrador o los gatillos del motor
    (31 % ganan); el mejor es momentum 30 d solo long (+8 %/año, caída máx −49 %, 2022 −42 %). Resultado: `resultado_estrategias.txt`.
 
 Conclusión: no hay base para un bot de perpetuos. La ventaja medida está en los mercados binarios sube/baja (Polymarket/Kalshi).
+
+3. `motor_btc.py` (14-dic): réplica del motor de gatillos de opciones (niveles clave, plan entrada/parcial/final/stop,
+   VWAP, vela fuerte, volumen, media 15 min, ruptura/retesteo, FALLIDA, 30 velas) sobre BTC, sin GEX ni delta.
+   180 días en 3 y 15 min y validación en 15 min dic-2023 a jun-2026: R bruto −0.03 a +0.02 (igual que dirección al azar);
+   ~60 % sale FALLIDA; el costo pesa 0.06–0.43 R. Ningún filtro (sesión, lado, A+B) pasa.
+   `fade_btc.py` (entrar al revés en la ruptura fallida): +0.11 R bruto en 15 min en los 180 días, pero +0.01 en la
+   validación de 2.5 años → era azar. Resultado completo: `resultado_motor_btc.txt`.
