@@ -1,0 +1,40 @@
+# obsidian v1 — vault de Obsidian sincronizado con Syncthing + conector MCP para claude.ai
+services:
+  obsidian-sync:
+    image: syncthing/syncthing:2
+    container_name: obsidian-sync
+    hostname: vps-opciones
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      STGUIADDRESS: "0.0.0.0:8384"
+    volumes:
+      - ./datos/sync:/var/syncthing/config
+      - ./datos/vault:/var/syncthing/vault
+    ports:
+      - "127.0.0.1:8384:8384"   # interfaz web solo por túnel SSH
+      - "22000:22000/tcp"        # conexión directa con el PC (si ufw lo permite; si no, usa relays)
+      - "22000:22000/udp"
+    networks:
+      r0:
+        aliases: [obsidian-sync]
+  obsidian-mcp:
+    build: .
+    container_name: obsidian-mcp
+    restart: unless-stopped
+    mem_limit: 160m
+    user: "1000:1000"
+    environment:
+      TZ: America/New_York
+    volumes:
+      - ./app:/srv/app:ro
+      - ./datos:/datos
+    networks:
+      r0:
+        aliases: [obsidian-mcp]
+networks:
+  r0:
+    external: true
+    name: opciones_default

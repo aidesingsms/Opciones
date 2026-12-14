@@ -4,6 +4,11 @@ opciones.aidesing.com {
 		reverse_proxy etrade:8080
 	}
 
+	# obsidian v1 — conector MCP del vault de Obsidian (el token secreto lo valida el servicio)
+	handle /obsidian-mcp/* {
+		reverse_proxy obsidian-mcp:8080
+	}
+
 	# comunidad v1 — prototipo: Narrador con la cuenta Tradier de cada usuario
 	handle /comunidad* {
 		forward_auth app:3000 {
