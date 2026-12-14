@@ -18,3 +18,8 @@ Conclusión: no hay base para un bot de perpetuos. La ventaja medida está en lo
    ~60 % sale FALLIDA; el costo pesa 0.06–0.43 R. Ningún filtro (sesión, lado, A+B) pasa.
    `fade_btc.py` (entrar al revés en la ruptura fallida): +0.11 R bruto en 15 min en los 180 días, pero +0.01 en la
    validación de 2.5 años → era azar. Resultado completo: `resultado_motor_btc.txt`.
+
+4. `formula.py` (14-dic): la "fórmula" EMA 200 D + ADX/Hurst + maker + parcial con trailing ATR, con dos entradas
+   (ruptura de 20 velas, retroceso a la EMA 20). 1 h (5 años), 15 min (2.5 años), 5 min (1.5 años): R bruto −0.10 a +0.10,
+   sin superar a la dirección al azar; ADX no mejora y Hurst reduce casos sin mejorar. Nada pasa ni con costo maker.
+   Resultado: `resultado_formula.txt`.
