@@ -1,0 +1,16 @@
+
+=== ventana 5m: 214 bloqueos ===
+  salida cierre: n= 214  media  -1.14 pb  mediana  -1.27 pb  a favor  42.5%  p10  -11.5  p90   +9.4
+  salida     5m: n= 231  media  -0.32 pb  mediana  -1.26 pb  a favor  44.6%  p10  -12.3  p90  +12.7
+  salida    15m: n= 237  media  +0.30 pb  mediana  -1.33 pb  a favor  47.3%  p10  -23.5  p90  +28.8
+  salida    60m: n= 230  media  +3.25 pb  mediana  +3.33 pb  a favor  51.3%  p10  -45.3  p90  +58.5
+  peor caída en contra hasta el cierre: mediana -3.8 pb, p10 -13.8 pb
+  segundos restantes al bloquear: mediana 204.0
+
+=== ventana 15m: 91 bloqueos ===
+  salida cierre: n=  91  media  +0.01 pb  mediana  +0.71 pb  a favor  52.7%  p10  -21.1  p90  +15.9
+  salida     5m: n= 104  media  -0.26 pb  mediana  -0.17 pb  a favor  48.1%  p10  -12.4  p90  +12.5
+  salida    15m: n=  93  media  +0.67 pb  mediana  +0.17 pb  a favor  51.6%  p10  -26.1  p90  +31.0
+  salida    60m: n= 102  media  +1.99 pb  mediana  +4.05 pb  a favor  53.9%  p10  -49.5  p90  +51.8
+  peor caída en contra hasta el cierre: mediana -8.5 pb, p10 -25.1 pb
+  segundos restantes al bloquear: mediana 617.0

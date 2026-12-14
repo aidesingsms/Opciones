@@ -1,0 +1,32 @@
+Datos: 45600 velas 1 h · 1899 días · 2021-10-02 a 2026-12-13 · costo 0.06%/lado · funding 0.01%/8h
+
+D. Mantener long (referencia)      anual  -10.4% · caída máx  -79.2% · Sharpe +0.05
+                                   2021:-6% 2022:-68% 2023:+129% 2024:+98% 2025:-16% 2026:-51%
+B. Momentum 20 d long/short        anual   -5.5% · caída máx  -72.2% · Sharpe +0.15
+                                   2021:+7% 2022:-47% 2023:+59% 2024:-22% 2025:-33% 2026:+59%
+B. Momentum 20 d solo long         anual   +2.7% · caída máx  -58.9% · Sharpe +0.25
+                                   2021:-8% 2022:-49% 2023:+106% 2024:+38% 2025:-16% 2026:+2%
+B. Momentum 30 d long/short        anual   +5.4% · caída máx  -66.4% · Sharpe +0.36
+                                   2021:+19% 2022:-34% 2023:+119% 2024:-29% 2025:-14% 2026:+25%
+B. Momentum 30 d solo long         anual   +8.2% · caída máx  -48.7% · Sharpe +0.40
+                                   2021:-2% 2022:-42% 2023:+139% 2024:+30% 2025:-5% 2026:-10%
+B. Momentum 60 d long/short        anual   -2.6% · caída máx  -61.2% · Sharpe +0.20
+                                   2021:-11% 2022:-46% 2023:+44% 2024:-0% 2025:-2% 2026:+29%
+B. Momentum 60 d solo long         anual   +4.6% · caída máx  -53.6% · Sharpe +0.30
+                                   2021:-14% 2022:-46% 2023:+91% 2024:+53% 2025:+1% 2026:-8%
+C. Ruptura Donchian 20/10 d        anual   -6.1% · caída máx  -70.7% · Sharpe +0.09
+                                   2021:-6% 2022:-23% 2023:+1% 2024:-6% 2025:-39% 2026:+71%
+A. Gatillo swing 4h (swing 12)     anual  -10.7% · caída máx  -57.1% · Sharpe -0.38 · ops 231 · ganan 31% · R medio -0.01
+                                   2021:-6% 2022:-3% 2023:+9% 2024:-12% 2025:-24% 2026:-16%
+                                   solo long: 112 ops · R medio +0.01 · suma -7%
+                                   solo short: 119 ops · R medio -0.03 · suma -39%
+A. Gatillo swing 4h (swing 20)     anual  -10.3% · caída máx  -57.1% · Sharpe -0.39 · ops 178 · ganan 31% · R medio +0.00
+                                   2021:-9% 2022:+6% 2023:-1% 2024:-13% 2025:-17% 2026:-18%
+                                   solo long: 83 ops · R medio +0.01 · suma -13%
+                                   solo short: 95 ops · R medio -0.00 · suma -32%
+A. Gatillo swing 4h (swing 30)     anual   -0.9% · caída máx  -42.1% · Sharpe +0.06 · ops 152 · ganan 34% · R medio +0.07
+                                   2021:-6% 2022:-5% 2023:-0% 2024:+0% 2025:-14% 2026:+25%
+                                   solo long: 70 ops · R medio +0.12 · suma +14%
+                                   solo short: 82 ops · R medio +0.03 · suma -7%
+
+Gatillo swing 20: salidas {'fallida': 108, 'stop': 65, 'tiempo': 5} · riesgo por operación (distancia al stop) mediana 4.2%
