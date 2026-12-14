@@ -101,7 +101,8 @@ def alertas(d, E):
     nuevas = [x for x in B.get("llenadas", []) if x["pnl"] is not None and x["slug"] not in E["liquidadas"]]
     for x in nuevas:
         v = B["v6"]
-        msgs.append(f"{'🟢 GANADA' if x['pnl'] > 0 else '🔴 PERDIDA'} BTC 15m {'↑' if x['lado'] == 'UP' else '↓'} a {x['precio']:.2f} · "
+        etiqueta = "🟠 VENDIDA POR STOP" if x.get("stop") else ("🟢 GANADA" if x["pnl"] > 0 else "🔴 PERDIDA")
+        msgs.append(f"{etiqueta} BTC 15m {'↑' if x['lado'] == 'UP' else '↓'} a {x['precio']:.2f} · "
                     f"{x['pnl']:+.2f} USD\nBot v6: {v['ganadas']}/{v['con_resultado']} ganadas · {v['pnl']:+.2f} USD · saldo {usd(B['saldo'])}")
     liq = E["liquidadas"] + [x["slug"] for x in nuevas]
     return msgs, {**E, "alertas": sorted(P), "liquidadas": liq[-200:]}

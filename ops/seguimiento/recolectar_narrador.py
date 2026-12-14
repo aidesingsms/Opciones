@@ -61,7 +61,7 @@ def estado_bot():
                "ganadas": sum(1 for r in con_res if float(r["pnl"]) > 0),
                "pnl": round(sum(float(r["pnl"]) for r in con_res), 2), "con_reintento": reintentos},
         "llenadas": [{"ts": r["ts_et"], "lado": r["lado"], "precio": num(r["precio_prom"]), "costo": num(r["costo"]),
-                      "pnl": num(r["pnl"]), "slug": r["slug"]} for r in llenas][-30:],
+                      "pnl": num(r["pnl"]), "slug": r["slug"], "stop": "STOP vendió" in (r.get("nota") or "")} for r in llenas][-30:],
     }
 
 
