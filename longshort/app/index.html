@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Long Short BTC</title>
 <style>
-  :root { --bg:#0d1117; --pan:#161b22; --bor:#30363d; --tx:#c9d1d9; --mu:#8b949e; --up:#3fb950; --dn:#f85149; --az:#58a6ff; --am:#d29922; --mo:#bc8cff; }
+  :root { --bg:#061210; --pan:#0b1c18; --bor:#1d3a33; --tx:#e8f5ef; --mu:#86a89c; --up:#3fe08f; --dn:#ff5f7e; --az:#7fa8ff; --am:#f2c14e; --mo:#bc8cff; --acc:#4fd1c5;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace; }  /* polymarket v1 */
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
   header { padding:12px 16px; border-bottom:1px solid var(--bor); display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
@@ -13,8 +14,11 @@
   .sub { color:var(--mu); font-size:12px; }
   .tabs { display:flex; gap:4px; }
   .tabs button { all:unset; cursor:pointer; padding:5px 11px; border-radius:7px; border:1px solid var(--bor); color:var(--tx); font-size:13px; }
-  .tabs button.on { background:#1f6feb; border-color:#1f6feb; color:#fff; }
-  .px { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .tabs button.on { background:var(--acc); border-color:var(--acc); color:#04110c; font-weight:600; }
+  .px { font-size:20px; font-weight:700; font-family:var(--mono); }
+  .vivo { font-size:11px; color:var(--mu); } .vivo b { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--mu); margin-right:4px; vertical-align:middle; } .vivo.on b { background:var(--up); box-shadow:0 0 6px var(--up); }
+  .nivtabs button { font-size:11.5px; padding:3px 8px; } .nivtabs button.on { color:#04110c; }
+  #niveles td:first-child b { font-family:var(--mono); }
   main { padding:12px 16px 70px; display:grid; gap:12px; grid-template-columns: minmax(0,2.1fr) minmax(300px,1fr); max-width:1500px; }
   @media (max-width:980px) { main { grid-template-columns: 1fr; padding:10px 8px 70px; } }
   .card { background:var(--pan); border:1px solid var(--bor); border-radius:10px; padding:12px; min-width:0; }
@@ -22,17 +26,17 @@
   .full { grid-column:1 / -1; }
   #graf { position:relative; height:min(62vh,560px); min-height:330px; touch-action:none; user-select:none; }
   #graf canvas { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; }
-  #tip { position:absolute; top:6px; left:8px; font-size:12px; color:var(--mu); pointer-events:none; font-variant-numeric:tabular-nums; }
+  #tip { display:none; position:absolute; top:6px; left:8px; font-size:12px; color:var(--mu); pointer-events:none; font-variant-numeric:tabular-nums; }
   .ley { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--mu); margin-top:6px; }
   .ley i { display:inline-block; width:14px; height:3px; vertical-align:middle; margin-right:4px; border-radius:2px; }
   ul.narr { margin:0; padding-left:18px; } ul.narr li { margin:3px 0; }
   .libros { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .libro { border:1px solid var(--bor); border-radius:8px; padding:8px; cursor:pointer; }
-  .libro.on { border-color:#1f6feb; box-shadow:0 0 0 1px #1f6feb inset; }
+  .libro.on { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
   .libro .n { font-size:12px; color:var(--mu); }
   .libro .v { font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
   table { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
-  th, td { padding:5px 6px; border-bottom:1px solid #21262d; text-align:right; white-space:nowrap; }
+  th, td { padding:5px 6px; border-bottom:1px solid #12302a; text-align:right; white-space:nowrap; }
   th:first-child, td:first-child { text-align:left; }
   th { color:var(--mu); font-weight:500; }
   .tabla { overflow-x:auto; }
@@ -49,7 +53,7 @@
   <div><h1>Long Short BTC</h1><div class="sub">Estrategia confluencia · sombra en papel · <b>no envía órdenes</b></div></div>
   <div class="tabs" id="tabActivo"><button data-v="BTC" class="on">BTC</button><button data-v="ETH">ETH</button></div>
   <div class="tabs" id="tabVer"><button data-v="original" class="on">Original</button><button data-v="C">Versión C</button></div>
-  <div><span class="px" id="px">—</span> <span class="sub" id="act"></span></div>
+  <div><span class="px" id="px">—</span> <span class="vivo" id="vivo"><b></b>conectando…</span> <span class="sub" id="act"></span></div>
 </header>
 <main>
   <section class="card">
@@ -57,10 +61,15 @@
       <span class="sub">arrastra para mover · rueda o pellizco para zoom · arrastra la escala de precios para estirar · doble clic reinicia</span></h2>
     <div id="graf"><canvas id="cv"></canvas><div id="tip"></div></div>
     <div class="ley">
-      <span><i style="background:#d29922"></i>EMA 9</span><span><i style="background:#58a6ff"></i>EMA 21</span>
-      <span><i style="background:#8b949e"></i>Canal de ruptura (20 velas de 4 h)</span><span><i style="background:#bc8cff"></i>EMA 200 diaria</span>
-      <span>▲ LONG · ▼ SHORT entradas · ✕ salidas con su R (papel en color, último año simulado en gris; etiquetas grises al hacer zoom)</span><span><i style="background:#f85149"></i>stop · <i style="background:#3fb950"></i>parcial</span>
+      <span class="tabs nivtabs" id="tabNiv"><span class="sub" style="align-self:center">Soportes y resistencias:</span><button data-v="15m" class="on" style="background:#7fa8ff;border-color:#7fa8ff">15 m</button><button data-v="1h" class="on" style="background:#4fd1c5;border-color:#4fd1c5">1 h</button><button data-v="4h" class="on" style="background:#f2c14e;border-color:#f2c14e">4 h</button><button data-v="1d" class="on" style="background:#c98ba0;border-color:#c98ba0">Día</button></span>
     </div>
+    <div class="ley">
+      <span><i style="background:#ffa657"></i>EMA 9</span><span><i style="background:#d2a8ff"></i>EMA 21</span><span><i style="background:#7fa8ff"></i>Bollinger (20, 2)</span>
+      <span><i style="background:#86a89c"></i>Canal de ruptura (20 velas de 4 h)</span><span><i style="background:#ff7bd5"></i>EMA 200 diaria</span>
+      <span>▲ LONG · ▼ SHORT entradas · ✕ salidas con su R (papel en color, último año simulado en gris)</span><span><i style="background:#ff5f7e"></i>stop · <i style="background:#3fe08f"></i>parcial</span>
+      <span>La vela punteada de la derecha se forma en vivo (Coinbase); ⏱ en la escala marca cuánto falta para que cierre.</span>
+    </div>
+    <div class="tabla" id="niveles" style="margin-top:8px"></div>
   </section>
   <section class="card">
     <h2>🎙️ Narrador <span class="chip" id="reg">—</span></h2>
@@ -173,13 +182,24 @@
     curva.forEach((x, i) => (i ? g.lineTo(X(i), Y(x[1])) : g.moveTo(X(i), Y(x[1])))); g.stroke();
   }
 
-  // ---------- gráfico ----------  tf v2: 5m, 15m, 1h, 4h, día y semana; etiquetas LONG/SHORT
+  // ---------- gráfico ----------  polymarket v1: vela en vivo, reloj de cierre, escala con etiquetas, S/R 15m·1h·4h·D, Bollinger
   const cv = $('cv'), ctx = cv.getContext('2d');
   const TF = { '5m': { paso: 300, gran: 300, pags: 3, ancho: 200 }, '15m': { paso: 900, gran: 900, pags: 3, ancho: 200 },
     '1h': { paso: 3600, ancho: 200 }, '4h': { paso: 14400, ancho: 140 }, '1d': { paso: 86400, gran: 86400, pags: 4, ancho: 180 },
     '1w': { paso: 604800, gran: 86400, pags: 4, ancho: 120 } };
+  const NIV = { '15m': { c: '#7fa8ff', dash: [2, 3], n: '15m' }, '1h': { c: '#4fd1c5', dash: [4, 4], n: '1h' },
+    '4h': { c: '#f2c14e', dash: [8, 4], n: '4h' }, '1d': { c: '#c98ba0', dash: [12, 4], n: 'D' } };
+  const COL = { up: '#3fe08f', dn: '#ff5f7e', grid: '#12302a', mu: '#86a89c', ink: '#e8f5ef', fondo: 'rgb(6 18 16 / .95)' };
+  const MONO = '"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace';
+  S.niv = { '15m': true, '1h': true, '4h': true, '1d': true }; S.cross = null; S.ws = {}; S.wsAt = 0;
   const CACHE = {};
   const PROD = { BTC: 'BTC-USD', ETH: 'ETH-USD' };
+  $('tabNiv').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; S.niv[b.dataset.v] = !S.niv[b.dataset.v];
+    b.classList.toggle('on', S.niv[b.dataset.v]); b.style.background = S.niv[b.dataset.v] ? NIV[b.dataset.v].c : 'transparent';
+    b.style.color = S.niv[b.dataset.v] ? '#04110c' : NIV[b.dataset.v].c; dibujar();
+  });
+
   async function bajarCoinbase(activo, gran, pags) {
     const out = new Map(); let fin = Math.floor(Date.now() / 1000);
     for (let p = 0; p < pags; p++) {
@@ -192,135 +212,262 @@
     }
     return [...out.values()].sort((a, b) => a.t - b.t);
   }
-  function semanas(d1) {   // semanas que empiezan el lunes (UTC)
+  const lunes = (t) => t - ((new Date(t * 1000).getUTCDay() + 6) % 7) * 86400 - (t % 86400);
+  function semanas(d1) {
     const m = new Map();
     for (const b of d1) {
-      const dia = new Date(b.t * 1000), lunes = b.t - ((dia.getUTCDay() + 6) % 7) * 86400, w = m.get(lunes);
-      if (!w) m.set(lunes, { t: lunes, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v });
+      const k = lunes(b.t), w = m.get(k);
+      if (!w) m.set(k, { t: k, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v });
       else { w.h = Math.max(w.h, b.h); w.l = Math.min(w.l, b.l); w.c = b.c; w.v += b.v; }
     }
     return [...m.values()].sort((a, b) => a.t - b.t);
   }
-  async function asegurarVelas() {
-    const tf = S.tf, cfg = TF[tf]; if (!cfg.gran) return;
-    const k = S.activo + tf, vida = cfg.gran >= 86400 ? 600000 : 60000;
-    if (CACHE[k] && Date.now() - CACHE[k].at < vida) return;
-    if (CACHE[k] && CACHE[k].cargando) return;
+  async function cargarTf(activo, tf) {
+    const cfg = TF[tf]; if (!cfg.gran) return;
+    const k = activo + tf, vida = cfg.gran >= 86400 ? 600000 : 60000;
+    if ((CACHE[k] && Date.now() - CACHE[k].at < vida) || (CACHE[k] && CACHE[k].cargando)) return;
     CACHE[k] = { ...(CACHE[k] || {}), cargando: true };
     try {
-      let v = await bajarCoinbase(S.activo, cfg.gran, cfg.pags);
+      let v = await bajarCoinbase(activo, cfg.gran, cfg.pags);
       if (tf === '1w') v = semanas(v);
       CACHE[k] = { v, at: Date.now() };
     } catch (e) { CACHE[k] = { v: (CACHE[k] && CACHE[k].v) || [], at: Date.now() - vida + 15000, err: e.message }; }
-    dibujar();
+    dibujar(); pintarNiveles();
   }
-  function emaArr(xs, n) { const a = 2 / (n + 1); let e = null; return xs.map((x) => (e = e == null ? x : e + a * (x - e))); }
-  function datosGraf() {
-    const d = S.d; if (!d || !d.versiones) return null;
-    const v = d.versiones[S.ver], cfg = TF[S.tf];
-    let velas = S.tf === '4h' ? d.velas4 : S.tf === '1h' ? d.velas1 : ((CACHE[S.activo + S.tf] || {}).v || []);
-    if (S.tf === '1h' && velas.length) {   // la última vela de 1 h llega con el estado; para 1 h basta
-      velas = d.velas1;
+  function asegurarVelas() { cargarTf(S.activo, S.tf); cargarTf(S.activo, '15m'); cargarTf(S.activo, '1d'); }
+
+  // ---------- precio en vivo: WebSocket público de Coinbase (misma fuente que las velas) ----------
+  function conectarWS() {
+    let ws;
+    try { ws = new WebSocket('wss://ws-feed.exchange.coinbase.com'); } catch (e) { setTimeout(conectarWS, 5000); return; }
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', product_ids: Object.values(PROD), channels: ['ticker'] }));
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type !== 'ticker' || !m.price) return;
+      const a = m.product_id.split('-')[0], p = +m.price, t = m.time ? Date.parse(m.time) / 1000 : Date.now() / 1000;
+      S.ws[a] = { p, t }; S.wsAt = Date.now();
+      if (a === S.activo) pedirDibujo();
+    };
+    ws.onclose = () => setTimeout(conectarWS, 3000);
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  }
+  let raf = 0; const pedirDibujo = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; pintarVivo(); dibujar(); }); };
+  const precioAhora = () => { const w = S.ws[S.activo]; if (w && Date.now() / 1000 - w.t < 60) return w.p; return S.d && S.d.precio ? S.d.precio.p : null; };
+  function pintarVivo() {
+    const ok = Date.now() - S.wsAt < 15000, el = $('vivo');
+    el.className = 'vivo' + (ok ? ' on' : ''); el.lastChild.textContent = ok ? 'en vivo' : 'sin conexión en vivo (cada 30 s)';
+    const p = precioAhora(); if (p) $('px').textContent = f2(p);
+  }
+  // la última vela avanza con el precio en vivo; si empezó un periodo nuevo, se abre una vela nueva
+  function conVivo(velas, paso, tf) {
+    const p = precioAhora(); if (!p || !velas.length) return velas;
+    const ahora = Date.now() / 1000, t0 = tf === '1w' ? lunes(ahora) : Math.floor(ahora / paso) * paso;
+    const u = velas[velas.length - 1], out = velas.slice();
+    if (u.t === t0) out[out.length - 1] = { ...u, h: Math.max(u.h, p), l: Math.min(u.l, p), c: p, vivo: true };
+    else if (t0 > u.t) out.push({ t: t0, o: u.c, h: Math.max(u.c, p), l: Math.min(u.c, p), c: p, v: 0, vivo: true });
+    return out;
+  }
+  function velasDe(tf) {
+    const d = S.d; if (!d || !d.versiones) return [];
+    return tf === '4h' ? d.velas4 : tf === '1h' ? d.velas1 : ((CACHE[S.activo + tf] || {}).v || []);
+  }
+
+  // ---------- soportes y resistencias: pivotes (2 velas a cada lado) de las últimas 60 velas cerradas ----------
+  function nivelesDe(tf, px) {
+    const paso = TF[tf].paso, ahora = Date.now() / 1000, B = velasDe(tf).filter((b) => b.t + paso <= ahora).slice(-60);
+    if (B.length < 10 || !px) return null;
+    const altos = [], bajos = [];
+    for (let i = 2; i < B.length - 2; i++) {
+      const w = [B[i - 2], B[i - 1], B[i + 1], B[i + 2]];
+      if (w.every((x) => B[i].h >= x.h)) altos.push(B[i].h);
+      if (w.every((x) => B[i].l <= x.l)) bajos.push(B[i].l);
     }
-    const ind = new Map(v.ind.map((x) => [x.t, x]));
-    return { v, velas, paso: cfg.paso, ind };
+    const arriba = altos.filter((v) => v > px), abajo = bajos.filter((v) => v < px);
+    const r = arriba.length ? Math.min(...arriba) : Math.max(...B.map((b) => b.h));
+    const s2 = abajo.length ? Math.max(...abajo) : Math.min(...B.map((b) => b.l));
+    return { r: r > px ? r : null, s: s2 < px ? s2 : null };
   }
-  function idxDe(velas, t, paso) {   // vela que contiene el instante t (búsqueda binaria)
+  function todosNiveles(px) {
+    const L = [];
+    for (const tf of Object.keys(NIV)) {
+      const n = nivelesDe(tf, px); if (!n) continue;
+      if (n.r) L.push({ tf, tipo: 'R', v: n.r }); if (n.s) L.push({ tf, tipo: 'S', v: n.s });
+    }
+    return L;
+  }
+  function pintarNiveles() {
+    const px = precioAhora(); if (!px) return;
+    const filas = Object.keys(NIV).map((tf) => {
+      const n = nivelesDe(tf, px), c = NIV[tf].c, d = (v) => v ? ' <span class="mu">(' + sg((v / px - 1) * 100) + ' %)</span>' : '';
+      return '<tr><td><b style="color:' + c + '">' + ({ '15m': '15 min', '1h': '1 hora', '4h': '4 horas', '1d': 'Diario' })[tf] + '</b></td><td class="dn">' + (n && n.r ? f0(n.r) + d(n.r) : '—') +
+        '</td><td class="up">' + (n && n.s ? f0(n.s) + d(n.s) : '—') + '</td></tr>';
+    }).join('');
+    $('niveles').innerHTML = '<table><tr><th>Temporalidad</th><th>Resistencia más cercana</th><th>Soporte más cercano</th></tr>' + filas + '</table>';
+  }
+
+  function emaArr(xs, n) { const a = 2 / (n + 1); let e = null; return xs.map((x) => (e = e == null ? x : e + a * (x - e))); }
+  function bollinger(xs, n = 20, k = 2) {
+    return xs.map((_, i) => {
+      if (i < n - 1) return null;
+      const w = xs.slice(i - n + 1, i + 1), m = w.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1));
+      return { m, up: m + k * sd, lo: m - k * sd };
+    });
+  }
+  function idxDe(velas, t, paso) {
     let lo = 0, hi = velas.length - 1, r = -1;
     while (lo <= hi) { const m = (lo + hi) >> 1; if (velas[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; }
     return r >= 0 && t < velas[r].t + paso ? r : null;
   }
+  function reloj(seg) {
+    seg = Math.max(0, Math.floor(seg)); const d = Math.floor(seg / 86400), h = Math.floor(seg % 86400 / 3600), m = Math.floor(seg % 3600 / 60), s2 = seg % 60, z = (x) => String(x).padStart(2, '0');
+    return d ? d + 'd ' + z(h) + ':' + z(m) : h ? z(h) + ':' + z(m) + ':' + z(s2) : z(m) + ':' + z(s2);
+  }
+
   function dibujar() {
-    const G = datosGraf(); if (!G) return;
-    const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const { velas, paso, ind, v } = G, n = velas.length;
-    ctx.font = '12px system-ui'; ctx.fillStyle = '#8b949e';
+    const d = S.d; if (!d || !d.versiones) return;
+    const v = d.versiones[S.ver], cfg = TF[S.tf], paso = cfg.paso;
+    const velas = conVivo(velasDe(S.tf), paso, S.tf), n = velas.length, ind = new Map(v.ind.map((x) => [x.t, x]));
+    const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight, estrecho = W < 560;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#061210'; ctx.fillRect(0, 0, W, H);
+    ctx.font = '12px ' + MONO; ctx.fillStyle = COL.mu;
     if (!n) { const c = CACHE[S.activo + S.tf]; ctx.fillText(c && c.err ? 'No se pudieron bajar las velas de Coinbase (' + c.err + ')' : 'Cargando velas…', 20, 30); asegurarVelas(); return; }
-    const PR = 62, PB = 20, wPlot = W - PR, hPlot = H - PB;
-    if (!S.vista) S.vista = { fin: n + 3, ancho: Math.min(n, TF[S.tf].ancho) };
-    const vi = S.vista, ini = vi.fin - vi.ancho, bw = wPlot / vi.ancho;
-    const X = (i) => (i - ini + 0.5) * bw;
-    const vis = velas.filter((_, i) => i >= Math.floor(ini) - 1 && i <= Math.ceil(vi.fin));
-    if (!vis.length) return;
-    let mn = Math.min(...vis.map((b) => b.l)), mx = Math.max(...vis.map((b) => b.h));
-    const pos = v.pos; if (pos && paso <= 14400) { mn = Math.min(mn, pos.sl, pos.tp1); mx = Math.max(mx, pos.sl, pos.tp1); }
-    const mid = (mn + mx) / 2, half = (mx - mn) / 2 * 1.1 * S.yEsc || 1; mn = mid - half; mx = mid + half;
-    const Y = (p) => (mx - p) / (mx - mn) * hPlot;
-    ctx.font = '11px system-ui'; ctx.fillStyle = '#8b949e'; ctx.strokeStyle = '#21262d'; ctx.lineWidth = 1;
-    const paso_y = niceStep((mx - mn) / 7);
-    for (let y = Math.ceil(mn / paso_y) * paso_y; y < mx; y += paso_y) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(wPlot, Y(y)); ctx.stroke(); ctx.fillText(f0(y), wPlot + 4, Y(y) + 4); }
+    const AX = estrecho ? 96 : 116, PB = 22, wPlot = W - AX, hPlot = H - PB;
+    if (!S.vista) S.vista = { fin: n + 4, ancho: Math.min(n + 4, cfg.ancho) };
+    const vi = S.vista, ini = vi.fin - vi.ancho, bw = wPlot / vi.ancho, X = (i) => (i - ini + 0.5) * bw;
     const enVista = (i) => i >= ini - 1 && i <= vi.fin + 1;
-    const trazo = (vals, color, dash) => {
-      ctx.strokeStyle = color; ctx.lineWidth = 1.3; ctx.setLineDash(dash || []); ctx.beginPath(); let on = false;
-      vals.forEach((val, i) => {
-        if (!enVista(i) || val == null) { on = false; return; }
-        if (on) ctx.lineTo(X(i), Y(val)); else { ctx.moveTo(X(i), Y(val)); on = true; }
-      });
-      ctx.stroke(); ctx.setLineDash([]);
+    const vis = velas.filter((_, i) => i >= Math.floor(ini) - 1 && i <= Math.ceil(vi.fin)); if (!vis.length) return;
+    const cierres = velas.map((b) => b.c), bb = bollinger(cierres);
+    let mn = Math.min(...vis.map((b) => b.l)), mx = Math.max(...vis.map((b) => b.h));
+    const sp = mx - mn;
+    velas.forEach((b, i) => { const e = bb[i]; if (e && enVista(i)) { if (e.up - mx <= sp * 0.5) mx = Math.max(mx, e.up); if (mn - e.lo <= sp * 0.5) mn = Math.min(mn, e.lo); } });
+    const pos = v.pos; if (pos && paso <= 14400) { mn = Math.min(mn, pos.sl, pos.tp1); mx = Math.max(mx, pos.sl, pos.tp1); }
+    const mid = (mn + mx) / 2, half = (mx - mn) / 2 * 1.08 * S.yEsc || 1; mn = mid - half; mx = mid + half;
+    const Y = (p) => (mx - p) / (mx - mn) * hPlot, enY = (p) => p > mn && p < mx;
+    // cuadrícula y números de la escala
+    ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.font = '10.5px ' + MONO; ctx.fillStyle = '#5f7f74';
+    const py = niceStep((mx - mn) / 7);
+    for (let y = Math.ceil(mn / py) * py; y < mx; y += py) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(wPlot, Y(y)); ctx.stroke(); ctx.fillText(f0(y), wPlot + 6, Y(y) + 4); }
+    ctx.strokeStyle = COL.grid; ctx.beginPath(); ctx.moveTo(wPlot + 0.5, 0); ctx.lineTo(wPlot + 0.5, hPlot); ctx.stroke();
+    const trazo = (vals, color, dash, ancho) => {
+      ctx.strokeStyle = color; ctx.lineWidth = ancho || 1.3; ctx.setLineDash(dash || []); ctx.beginPath(); let on = false;
+      vals.forEach((val, i) => { if (!enVista(i) || val == null) { on = false; return; } if (on) ctx.lineTo(X(i), Y(val)); else { ctx.moveTo(X(i), Y(val)); on = true; } });
+      ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
     };
-    // canal de ruptura y EMA 200 D de la estrategia (velas de 4 h) en temporalidades de 4 h o menos
+    // bandas de Bollinger (20, 2) de la temporalidad elegida, con relleno
+    {
+      ctx.beginPath(); let first = true;
+      velas.forEach((b, i) => { const e = bb[i]; if (!e || !enVista(i)) return; if (first) { ctx.moveTo(X(i), Y(e.up)); first = false; } else ctx.lineTo(X(i), Y(e.up)); });
+      for (let i = velas.length - 1; i >= 0; i--) { const e = bb[i]; if (!e || !enVista(i)) continue; ctx.lineTo(X(i), Y(e.lo)); }
+      ctx.closePath(); ctx.fillStyle = 'rgba(127,168,255,0.06)'; ctx.fill();
+      trazo(bb.map((e) => e && e.up), 'rgba(127,168,255,0.75)'); trazo(bb.map((e) => e && e.lo), 'rgba(127,168,255,0.75)'); trazo(bb.map((e) => e && e.m), 'rgba(127,168,255,0.45)', [3, 3]);
+    }
+    // estrategia: canal de ruptura y EMA 200 D (velas de 4 h)
     if (paso <= 14400) {
       const de4 = (campo) => velas.map((b) => { const r = ind.get(Math.floor(b.t / 14400) * 14400); return r ? r[campo] : null; });
-      trazo(de4('don_hi'), '#6e7681', [4, 3]); trazo(de4('don_lo'), '#6e7681', [4, 3]); trazo(de4('ema200d'), '#bc8cff');
-    } else if (paso === 86400) trazo(emaArr(velas.map((b) => b.c), 200).map((x, i) => (i >= 199 ? x : null)), '#bc8cff');
-    const cierres = velas.map((b) => b.c);
-    trazo(emaArr(cierres, 21), '#58a6ff'); trazo(emaArr(cierres, 9), '#d29922');
-    // velas
+      trazo(de4('don_hi'), '#86a89c', [4, 3]); trazo(de4('don_lo'), '#86a89c', [4, 3]); trazo(de4('ema200d'), '#ff7bd5', null, 1.5);
+    } else if (paso === 86400) trazo(emaArr(cierres, 200).map((x, i) => (i >= 199 ? x : null)), '#ff7bd5', null, 1.5);
+    trazo(emaArr(cierres, 21), '#d2a8ff'); trazo(emaArr(cierres, 9), '#ffa657');
+    // soportes y resistencias de 15 m, 1 h, 4 h y diario
+    const px = precioAhora() ?? velas[n - 1].c, LV = todosNiveles(px).filter((l) => S.niv[l.tf]);
+    for (const l of LV) {
+      if (!enY(l.v)) continue; const c = NIV[l.tf].c;
+      ctx.strokeStyle = c; ctx.globalAlpha = 0.85; ctx.lineWidth = l.tf === '1d' || l.tf === '4h' ? 1.4 : 1; ctx.setLineDash(NIV[l.tf].dash);
+      ctx.beginPath(); ctx.moveTo(0, Y(l.v)); ctx.lineTo(wPlot, Y(l.v)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineWidth = 1;
+    }
+    // velas (la que se está formando, con borde punteado)
     velas.forEach((b, i) => {
       if (!enVista(i)) return;
-      const up = b.c >= b.o, x = X(i); ctx.strokeStyle = ctx.fillStyle = up ? '#3fb950' : '#f85149';
+      const up = b.c >= b.o, x = X(i), c = up ? COL.up : COL.dn; ctx.strokeStyle = ctx.fillStyle = c;
       ctx.beginPath(); ctx.moveTo(x, Y(b.h)); ctx.lineTo(x, Y(b.l)); ctx.stroke();
-      const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)); ctx.fillRect(x - Math.max(1, bw * 0.35), y1, Math.max(2, bw * 0.7), Math.max(1, y2 - y1));
+      const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)), w = Math.max(2, bw * 0.7);
+      if (b.vivo) { ctx.globalAlpha = 0.55; ctx.fillRect(x - w / 2, y1, w, Math.max(1, y2 - y1)); ctx.globalAlpha = 1; ctx.setLineDash([2, 2]); ctx.strokeRect(x - w / 2, y1, w, Math.max(1, y2 - y1)); ctx.setLineDash([]); }
+      else ctx.fillRect(x - w / 2, y1, w, Math.max(1, y2 - y1));
     });
-    // operaciones: entradas con etiqueta LONG/SHORT y salidas con su resultado
+    // operaciones con etiquetas LONG / SHORT
     const ocupadas = [];
     const etiqueta = (x, y, txt, fondo, color, arriba) => {
-      ctx.font = 'bold 11px system-ui'; const w = ctx.measureText(txt).width + 10, h = 17;
+      ctx.font = 'bold 11px ' + MONO; const w = ctx.measureText(txt).width + 10, h = 17;
       let yy = arriba ? y - h - 12 : y + 12;
       for (let k = 0; k < 4 && ocupadas.some((o) => Math.abs(o.x - x) < (o.w + w) / 2 && Math.abs(o.y - yy) < h); k++) yy += arriba ? -h - 2 : h + 2;
       ocupadas.push({ x, y: yy, w });
       ctx.fillStyle = fondo; ctx.fillRect(x - w / 2, yy, w, h); ctx.fillStyle = color; ctx.fillText(txt, x - w / 2 + 5, yy + 12);
       ctx.strokeStyle = fondo; ctx.beginPath(); ctx.moveTo(x, arriba ? yy + h : yy); ctx.lineTo(x, y); ctx.stroke();
-      ctx.font = '11px system-ui';
     };
     const marca = (o, papel) => {
-      const lado = o.side === 'LONG' ? 1 : -1, ie = idxDe(velas, o.t, paso);
-      const color = lado > 0 ? '#3fb950' : '#f85149';
+      const lado = o.side === 'LONG' ? 1 : -1, ie = idxDe(velas, o.t, paso), color = lado > 0 ? COL.up : COL.dn;
       if (ie != null && enVista(ie)) {
-        const x = X(ie), y = Y(o.ent);
-        ctx.fillStyle = papel ? color : '#6e7681'; tri(x, y + lado * 9, lado);
-        if (papel || bw >= 7) etiqueta(x, y, (lado > 0 ? '▲ LONG ' : '▼ SHORT ') + f0(o.ent), papel ? color : '#30363d', papel ? '#0d1117' : '#c9d1d9', lado < 0);
+        const x = X(ie), y = Y(o.ent); ctx.fillStyle = papel ? color : '#5f7f74'; tri(x, y + lado * 9, lado);
+        if (papel || bw >= 7) etiqueta(x, y, (lado > 0 ? '▲ LONG ' : '▼ SHORT ') + f0(o.ent), papel ? color : '#1d3a33', papel ? '#04110c' : COL.ink, lado < 0);
       }
       if (o.t_fin) {
         const is = idxDe(velas, o.t_fin - 1, paso);
         if (is != null && enVista(is)) {
-          const x = X(is), y = Y(o.salida), gana = o.pnl > 0;
-          ctx.strokeStyle = papel ? (gana ? '#3fb950' : '#f85149') : '#8b949e'; cruz(x, y);
-          if (papel || bw >= 7) etiqueta(x, y, '✕ ' + (o.r > 0 ? '+' : '') + o.r.toFixed(2) + 'R', papel ? (gana ? '#238636' : '#da3633') : '#30363d', '#fff', lado > 0);
+          const x = X(is), y = Y(o.salida), gana = o.pnl > 0; ctx.strokeStyle = papel ? (gana ? COL.up : COL.dn) : COL.mu; cruz(x, y);
+          if (papel || bw >= 7) etiqueta(x, y, '✕ ' + (o.r > 0 ? '+' : '') + o.r.toFixed(2) + 'R', papel ? (gana ? '#1f8a55' : '#b83250') : '#1d3a33', '#fff', lado > 0);
         }
       }
     };
     (v.hist.ops || []).forEach((o) => marca(o, false)); v.ops.forEach((o) => marca(o, true));
+    const tags = [];
     if (pos) {
-      const nivel = (p, c, t) => { ctx.strokeStyle = c; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(wPlot, Y(p)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = c; ctx.fillText(t + ' ' + f0(p), 6, Y(p) - 3); };
-      nivel(pos.ent, '#c9d1d9', pos.side + ' entrada'); nivel(pos.sl, '#f85149', 'stop'); if (!pos.half) nivel(pos.tp1, '#3fb950', 'parcial');
+      const nivel = (p, c, t) => { ctx.strokeStyle = c; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, Y(p)); ctx.lineTo(wPlot, Y(p)); ctx.stroke(); ctx.setLineDash([]); if (enY(p)) tags.push({ n: t, v: p, c }); };
+      nivel(pos.ent, COL.ink, pos.side); nivel(pos.sl, COL.dn, 'STOP'); if (!pos.half) nivel(pos.tp1, COL.up, 'PARC');
       marca(pos, true);
     }
-    const px = S.d.precio && S.d.precio.p;
-    if (px && px > mn && px < mx) { ctx.fillStyle = '#1f6feb'; ctx.fillRect(wPlot, Y(px) - 8, PR, 16); ctx.fillStyle = '#fff'; ctx.fillText(f0(px), wPlot + 4, Y(px) + 4); }
+    // escala derecha estilo TradingView: niveles como etiquetas, precio actual y reloj de cierre de la vela
+    const u = velas[n - 1], sube = px >= u.o, cp = sube ? COL.up : COL.dn, hh = estrecho ? 17 : 19, fs = estrecho ? 10 : 11;
+    for (const l of LV) if (enY(l.v)) tags.push({ n: l.tipo + ' ' + NIV[l.tf].n, v: l.v, c: NIV[l.tf].c });
+    const yp = Y(Math.max(mn, Math.min(mx, px)));
+    ctx.strokeStyle = cp; ctx.setLineDash([2, 3]); ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.moveTo(0, yp); ctx.lineTo(wPlot, yp); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    const fin = S.tf === '1w' ? lunes(Date.now() / 1000) + 604800 : Math.floor(Date.now() / 1000 / paso) * paso + paso;
+    tags.push({ k: 'px', v: px, c: cp, y: yp }); tags.push({ k: 'reloj', v: px, c: cp, y: yp + hh + 1, txt: reloj(fin - Date.now() / 1000) });
+    tags.forEach((t) => { if (t.y == null) t.y = Y(t.v); t.y0 = t.k === 'reloj' ? yp : Y(t.v); });
+    tags.sort((a, b) => a.y - b.y || (a.k === 'reloj' ? 1 : -1));
+    for (let i = 1; i < tags.length; i++) if (tags[i].y < tags[i - 1].y + hh + 1) tags[i].y = tags[i - 1].y + hh + 1;
+    { const last = tags[tags.length - 1], ov = last ? last.y + hh / 2 - hPlot : 0; if (ov > 0) tags.forEach((t) => (t.y -= ov)); }
+    { const first = tags[0], un = first ? hh / 2 - first.y : 0; if (un > 0) tags.forEach((t) => (t.y += un)); }
+    ctx.textBaseline = 'middle';
+    for (const t of tags) {
+      const x0 = wPlot + 3, w = AX - 5;
+      if (t.k !== 'reloj' && Math.abs(t.y - t.y0) > 1) { ctx.strokeStyle = t.c; ctx.beginPath(); ctx.moveTo(wPlot, t.y0); ctx.lineTo(x0, t.y); ctx.stroke(); }
+      if (t.k === 'px') { ctx.fillStyle = t.c; rrect(x0, t.y - hh / 2, w, hh, 3); ctx.fill(); ctx.fillStyle = '#04110c'; ctx.font = 'bold ' + (fs + 1) + 'px ' + MONO; ctx.textAlign = 'center'; ctx.fillText(f0(t.v), x0 + w / 2, t.y + 1); }
+      else if (t.k === 'reloj') { ctx.fillStyle = COL.fondo; ctx.strokeStyle = t.c; rrect(x0, t.y - hh / 2, w, hh, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = COL.ink; ctx.font = 'bold ' + fs + 'px ' + MONO; ctx.textAlign = 'center'; ctx.fillText('⏱ ' + t.txt, x0 + w / 2, t.y + 1); }
+      else {
+        ctx.fillStyle = COL.fondo; ctx.strokeStyle = t.c; rrect(x0, t.y - hh / 2, w, hh, 3); ctx.fill(); ctx.stroke();
+        ctx.font = 'bold ' + fs + 'px ' + MONO; ctx.textAlign = 'left'; ctx.fillStyle = t.c; ctx.fillText(t.n, x0 + 4, t.y + 1);
+        ctx.textAlign = 'right'; ctx.fillStyle = COL.ink; ctx.fillText(f0(t.v), x0 + w - 4, t.y + 1);
+      }
+    }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     // eje de tiempo
-    ctx.fillStyle = '#8b949e'; const cada = Math.max(1, Math.round(95 / bw));
-    velas.forEach((b, i) => { if (i < ini || i > vi.fin || i % cada) return; ctx.fillText(fechaEje(b.t), X(i) - 30, H - 5); });
-    S.geo = { X, Y, ini, bw, mn, mx, hPlot, wPlot, velas };
+    ctx.fillStyle = COL.mu; ctx.font = '10.5px ' + MONO; const cada = Math.max(1, Math.round(100 / bw));
+    velas.forEach((b, i) => { if (i < ini || i > vi.fin || i % cada) return; ctx.fillText(fechaEje(b.t), X(i) - 30, H - 6); });
+    // cruz bajo el mouse con el precio en la escala
+    if (S.cross && S.cross.x < wPlot && S.cross.y < hPlot) {
+      const cy = S.cross.y, pc = mx - cy / hPlot * (mx - mn), i = Math.floor(ini + S.cross.x / bw), b = velas[i];
+      ctx.strokeStyle = 'rgba(232,245,239,.5)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(wPlot, cy);
+      if (b) { ctx.moveTo(X(i), 0); ctx.lineTo(X(i), hPlot); } ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = COL.ink; rrect(wPlot + 3, cy - 10, AX - 5, 20, 3); ctx.fill(); ctx.fillStyle = '#061210'; ctx.font = 'bold 11.5px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(f0(pc), wPlot + 3 + (AX - 5) / 2, cy + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      if (b) {
+        const e = bb[i], L = [(paso >= 86400 ? fechaEje(b.t) : hora(b.t)) + ' · A ' + f0(b.o) + ' · C ' + f0(b.c) + ' (' + sg((b.c / b.o - 1) * 100) + ' %)', 'Máx ' + f0(b.h) + ' · Mín ' + f0(b.l)];
+        if (e) L.push('Bollinger ' + f0(e.up) + ' / ' + f0(e.m) + ' / ' + f0(e.lo));
+        ctx.font = '11px ' + MONO; const tw = Math.max(...L.map((q) => ctx.measureText(q).width)) + 12, ty = cy < hPlot / 2 ? hPlot - L.length * 15 - 10 : 8;
+        ctx.fillStyle = 'rgb(6 18 16 / .9)'; ctx.strokeStyle = '#1d3a33'; rrect(6, ty, tw, L.length * 15 + 8, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = COL.ink; L.forEach((q, k) => ctx.fillText(q, 12, ty + 16 + k * 15));
+      }
+    }
+    S.geo = { ini, bw, wPlot, hPlot, velas };
   }
+  function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   const fdia = new Intl.DateTimeFormat('es-US', { timeZone: 'UTC', day: '2-digit', month: 'short', year: '2-digit' });
   const fechaEje = (t) => TF[S.tf].paso >= 86400 ? fdia.format(new Date(t * 1000)) : fet.format(new Date(t * 1000)).replace(',', '');
   function tri(x, y, lado) { ctx.beginPath(); ctx.moveTo(x, y - lado * 6); ctx.lineTo(x - 5, y + lado * 3); ctx.lineTo(x + 5, y + lado * 3); ctx.closePath(); ctx.fill(); }
   function cruz(x, y) { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4); ctx.stroke(); ctx.lineWidth = 1; }
   function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
 
-  // interacción: arrastrar (tiempo), escala de precios (estirar), rueda/pellizco (zoom), doble clic (reinicio)
+  // interacción: arrastrar (tiempo), escala de precios (estirar), rueda/pellizco (zoom), doble clic (reinicio), cruz con el mouse
   const punteros = new Map(); let arr = null, pinch = null;
   cv.addEventListener('pointerdown', (e) => {
     cv.setPointerCapture(e.pointerId); punteros.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
@@ -329,26 +476,26 @@
   });
   cv.addEventListener('pointermove', (e) => {
     if (punteros.has(e.pointerId)) punteros.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
-    if (pinch && punteros.size === 2) { const [a, b] = [...punteros.values()]; zoom(pinch.ancho * pinch.d / (Math.abs(a.x - b.x) || 1), true); return; }
+    if (pinch && punteros.size === 2) { const [a, b] = [...punteros.values()]; zoom(pinch.ancho * pinch.d / (Math.abs(a.x - b.x) || 1)); return; }
     if (arr && S.geo) {
       if (arr.eje) S.yEsc = Math.min(5, Math.max(0.2, arr.yEsc * Math.exp((e.offsetY - arr.y) / 150)));
       else S.vista.fin = arr.fin - (e.offsetX - arr.x) / S.geo.bw;
-      limitar(); dibujar(); return;
+      S.cross = null; limitar(); dibujar(); return;
     }
-    tip(e.offsetX);
+    if (e.pointerType === 'mouse') { S.cross = { x: e.offsetX, y: e.offsetY }; pedirDibujo(); }
   });
+  cv.addEventListener('pointerleave', () => { S.cross = null; pedirDibujo(); });
   const soltar = (e) => { punteros.delete(e.pointerId); if (punteros.size < 2) pinch = null; if (!punteros.size) arr = null; };
   cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
   cv.addEventListener('wheel', (e) => { e.preventDefault(); if (S.vista) zoom(S.vista.ancho * (e.deltaY > 0 ? 1.12 : 0.89)); }, { passive: false });
   cv.addEventListener('dblclick', () => { S.vista = null; S.yEsc = 1; dibujar(); });
-  function zoom(ancho, abs) { S.vista.ancho = Math.min(600, Math.max(20, ancho)); limitar(); dibujar(); }
+  function zoom(ancho) { S.vista.ancho = Math.min(600, Math.max(20, ancho)); limitar(); dibujar(); }
   function limitar() { const n = S.geo ? S.geo.velas.length : 600; S.vista.fin = Math.min(n + S.vista.ancho * 0.5, Math.max(S.vista.ancho * 0.3, S.vista.fin)); }
-  function tip(x) {
-    const g = S.geo; if (!g) return; const i = Math.floor(g.ini + x / g.bw), b = g.velas[i]; if (!b) { $('tip').textContent = ''; return; }
-    $('tip').textContent = (TF[S.tf].paso >= 86400 ? fechaEje(b.t) : hora(b.t)) + ' · A ' + f0(b.o) + ' · M ' + f0(b.h) + ' · m ' + f0(b.l) + ' · C ' + f0(b.c) + ' (' + sg((b.c / b.o - 1) * 100) + ' %)';
-  }
   addEventListener('resize', () => { dibujar(); });
+  const pintarOrig = pintar; pintar = function () { pintarOrig(); pintarVivo(); pintarNiveles(); };
+  asegurarVelas();
   cargar(); setInterval(() => { cargar(); asegurarVelas(); }, 30000);
+  conectarWS(); setInterval(() => { pintarVivo(); dibujar(); }, 1000);
 }
 </script>
 <script src="/oficina/nav.js" defer></script><!-- nav v1 -->
