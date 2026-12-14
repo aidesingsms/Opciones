@@ -204,6 +204,8 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):  # noqa: N802
         ruta = self.path.split("?")[0]
+        if ruta == "/oficina/longshort" or ruta.startswith("/oficina/longshort/"):  # longshort v1
+            return self._longshort()
         if ruta == "/oficina/kronos" or ruta.startswith("/oficina/kronos/"):  # kronos-pagina v1
             return self._kronos()
         if ruta == "/oficina/investigador" or ruta.startswith("/oficina/investigador/"):  # investigador v1
@@ -378,6 +380,24 @@ class H(BaseHTTPRequestHandler):
                 return self._enviar(r.status, r.read(), "application/json")
         except Exception as ex:  # noqa: BLE001
             return self._json(502, {"ok": False, "msg": f"El VPS del bot no respondió: {ex}"})
+
+    def _longshort(self):
+        """Pasa la página y la API de Long Short BTC (servicio 'longshort', solo lectura). longshort v1"""
+        if self.path.split("?")[0] == "/oficina/longshort":
+            self.send_response(302)
+            self.send_header("Location", "/oficina/longshort/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        url = os.environ.get("LONGSHORT_URL", "http://longshort:8750") + self.path
+        try:
+            with urllib.request.urlopen(url, timeout=15) as r:
+                return self._enviar(r.status, r.read(), r.headers.get("Content-Type", "application/json"))
+        except urllib.error.HTTPError as e:
+            return self._enviar(e.code, e.read(), "application/json")
+        except Exception as ex:  # noqa: BLE001
+            return self._enviar(502, json.dumps({"error": f"Long Short BTC sin respuesta: {ex}"}).encode(),
+                                "application/json")
 
     def _nopciones(self):
         """Pasa la página y la API de Narrador Opciones (servicio 'narrador-opciones', solo lectura). narrador-opciones-ruta v1"""
