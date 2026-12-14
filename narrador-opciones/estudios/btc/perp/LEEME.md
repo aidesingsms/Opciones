@@ -32,3 +32,12 @@ Conclusión: no hay base para un bot de perpetuos. La ventaja medida está en lo
    Ojo: con dirección al azar y las mismas salidas da +58 % (mediana): buena parte de la ventaja está en la salida.
    Lo que aporta es la TENDENCIA (el RANGO ≈ 0). Siguiente paso: sombra en papel. Necesita venv con pandas
    (`python3 -m venv venv && venv/bin/pip install numpy pandas requests`). Resultado: `resultado_confluencia.txt`.
+
+6. Auditoría (14-dic, `confluencia_v2.py`, `auditoria.py`, `candidatos.py`): salidas resueltas con velas de 1 h (no cambia
+   nada: el original no tenía sesgo de orden), costos realistas (stops taker + deslizamiento 0.03 %, funding):
+   BTC +13.4 %/año, caída −20 %; ETH (otro activo, sin tocar nada) +12.0 %/año, caída −23 %. Le gana al azar 93 % (BTC)
+   y 83 % (ETH). Sensible al inicio de la vela de 4 h: 9–13 %/año según desfase. El RANGO no aporta; el filtro
+   macro sí (sin él cae a la mitad); SHORT aporta poco en BTC. Monte Carlo (riesgo 1.5 %): caída mediana −21 %,
+   peor 5 % −35 %; 23 % de probabilidad de año perdedor; hubo 586 días bajo el máximo. Candidato C (solo tendencia,
+   régimen solo ER) mejora en BTC y ETH pero salió de mirar los datos: correrlo en papel junto a la original.
+   Resultado: `resultado_auditoria.txt`.

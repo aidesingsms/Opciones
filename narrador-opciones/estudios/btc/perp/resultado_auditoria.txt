@@ -1,0 +1,96 @@
+#### auditoria.py velas_1h.csv BTC
+===== BTC: 2021-11-12 a 2026-12-14 =====
+
+-- 1. Orden real dentro de la vela y costos --
+como el original (maker, sin funding)    ops  272 · total  +133.1% · anual  +18.1% · caída  -17.6% · Sharpe +1.08 · PF 1.39 · R medio +0.22 · gana 43%
+realista (taker+desliz. en stops, funding) ops  272 · total   +89.7% · anual  +13.4% · caída  -20.2% · Sharpe +0.84 · PF 1.28 · R medio +0.17 · gana 43%
+estrés: desliz. 0.10 %, taker 0.06 %     ops  272 · total   +65.3% · anual  +10.4% · caída  -22.1% · Sharpe +0.67 · PF 1.21 · R medio +0.14 · gana 42%
+
+-- 2. Control al azar (misma señal, dirección al azar, costos realistas, 30 semillas) --
+base +89.7% · azar mediana +24.1% · p90 +89.7% · azar ≥ base en 7%
+
+-- 3. Inicio de la vela de 4 h desplazado (0 h es el estándar UTC) --
+desfase 1 h                              ops  281 · total   +54.0% · anual   +8.9% · caída  -21.3% · Sharpe +0.60 · PF 1.18 · R medio +0.12 · gana 40%
+desfase 2 h                              ops  256 · total   +77.5% · anual  +11.9% · caída  -22.1% · Sharpe +0.77 · PF 1.24 · R medio +0.17 · gana 42%
+desfase 3 h                              ops  282 · total   +56.4% · anual   +9.2% · caída  -23.5% · Sharpe +0.62 · PF 1.18 · R medio +0.12 · gana 43%
+
+-- 4. Qué aporta cada pieza --
+solo TENDENCIA                           ops  216 · total   +91.2% · anual  +13.6% · caída  -15.5% · Sharpe +0.89 · PF 1.33 · R medio +0.22 · gana 41%
+solo RANGO                               ops   69 · total    +1.7% · anual   +0.3% · caída  -15.8% · Sharpe +0.09 · PF 1.04 · R medio +0.02 · gana 51%
+sin filtro macro EMA 200 D               ops  431 · total   +45.8% · anual   +7.7% · caída  -29.6% · Sharpe +0.46 · PF 1.10 · R medio +0.08 · gana 39%
+solo LONG                                ops  149 · total   +70.8% · anual  +11.1% · caída  -17.2% · Sharpe +0.88 · PF 1.43 · R medio +0.25 · gana 44%
+solo SHORT                               ops  123 · total   +11.1% · anual   +2.1% · caída  -18.6% · Sharpe +0.25 · PF 1.10 · R medio +0.07 · gana 41%
+tendencia solo con ADX ≥ 26 (sin ER)     ops  340 · total   +37.8% · anual   +6.5% · caída  -20.9% · Sharpe +0.43 · PF 1.10 · R medio +0.08 · gana 36%
+tendencia solo con ER ≥ 0.35 (sin ADX)   ops  225 · total  +134.1% · anual  +18.2% · caída  -16.8% · Sharpe +1.10 · PF 1.38 · R medio +0.27 · gana 43%
+señal de tendencia siempre (sin régimen) ops  376 · total   +50.0% · anual   +8.3% · caída  -17.6% · Sharpe +0.50 · PF 1.11 · R medio +0.09 · gana 36%
+
+-- 5. Años y rachas (realista) --
+      ops      R  R_medio   gana
+anio                            
+2021    8  -3.90    -0.49  25.00
+2022   41  10.38     0.25  43.90
+2023   59  17.21     0.29  42.37
+2024   60   1.87     0.03  40.00
+2025   60  10.24     0.17  45.00
+2026   44  10.60     0.24  45.45
+peor racha de pérdidas seguidas: 11 · período más largo bajo el máximo: 586 días
+salidas: {'SL/Trail': 243, 'TimeStop': 29} · con parcial 36%
+
+-- 6. Monte Carlo (5,000 órdenes al azar de las mismas operaciones, en R; riesgo 1.5 %) --
+caída máx: mediana -20.7% · peor 5 % -35.5% · peor 1 % -42.4%
+resultado total: mediana +86% · peor 5 % +2% · prob. de terminar perdiendo 4.5%
+un año (~52 operaciones): mediana +12.4% · prob. de año perdedor 23% · peor 5 % -12.5%
+#### auditoria.py velas_1h_eth.csv ETH
+===== ETH: 2021-11-12 a 2026-12-14 =====
+
+-- 1. Orden real dentro de la vela y costos --
+como el original (maker, sin funding)    ops  274 · total  +106.2% · anual  +15.3% · caída  -20.6% · Sharpe +0.99 · PF 1.33 · R medio +0.19 · gana 43%
+realista (taker+desliz. en stops, funding) ops  274 · total   +77.9% · anual  +12.0% · caída  -22.6% · Sharpe +0.80 · PF 1.26 · R medio +0.16 · gana 43%
+estrés: desliz. 0.10 %, taker 0.06 %     ops  274 · total   +59.7% · anual   +9.6% · caída  -24.7% · Sharpe +0.66 · PF 1.20 · R medio +0.13 · gana 43%
+
+-- 2. Control al azar (misma señal, dirección al azar, costos realistas, 30 semillas) --
+base +77.9% · azar mediana +34.5% · p90 +96.4% · azar ≥ base en 17%
+
+-- 3. Inicio de la vela de 4 h desplazado (0 h es el estándar UTC) --
+desfase 1 h                              ops  282 · total   +71.0% · anual  +11.1% · caída  -24.6% · Sharpe +0.74 · PF 1.22 · R medio +0.14 · gana 42%
+desfase 2 h                              ops  273 · total   +63.0% · anual  +10.1% · caída  -19.2% · Sharpe +0.69 · PF 1.23 · R medio +0.13 · gana 42%
+desfase 3 h                              ops  272 · total   +78.2% · anual  +12.0% · caída  -15.3% · Sharpe +0.78 · PF 1.23 · R medio +0.16 · gana 44%
+
+-- 4. Qué aporta cada pieza --
+solo TENDENCIA                           ops  200 · total   +99.4% · anual  +14.5% · caída  -18.3% · Sharpe +1.02 · PF 1.43 · R medio +0.25 · gana 43%
+solo RANGO                               ops   81 · total    -2.3% · anual   -0.5% · caída  -10.8% · Sharpe -0.06 · PF 0.96 · R medio -0.01 · gana 47%
+sin filtro macro EMA 200 D               ops  465 · total   +61.6% · anual   +9.9% · caída  -31.0% · Sharpe +0.55 · PF 1.11 · R medio +0.09 · gana 40%
+solo LONG                                ops  128 · total   +32.1% · anual   +5.6% · caída  -14.0% · Sharpe +0.55 · PF 1.28 · R medio +0.16 · gana 43%
+solo SHORT                               ops  146 · total   +34.7% · anual   +6.0% · caída  -17.4% · Sharpe +0.59 · PF 1.23 · R medio +0.15 · gana 43%
+tendencia solo con ADX ≥ 26 (sin ER)     ops  333 · total    -7.4% · anual   -1.5% · caída  -37.6% · Sharpe +0.00 · PF 0.98 · R medio +0.00 · gana 35%
+tendencia solo con ER ≥ 0.35 (sin ADX)   ops  219 · total  +126.6% · anual  +17.4% · caída  -18.0% · Sharpe +1.12 · PF 1.46 · R medio +0.27 · gana 43%
+señal de tendencia siempre (sin régimen) ops  399 · total   -24.9% · anual   -5.5% · caída  -41.2% · Sharpe -0.19 · PF 0.93 · R medio -0.03 · gana 33%
+
+-- 5. Años y rachas (realista) --
+      ops      R  R_medio   gana
+anio                            
+2021    7   1.09     0.16  57.14
+2022   51   8.73     0.17  43.14
+2023   57  -2.91    -0.05  36.84
+2024   56  12.63     0.23  44.64
+2025   58  11.86     0.20  43.10
+2026   45  11.12     0.25  46.67
+peor racha de pérdidas seguidas: 6 · período más largo bajo el máximo: 761 días
+salidas: {'SL/Trail': 235, 'TimeStop': 39} · con parcial 33%
+
+-- 6. Monte Carlo (5,000 órdenes al azar de las mismas operaciones, en R; riesgo 1.5 %) --
+caída máx: mediana -20.2% · peor 5 % -34.7% · peor 1 % -43.2%
+resultado total: mediana +79% · peor 5 % +1% · prob. de terminar perdiendo 4.6%
+un año (~52 operaciones): mediana +11.6% · prob. de año perdedor 23% · peor 5 % -11.8%
+#### candidatos.py velas_1h.csv
+A. original (tendencia + rango)        anual por desfase +13.4%  +8.9% +11.9%  +9.2% · media +10.9% · peor caída  -23.5% · R medio +0.14 · ops/año ≈53
+B. solo tendencia                      anual por desfase +13.6%  +8.8% +10.2%  +9.6% · media +10.5% · peor caída  -23.6% · R medio +0.18 · ops/año ≈42
+C. solo tendencia, régimen solo ER     anual por desfase +18.2% +13.4% +14.4% +10.4% · media +14.1% · peor caída  -22.6% · R medio +0.22 · ops/año ≈44
+D. solo tendencia, solo LONG           anual por desfase +12.6%  +9.9%  +8.1%  +8.5% · media  +9.8% · peor caída  -15.8% · R medio +0.29 · ops/año ≈23
+E. original con riesgo 1 %             anual por desfase  +9.0%  +6.1%  +8.1%  +6.3% · media  +7.4% · peor caída  -16.3% · R medio +0.14 · ops/año ≈53
+#### candidatos.py velas_1h_eth.csv
+A. original (tendencia + rango)        anual por desfase +12.0% +11.1% +10.1% +12.0% · media +11.3% · peor caída  -24.6% · R medio +0.15 · ops/año ≈54
+B. solo tendencia                      anual por desfase +14.5% +10.3%  +9.6% +12.1% · media +11.6% · peor caída  -30.7% · R medio +0.20 · ops/año ≈39
+C. solo tendencia, régimen solo ER     anual por desfase +17.4% +10.9% +12.6% +11.1% · media +13.0% · peor caída  -30.2% · R medio +0.20 · ops/año ≈43
+D. solo tendencia, solo LONG           anual por desfase  +6.7%  +3.5%  +4.3%  +2.9% · media  +4.4% · peor caída  -16.7% · R medio +0.17 · ops/año ≈18
+E. original con riesgo 1 %             anual por desfase  +8.1%  +7.6%  +6.9%  +8.2% · media  +7.7% · peor caída  -16.9% · R medio +0.15 · ops/año ≈54
