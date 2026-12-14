@@ -41,3 +41,10 @@ Conclusión: no hay base para un bot de perpetuos. La ventaja medida está en lo
    peor 5 % −35 %; 23 % de probabilidad de año perdedor; hubo 586 días bajo el máximo. Candidato C (solo tendencia,
    régimen solo ER) mejora en BTC y ETH pero salió de mirar los datos: correrlo en papel junto a la original.
    Resultado: `resultado_auditoria.txt`.
+
+7. Otras estrategias (14-dic): `funding_estrategias.py` (funding horario de Deribit 2020-2026, `bajar_funding.py`):
+   carry long spot + short perpetuo +6 %/año con caída < 1 % (con filtro), pero se apaga: ~+4 % 2025, ~+1 % 2026.
+   Contrarian a funding extremo: sin ventaja. `squeeze.py` (ruptura tras compresión, mismas salidas): +5–6 %/año,
+   inestable, peor que la confluencia. `cartera.py`: confluencia en SOL pierde (−4 %/año, caída −48 %): no sirve en
+   todas las monedas. BTC+ETH en partes iguales: mismo retorno que BTC solo y menos caída (original −13 %, C −10 %),
+   Sharpe ~1.0–1.3, todos los años completos positivos. Resultado: `resultado_otras.txt`.

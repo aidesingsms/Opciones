@@ -1,0 +1,65 @@
+===== BTC: funding Deribit 2020-01-01 a 2026-12-14 =====
+Funding cobrado por un short todo el año (% del nocional): 2020: +9.3% · 2021: +16.5% · 2022: -2.3% · 2023: +6.9% · 2024: +10.3% · 2025: +5.4% · 2026: +1.5%
+C0 siempre dentro                              anual  +5.8% sobre el capital · caída  -3.3% · dentro 100% del tiempo
+                                               2020: +7.9% · 2021: +14.7% · 2022: -1.9% · 2023: +5.9% · 2024: +9.0% · 2025: +4.6% · 2026: +1.2%
+C1 solo si funding 7 d > 5 %/año (sale si < 0) anual  +6.0% sobre el capital · caída  -0.6% · dentro 57% del tiempo
+                                               2020: +10.2% · 2021: +14.2% · 2022: -0.0% · 2023: +4.9% · 2024: +8.1% · 2025: +3.6% · 2026: +1.3%
+
+Contrarian: rendimiento de BTC/ETH después de un funding extremo (primer día de cada episodio)
+   1 días: normal +0.12% · tras funding MUY ALTO (42 casos) +0.23% (baja 50%) · tras funding MUY BAJO (36 casos) +0.58% (sube 53%)
+   3 días: normal +0.37% · tras funding MUY ALTO (42 casos) +0.60% (baja 48%) · tras funding MUY BAJO (36 casos) +0.92% (sube 58%)
+   7 días: normal +0.86% · tras funding MUY ALTO (42 casos) +0.86% (baja 57%) · tras funding MUY BAJO (36 casos) +0.96% (sube 44%)
+  14 días: normal +1.75% · tras funding MUY ALTO (42 casos) +3.01% (baja 50%) · tras funding MUY BAJO (36 casos) +0.14% (sube 47%)
+  7 días, 1.ª mitad: tras ALTO +1.69% (25) · tras BAJO +4.47% (16) · normal +1.27%
+  7 días, 2.ª mitad: tras ALTO -0.35% (17) · tras BAJO -1.84% (20) · normal +0.46%
+===== ETH: funding Deribit 2020-01-01 a 2026-12-14 =====
+Funding cobrado por un short todo el año (% del nocional): 2020: +6.3% · 2021: +17.3% · 2022: -6.1% · 2023: +7.9% · 2024: +8.4% · 2025: +1.0% · 2026: +1.1%
+C0 siempre dentro                              anual  +4.4% sobre el capital · caída  -5.4% · dentro 100% del tiempo
+                                               2020: +5.2% · 2021: +15.5% · 2022: -4.9% · 2023: +6.8% · 2024: +7.3% · 2025: +0.8% · 2026: +0.9%
+C1 solo si funding 7 d > 5 %/año (sale si < 0) anual  +5.3% sobre el capital · caída  -0.9% · dentro 48% del tiempo
+                                               2020: +9.2% · 2021: +16.5% · 2022: -0.0% · 2023: +5.6% · 2024: +6.5% · 2025: -0.3% · 2026: +0.3%
+
+Contrarian: rendimiento de BTC/ETH después de un funding extremo (primer día de cada episodio)
+   1 días: normal +0.18% · tras funding MUY ALTO (48 casos) +0.70% (baja 42%) · tras funding MUY BAJO (29 casos) -0.23% (sube 41%)
+   3 días: normal +0.54% · tras funding MUY ALTO (48 casos) +0.95% (baja 52%) · tras funding MUY BAJO (29 casos) +0.35% (sube 52%)
+   7 días: normal +1.27% · tras funding MUY ALTO (48 casos) +2.91% (baja 46%) · tras funding MUY BAJO (29 casos) +0.40% (sube 52%)
+  14 días: normal +2.60% · tras funding MUY ALTO (48 casos) +4.78% (baja 46%) · tras funding MUY BAJO (29 casos) -0.28% (sube 45%)
+  7 días, 1.ª mitad: tras ALTO +2.81% (26) · tras BAJO -2.30% (10) · normal +2.29%
+  7 días, 2.ª mitad: tras ALTO +3.03% (22) · tras BAJO +1.82% (19) · normal +0.25%
+BTC squeeze, desfase 0 h                 ops  177 · total   +40.4% · anual   +6.9% · caída  -18.5% · Sharpe +0.58 · PF 1.19 · R medio +0.14 · gana 43%
+BTC squeeze, desfase 1 h                 ops  185 · total   +43.2% · anual   +7.3% · caída  -20.8% · Sharpe +0.60 · PF 1.21 · R medio +0.15 · gana 42%
+BTC squeeze, desfase 2 h                 ops  170 · total   +28.6% · anual   +5.1% · caída  -19.8% · Sharpe +0.46 · PF 1.15 · R medio +0.11 · gana 40%
+BTC squeeze, desfase 3 h                 ops  177 · total   +16.7% · anual   +3.1% · caída  -22.8% · Sharpe +0.30 · PF 1.09 · R medio +0.08 · gana 39%
+BTC squeeze media anual +5.6% · azar mediana +22.8% · azar ≥ base en 25%
+BTC squeeze sin filtro macro             ops  341 · total    +6.3% · anual   +1.2% · caída  -30.3% · Sharpe +0.16 · PF 1.02 · R medio +0.03 · gana 37%
+ETH squeeze, desfase 0 h                 ops  156 · total   +27.4% · anual   +4.9% · caída  -14.7% · Sharpe +0.48 · PF 1.16 · R medio +0.12 · gana 38%
+ETH squeeze, desfase 1 h                 ops  152 · total   +24.9% · anual   +4.5% · caída  -26.1% · Sharpe +0.42 · PF 1.15 · R medio +0.11 · gana 37%
+ETH squeeze, desfase 2 h                 ops  144 · total   +39.2% · anual   +6.7% · caída  -14.7% · Sharpe +0.59 · PF 1.24 · R medio +0.17 · gana 40%
+ETH squeeze, desfase 3 h                 ops  137 · total   +57.5% · anual   +9.3% · caída  -15.8% · Sharpe +0.82 · PF 1.38 · R medio +0.24 · gana 42%
+ETH squeeze media anual +6.4% · azar mediana +7.8% · azar ≥ base en 25%
+ETH squeeze sin filtro macro             ops  313 · total    +0.3% · anual   +0.1% · caída  -26.4% · Sharpe +0.09 · PF 1.00 · R medio +0.01 · gana 36%
+SOL squeeze, desfase 0 h                 ops  156 · total   +11.6% · anual   +2.2% · caída  -16.2% · Sharpe +0.25 · PF 1.07 · R medio +0.06 · gana 40%
+SOL squeeze, desfase 1 h                 ops  150 · total   +61.8% · anual   +9.9% · caída  -12.4% · Sharpe +0.85 · PF 1.37 · R medio +0.23 · gana 45%
+SOL squeeze, desfase 2 h                 ops  143 · total   +59.9% · anual   +9.7% · caída  -20.3% · Sharpe +0.83 · PF 1.31 · R medio +0.23 · gana 45%
+SOL squeeze, desfase 3 h                 ops  149 · total   +15.1% · anual   +2.8% · caída  -27.3% · Sharpe +0.30 · PF 1.09 · R medio +0.08 · gana 40%
+SOL squeeze media anual +6.1% · azar mediana -2.4% · azar ≥ base en 35%
+SOL squeeze sin filtro macro             ops  296 · total   +26.2% · anual   +4.7% · caída  -19.2% · Sharpe +0.38 · PF 1.09 · R medio +0.07 · gana 40%
+A. original (tendencia + rango)        anual por desfase  -7.9%  -3.9%  -1.0%  -4.0% · media  -4.2% · peor caída  -48.5% · R medio -0.04 · ops/año ≈54
+B. solo tendencia                      anual por desfase  -0.2%  +2.3%  +2.9%  +0.3% · media  +1.3% · peor caída  -38.0% · R medio +0.04 · ops/año ≈41
+C. solo tendencia, régimen solo ER     anual por desfase  +0.4%  +3.1%  +3.9%  +1.7% · media  +2.3% · peor caída  -36.7% · R medio +0.05 · ops/año ≈45
+D. solo tendencia, solo LONG           anual por desfase  +1.5%  -1.2%  -0.8%  -0.4% · media  -0.2% · peor caída  -30.4% · R medio +0.01 · ops/año ≈17
+E. original con riesgo 1 %             anual por desfase  -5.1%  -2.3%  -0.4%  -2.4% · media  -2.6% · peor caída  -35.5% · R medio -0.04 · ops/año ≈54
+original                 desfase 0 h · BTC         anual +13.4% · caída  -20.0% · Sharpe 0.84 · 2021:-6% 2022:+17% 2023:+28% 2024:+1% 2025:+15% 2026:+16%
+original                 desfase 0 h · BTC+ETH     anual +13.1% · caída  -13.2% · Sharpe 0.99 · 2021:-3% 2022:+16% 2023:+10% 2024:+11% 2025:+17% 2026:+17%
+original                 desfase 0 h · BTC+ETH+SOL anual  +5.9% · caída  -14.1% · Sharpe 0.55 · 2021:-0% 2022:+11% 2023:+8% 2024:-0% 2025:+2% 2026:+10%
+original                 desfase 2 h · BTC         anual +12.0% · caída  -21.9% · Sharpe 0.77 · 2021:-1% 2022:+23% 2023:+14% 2024:-0% 2025:+21% 2026:+6%
+original                 desfase 2 h · BTC+ETH     anual +11.4% · caída  -18.4% · Sharpe 0.88 · 2021:-3% 2022:+19% 2023:+4% 2024:+2% 2025:+24% 2026:+13%
+original                 desfase 2 h · BTC+ETH+SOL anual  +7.4% · caída  -18.8% · Sharpe 0.67 · 2021:-2% 2022:+18% 2023:+10% 2024:-6% 2025:+7% 2026:+13%
+corr. diaria de resultados (original): {'BTC': {'BTC': 1.0, 'ETH': 0.38, 'SOL': 0.35}, 'ETH': {'BTC': 0.38, 'ETH': 1.0, 'SOL': 0.26}, 'SOL': {'BTC': 0.35, 'ETH': 0.26, 'SOL': 1.0}}
+C (solo tendencia, ER)   desfase 0 h · BTC         anual +18.2% · caída  -16.8% · Sharpe 1.10 · 2021:-3% 2022:+20% 2023:+45% 2024:+15% 2025:+7% 2026:+12%
+C (solo tendencia, ER)   desfase 0 h · BTC+ETH     anual +18.2% · caída  -10.4% · Sharpe 1.31 · 2021:-1% 2022:+16% 2023:+22% 2024:+21% 2025:+17% 2026:+19%
+C (solo tendencia, ER)   desfase 0 h · BTC+ETH+SOL anual +12.3% · caída  -10.8% · Sharpe 1.04 · 2021:+1% 2022:+13% 2023:+20% 2024:+10% 2025:+7% 2026:+12%
+C (solo tendencia, ER)   desfase 2 h · BTC         anual +14.4% · caída  -22.4% · Sharpe 0.92 · 2021:-1% 2022:+16% 2023:+33% 2024:+1% 2025:+16% 2026:+11%
+C (solo tendencia, ER)   desfase 2 h · BTC+ETH     anual +13.9% · caída  -15.4% · Sharpe 1.06 · 2021:-0% 2022:+20% 2023:+9% 2024:+4% 2025:+24% 2026:+15%
+C (solo tendencia, ER)   desfase 2 h · BTC+ETH+SOL anual +10.8% · caída  -14.5% · Sharpe 0.95 · 2021:-1% 2022:+20% 2023:+12% 2024:-2% 2025:+12% 2026:+15%
+ 

@@ -104,7 +104,7 @@ def correr(df, h1, desde=None, hasta=None, azar=None, **cambios):
             else:
                 pos["bars"] += 1
         if pos is None and (hasta is None or ts < hasta) and row["atr"] == row["atr"] and row["atr"] > 0:
-            s = senal(row, p)
+            s = p.get("senal_fn", senal)(row, p)
             if s and azar is not None and azar.random() < 0.5:
                 s = "SHORT" if s == "LONG" else "LONG"
             if s:
