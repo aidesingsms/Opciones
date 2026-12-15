@@ -1,0 +1,30 @@
+Período anterior, no usado para elegir (2025-12-15 a 2026-06-15):
+base: 24 h, confirmación, vela contraria       maker  223 -0.06R -0.061%         taker  223 -0.06R -0.141%
+solo EE. UU.                                 maker   45 -0.29R -0.157%         taker   45 -0.29R -0.237%
+compresión previa                            maker   64 -0.12R -0.064%         taker   64 -0.12R -0.144%
+tendencia de 1 h a favor                     maker  162 -0.08R -0.063%         taker  162 -0.08R -0.143%
+entrada en la ruptura                        maker  620 +0.05R -0.036%         taker  620 +0.05R -0.116%
+entrada límite en retroceso                  maker  136 -0.04R -0.043%         taker  136 -0.04R -0.123%
+salida stop móvil vela anterior              maker  223 +0.07R -0.044%         taker  223 +0.07R -0.124%
+salida cierre vs EMA 9                       maker  223 -0.10R -0.069%         taker  223 -0.10R -0.149%
+EE. UU. + compresión                         maker    8 -0.39R -0.118%         taker    8 -0.39R -0.198%
+EE. UU. + tendencia 1 h                      maker   35 -0.19R -0.137%         taker   35 -0.19R -0.217%
+EE. UU. + entrada límite                     maker   35 +0.13R -0.003%         taker   35 +0.13R -0.083%
+EE. UU. + stop móvil                         maker   45 -0.20R -0.145%         taker   45 -0.20R -0.225%
+EE. UU. + EMA 9                              maker   45 -0.28R -0.152%         taker   45 -0.28R -0.232%
+
+Período anterior, no usado para elegir (2025-12-15 a 2026-06-15):
+base: 24 h, confirmación, vela contraria       maker  128 -0.14R -0.068%         taker  128 -0.14R -0.148%
+solo EE. UU.                                 maker   24 -0.26R -0.130%         taker   24 -0.26R -0.210%
+compresión previa                            maker   29 -0.25R -0.072%         taker   29 -0.25R -0.152%
+tendencia de 1 h a favor                     maker   86 -0.06R -0.049%         taker   86 -0.06R -0.129%
+entrada en la ruptura                        maker  425 -0.05R -0.056%         taker  425 -0.05R -0.136%
+entrada límite en retroceso                  maker   79 +0.10R -0.019%         taker   79 +0.10R -0.099%
+salida stop móvil vela anterior              maker  128 -0.03R -0.045%         taker  128 -0.03R -0.125%
+salida cierre vs EMA 9                       maker  128 -0.38R -0.139%         taker  128 -0.38R -0.219%
+EE. UU. + compresión                         maker    1 -0.43R -0.095%         taker    1 -0.43R -0.175%
+EE. UU. + tendencia 1 h                      maker   19 -0.34R -0.146%         taker   19 -0.34R -0.226%
+EE. UU. + entrada límite                     maker   18 +0.32R +0.048%         taker   18 +0.32R -0.032%
+EE. UU. + stop móvil                         maker   24 -0.03R -0.034%         taker   24 -0.03R -0.114%
+EE. UU. + EMA 9                              maker   24 -0.42R -0.133%         taker   24 -0.42R -0.213%
+
