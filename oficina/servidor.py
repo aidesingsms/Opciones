@@ -206,6 +206,8 @@ class H(BaseHTTPRequestHandler):
         ruta = self.path.split("?")[0]
         if ruta == "/oficina/longshort" or ruta.startswith("/oficina/longshort/"):  # longshort v1
             return self._longshort()
+        if ruta == "/oficina/radar" or ruta.startswith("/oficina/radar/"):  # radar v1
+            return self._radar()
         if ruta == "/oficina/kronos" or ruta.startswith("/oficina/kronos/"):  # kronos-pagina v1
             return self._kronos()
         if ruta == "/oficina/investigador" or ruta.startswith("/oficina/investigador/"):  # investigador v1
@@ -398,6 +400,23 @@ class H(BaseHTTPRequestHandler):
         except Exception as ex:  # noqa: BLE001
             return self._enviar(502, json.dumps({"error": f"Long Short BTC sin respuesta: {ex}"}).encode(),
                                 "application/json")
+
+    def _radar(self):
+        """Pasa la página y la API del Radar de rupturas de 3 min (servicio 'radar', solo lectura). radar v1"""
+        if self.path.split("?")[0] == "/oficina/radar":
+            self.send_response(302)
+            self.send_header("Location", "/oficina/radar/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        url = os.environ.get("RADAR_URL", "http://radar:8760") + self.path
+        try:
+            with urllib.request.urlopen(url, timeout=15) as r:
+                return self._enviar(r.status, r.read(), r.headers.get("Content-Type", "application/json"))
+        except urllib.error.HTTPError as e:
+            return self._enviar(e.code, e.read(), "application/json")
+        except Exception as ex:  # noqa: BLE001
+            return self._enviar(502, json.dumps({"error": f"Radar sin respuesta: {ex}"}).encode(), "application/json")
 
     def _nopciones(self):
         """Pasa la página y la API de Narrador Opciones (servicio 'narrador-opciones', solo lectura). narrador-opciones-ruta v1"""

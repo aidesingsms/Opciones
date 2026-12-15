@@ -45,6 +45,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 NARRADOR_HTML = os.environ.get("NARRADOR_HTML", "/fuentes/narrador/index.html")
 SIM_URL = os.environ.get("SIM_URL", "http://simulador:8750")   # simulador v1
 NOPC_URL = os.environ.get("NOPC_URL", "http://narrador-opciones:8650")
+RADAR_URL = os.environ.get("RADAR_URL", "http://radar:8760")   # radar v1
 HOST_PANEL = os.environ.get("HOST_PANEL", "opciones.aidesing.com")    # ahí entra el login del panel (Caddy)
 TRADIER = {"produccion": "https://api.tradier.com", "sandbox": "https://sandbox.tradier.com"}
 if os.environ.get("TRADIER_PRUEBA"):  # solo para pruebas con un Tradier simulado
@@ -470,6 +471,16 @@ class H(BaseHTTPRequestHandler):
                     return self._json({"error": "sin trayectoria"}, 404)
             if p == "/narrador/api/estado":   # gatillos-motor v1: estado del motor (planes y gatillos), sin datos de opciones ni registro
                 return self._json(estado_motor())
+            if p == "/narrador/api/radar":   # radar v1: rupturas de 3 min del servicio radar (solo lectura)
+                tk = (urllib.parse.parse_qs(q).get("tk") or [""])[0].upper()
+                if not tk.isalpha() or len(tk) > 6:
+                    return self._json({"error": "ticker"}, 400)
+                try:
+                    with urllib.request.urlopen(RADAR_URL + "/api/senales?dias=3&tk=" + tk, timeout=8) as r:
+                        return self._json(json.loads(r.read() or b"{}"))
+                except Exception as e:  # noqa: BLE001 — sin radar, el resto de la página sigue funcionando
+                    log("radar", type(e).__name__)
+                    return self._json({"tk": tk, "senales": []})
             if p == "/narrador/api/grandes":
                 return self._json([])
             if p == "/narrador/api/simulador":   # simulador v1: 1 contrato en papel por gatillo del motor (servicio aparte)
