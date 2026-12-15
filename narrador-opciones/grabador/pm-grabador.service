@@ -1,0 +1,14 @@
+[Unit]
+Description=pm-grabador: graba libro Polymarket BTC 5m/15m + Narrador para el modelo (solo lectura)
+After=network-online.target pm-sombra.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/polymarket
+ExecStart=/opt/polymarket/venv/bin/python grabador.py
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
