@@ -1,0 +1,44 @@
+Señales confirmadas: 26 en 12 sesiones (2026-11-25 a 2026-12-15) · costo de referencia 0.05 ATR por operación
+
+Regla                                                                                 ganan  R medio   total 1.ª mitad 2.ª mitad
+Actual: objetivo +1.5 ATR / stop −1 ATR (desde la ruptura) / 30 min                     58%    -0.05    -1.2     -0.01     -0.08
+Tu regla: salir al cierre de la 1.ª vela de color contrario (stop −1 ATR de protección)    46%    +0.13    +3.3     -0.08     +0.31
+Salir al 1.er cierre que retrocede vs. el cierre anterior                               46%    +0.13    +3.3     -0.08     +0.31
+Stop móvil: máximo (PUT) / mínimo (CALL) de la vela anterior                            46%    +0.09    +2.4     -0.14     +0.29
+Objetivo +1.5 ATR, stop a la entrada al ir +0.75 ATR                                    50%    -0.10    -2.6     -0.13     -0.08
+Objetivo +1.5 ATR o 1.ª vela contraria, lo que pase primero                             38%    -0.09    -2.4     -0.23     +0.03
+Stop en el extremo de la vela de confirmación + salir en la 1.ª vela contraria          46%    +0.14    +3.6     -0.03     +0.29
+Igual, pero además objetivo corto +0.75 ATR desde la entrada                            54%    +0.06    +1.6     -0.09     +0.19
+
+Recorrido máximo a favor tras la entrada (30 min): mediana 2.06 ATR · llega a +0.5 ATR 77% · a +1 ATR 65% · a +1.5 ATR desde la entrada 54%
+Distancia de la entrada al extremo de la vela de confirmación: mediana 1.08 ATR (stop actual desde la entrada: 1 + 2.ª vela ≈ 1.5–2 ATR)
+Peor momento en contra en 30 min: mediana -1.43 ATR
+
+Caso por caso (R en ATR antes de costo):
+día        hora  tk    lado  máx a favor máx contra          actual  vela_contraria  cierre_contrar      trail_vela     be_objetivo  objetivo_o_con  conf_contraria     conf_obj075
+2026-11-25 11:57 META  CALL         4.13      -0.51  +0.08 objetivo  +3.17 vela con  +3.17 cierre c  +3.17     stop  +0.08 objetivo  +0.08 objetivo  +3.17 vela con  +0.75 objetivo
+2026-11-25 14:15 MSTR  CALL         1.08      -1.43  +1.04 objetivo  +0.48 vela con  +0.48 cierre c  -0.03     stop  +1.04 objetivo  +1.04 objetivo  +0.48 vela con  +0.75 objetivo
+2026-11-30 15:09 AAPL  CALL         1.16      -1.65  +0.13 objetivo  -0.64 vela con  -0.64 cierre c  -0.73     stop  +0.13 objetivo  +0.13 objetivo  -0.64 vela con  -0.64 vela con
+2026-12-01 11:03 TSLA  CALL         1.39      -1.33  +0.76 objetivo  -0.84 vela con  -0.84 cierre c  -0.76     stop  +0.76 objetivo  -0.84 vela con  -0.76     stop  -0.76     stop
+2026-12-01 14:00 MRVL  CALL         2.21      -0.19  +0.89 objetivo  -0.11 vela con  -0.11 cierre c  +0.47     stop  +0.89 objetivo  -0.11 vela con  -0.11 vela con  -0.11 vela con
+2026-12-02 09:51 MU    CALL         0.18      -5.49  -2.05     stop  -1.73 vela con  -1.73 cierre c  -1.34     stop  -2.05     stop  -1.73 vela con  -1.34     stop  -1.34     stop
+2026-12-02 11:09 AAPL  CALL         0.28      -1.69  -1.30     stop  -0.82 vela con  -0.82 cierre c  -0.67     stop  -1.30     stop  -0.82 vela con  -0.67     stop  -0.67     stop
+2026-12-02 14:03 TSLA  CALL         0.03      -1.98  -1.33   tiempo  -0.16 vela con  -0.16 cierre c  -0.85     stop  -1.33   tiempo  -0.16 vela con  -0.16 vela con  -0.16 vela con
+2026-12-02 14:30 MSFT  CALL         2.08      -1.98  +0.81 objetivo  +0.95 vela con  +0.95 cierre c  +0.55     stop  +0.81 objetivo  +0.81 objetivo  +0.95 vela con  +0.75 objetivo
+2026-12-03 10:57 AMD   CALL         0.95      -0.81  +0.05 objetivo  -0.03 vela con  -0.03 cierre c  -0.13     stop  +0.05 objetivo  +0.05 objetivo  -0.03 vela con  +0.75 objetivo
+2026-12-03 11:00 MU    CALL         0.90      -0.80  +0.29   tiempo  -0.56 vela con  -0.56 cierre c  -0.62     stop  +0.00     stop  -0.56 vela con  -0.56 vela con  -0.56 vela con
+2026-12-04 14:12 MU    CALL         2.41      -0.63  +1.14 objetivo  -0.08 vela con  -0.08 cierre c  -0.10     stop  +0.00     stop  -0.08 vela con  -0.08 vela con  +0.75 objetivo
+2026-12-08 14:03 IWM   CALL         0.48      -2.79  -1.65     stop  -0.65 vela con  -0.65 cierre c  -0.82     stop  -1.65     stop  -0.65 vela con  -0.65 vela con  -0.65 vela con
+2026-12-08 14:15 MSFT  CALL         3.14      -1.59  +0.14 objetivo  +0.16 vela con  +0.16 cierre c  +0.06     stop  +0.14 objetivo  +0.14 objetivo  +0.16 vela con  +0.75 objetivo
+2026-12-09 11:33 META  PUT          2.06      -0.51  +0.84 objetivo  +0.40 vela con  +0.40 cierre c  +0.49     stop  +0.84 objetivo  +0.84 objetivo  +0.40 vela con  +0.75 objetivo
+2026-12-09 13:36 PLTR  CALL         2.68      -2.76  +1.08 objetivo  +0.22 vela con  +0.22 cierre c  +1.58     stop  +1.08 objetivo  +0.22 vela con  +0.22 vela con  +0.22 vela con
+2026-12-09 14:03 MSFT  PUT          3.26      -0.73  +0.61 objetivo  +1.94 vela con  +1.94 cierre c  +1.74     stop  +0.61 objetivo  +0.61 objetivo  +1.94 vela con  +0.75 objetivo
+2026-12-09 14:06 AAPL  PUT          3.28      -1.32  -0.01 objetivo  +1.69 vela con  +1.69 cierre c  +1.35     stop  -0.01 objetivo  -0.01 objetivo  +1.69 vela con  +0.75 objetivo
+2026-12-09 14:06 META  PUT          1.71      -5.79  +0.02 objetivo  +0.21 vela con  +0.21 cierre c  +0.28     stop  +0.02 objetivo  +0.02 objetivo  +0.21 vela con  +0.75 objetivo
+2026-12-09 15:12 TSLA  PUT          2.47      -1.03  +1.03 objetivo  +1.13 vela con  +1.13 cierre c  +1.39     stop  +1.03 objetivo  +1.03 objetivo  +1.13 vela con  +0.75 objetivo
+2026-12-10 15:18 PLTR  PUT          1.00      -2.50  +0.89 objetivo  +0.37 vela con  +0.37 cierre c  +0.28     stop  +0.89 objetivo  +0.89 objetivo  +0.37 vela con  +0.75 objetivo
+2026-12-11 13:36 TSLA  CALL         2.42      -0.56  -0.37 objetivo  +1.44 vela con  +1.44 cierre c  +1.03     stop  -0.37 objetivo  -0.37 objetivo  +1.44 vela con  +0.75 objetivo
+2026-12-14 11:30 SPY   PUT          4.77      -0.78  +0.68 objetivo  -0.34 vela con  -0.34 cierre c  -0.52     stop  +0.68 objetivo  -0.34 vela con  -0.34 vela con  -0.34 vela con
+2026-12-14 11:48 SPY   PUT          2.85      -1.74  -1.37     stop  -0.43 vela con  -0.43 cierre c  -0.74     stop  -1.37     stop  -0.43 vela con  -0.74     stop  -0.74     stop
+2026-12-14 13:36 TSLA  CALL         0.30      -3.50  -0.19 objetivo  -0.49 vela con  -0.49 cierre c  -0.68     stop  -0.19 objetivo  -0.19 objetivo  -0.49 vela con  -0.49 vela con
+2026-12-15 14:51 MU    PUT          0.35      -2.38  -2.07     stop  -0.64 vela con  -0.64 cierre c  -0.65     stop  -2.07     stop  -0.64 vela con  -0.64 vela con  -0.64 vela con
