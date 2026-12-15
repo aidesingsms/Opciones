@@ -1162,28 +1162,27 @@ setInterval(() => { if (RADAR.tk !== S.tk || Date.now() - RADAR.at > 30000) rada
 function radarCapa(s, bars, cx, y, inY, ms, xr) {
   if (RADAR.tk !== S.tk || !RADAR.s.length || S.tf > 15) return;
   const idx = (seg) => { const t = seg * 1000; return bars.findIndex((b) => b.t <= t && t < b.t + ms); };
-  const g = s.append('g').attr('class', 'radar');
-  const lab = (i, yv, txt, col, arriba) => {
-    const X = cx(bars[i]), Y = y(yv), w = txt.length * 6.6 + 10, yy = arriba ? Y - 28 : Y + 10, x0 = Math.min(xr - w, Math.max(0, X - w / 2));
-    g.append('line').attr('x1', X).attr('x2', X).attr('y1', arriba ? yy + 17 : yy).attr('y2', Y).attr('stroke', col);
-    g.append('rect').attr('x', x0).attr('y', yy).attr('width', w).attr('height', 17).attr('rx', 3).attr('fill', col);
-    g.append('text').attr('x', x0 + 5).attr('y', yy + 12.5).attr('font-size', 11).attr('font-weight', 800).attr('font-family', 'var(--display)').attr('fill', '#04110c').text(txt);
+  const g = s.append('g').attr('class', 'radar').attr('pointer-events', 'none');
+  const lab = (i, yv, txt, col, arriba) => {   // radar-etiquetas v2: pequeña, transparente y pegada a la vela
+    const X = cx(bars[i]), Y = y(yv), w = txt.length * 6.1 + 8, h = 15, yy = arriba ? Y - h - 3 : Y + 3, x0 = Math.min(xr - w, Math.max(0, X - w / 2));
+    g.append('rect').attr('x', x0).attr('y', yy).attr('width', w).attr('height', h).attr('rx', 3).attr('fill', col).attr('fill-opacity', 0.14).attr('stroke', col).attr('stroke-opacity', 0.7);
+    g.append('text').attr('x', x0 + 4).attr('y', yy + 11).attr('font-size', 10.5).attr('font-weight', 700).attr('font-family', 'var(--display)').attr('fill', col).text(txt);
   };
   for (const r of RADAR.s) {
     const d = r.lado === 'CALL' ? 1 : -1, i = idx(r.t_ign + 179);
-    if (i >= 0) lab(i, d > 0 ? bars[i].h : bars[i].l, '⚡ RADAR ' + r.lado + ' ' + (+r.volr).toFixed(1) + '×', '#f2c14e', d > 0);
+    if (i >= 0) lab(i, d > 0 ? bars[i].h : bars[i].l, '⚡ ' + (+r.volr).toFixed(1) + '×', '#f2c14e', d > 0);
     const j = r.t_conf ? idx(r.t_conf + 179) : -1;
     if (j >= 0) {
       const c = r.estado === 'CONFIRMADA' ? (d > 0 ? '#3fe08f' : '#ff5f7e') : r.estado === 'DÉBIL' ? '#f2c14e' : '#ff8a8a';
-      lab(j, d > 0 ? bars[j].l : bars[j].h, r.estado === 'CONFIRMADA' ? '✅ ' + r.lado + ' confirmada' : r.estado === 'DÉBIL' ? '⚠ débil' : '❌ falló', c, d < 0);
+      lab(j, d > 0 ? bars[j].l : bars[j].h, r.estado === 'CONFIRMADA' ? '✅ ' + r.lado : r.estado === 'DÉBIL' ? '⚠ débil' : '❌ falló', c, d < 0);
     }
     if (r.estado !== 'CONFIRMADA' || j < 0) continue;
     let k = r.t_fin ? idx(r.t_fin - 1) : bars.length - 1; if (k < 0) k = bars.length - 1;
     const x0 = cx(bars[j]), x1 = Math.max(x0 + 20, cx(bars[k]));
     for (const [p, c, t] of [[r.precio, '#e8f5ef', 'entrada'], [r.obj, '#3fe08f', 'objetivo'], [r.stop, '#ff5f7e', 'stop']]) {
       if (p == null || !inY(p)) continue;
-      g.append('line').attr('x1', x0).attr('x2', x1).attr('y1', y(p)).attr('y2', y(p)).attr('stroke', c).attr('stroke-width', 1.6).attr('stroke-dasharray', t === 'entrada' ? null : '6 3');
-      g.append('text').attr('x', x1 + 4).attr('y', y(p) + 4).attr('font-size', 10.5).attr('font-family', 'var(--display)').attr('fill', c).text(t + ' ' + p.toFixed(2));
+      g.append('line').attr('x1', x0).attr('x2', x1).attr('y1', y(p)).attr('y2', y(p)).attr('stroke', c).attr('stroke-width', 1.2).attr('stroke-opacity', 0.6).attr('stroke-dasharray', t === 'entrada' ? null : '6 3');
+      g.append('text').attr('x', x1 + 4).attr('y', y(p) + 4).attr('font-size', 9.5).attr('font-family', 'var(--display)').attr('fill', c).attr('fill-opacity', 0.75).text(t + ' ' + p.toFixed(2));
     }
     if (r.resultado && r.t_fin && idx(r.t_fin - 1) >= 0)
       lab(k, r.px_fin, (r.resultado === 'OBJETIVO' ? '🎯 ' : r.resultado === 'STOP' ? '🛑 ' : '⏱ ') + (r.r > 0 ? '+' : '') + r.r.toFixed(2) + 'R', r.r > 0 ? '#3fe08f' : '#ff5f7e', r.resultado === 'OBJETIVO' ? d > 0 : d < 0);
