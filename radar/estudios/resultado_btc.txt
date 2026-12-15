@@ -1,0 +1,84 @@
+BTC velas de 3 min · 2026-06-15 a 2026-12-12 (181 días) · rupturas 559 · confirmadas 168 (0.9 por día)
+ATR de 3 min en las señales: mediana 0.116 % del precio → el costo maker equivale a 0.35 ATR y el taker a 1.04 ATR por operación
+
+== Salida de Orlando (stop vela de confirmación + 1.ª vela contraria) ==
+   grupo                     n  ganan  R antes de costo%/op neto maker 0.04 %%/op neto taker 0.12 %
+   todas                   168    26%            -0.017               -0.047%               -0.127%
+   control: dirección al azar        R medio +0.214 (si la estrategia no le gana, no hay ventaja)
+   1.ª mitad                76    18%            -0.189               -0.058%               -0.138%
+   2.ª mitad                92    32%            +0.124               -0.038%               -0.118%
+   EE. UU. 9:30–16:00       30    33%            +0.760               +0.061%               -0.019%
+   Londres 3:00–9:30        40    28%            -0.092               -0.091%               -0.171%
+   Asia / noche             58    29%            -0.065               -0.048%               -0.128%
+   fin de semana            40    12%            -0.457               -0.084%               -0.164%
+   salidas: {'vela contraria': 122, 'stop': 45, 'tiempo': 1}
+
+== Salida anterior (obj +1.5 / stop −1 ATR) ==
+   grupo                     n  ganan  R antes de costo%/op neto maker 0.04 %%/op neto taker 0.12 %
+   todas                   168    53%            -0.247               -0.072%               -0.152%
+   control: dirección al azar        R medio -0.026 (si la estrategia no le gana, no hay ventaja)
+   1.ª mitad                76    51%            -0.456               -0.091%               -0.171%
+   2.ª mitad                92    54%            -0.075               -0.056%               -0.136%
+   EE. UU. 9:30–16:00       30    40%            -0.232               -0.084%               -0.164%
+   Londres 3:00–9:30        40    55%            -0.272               -0.091%               -0.171%
+   Asia / noche             58    62%            -0.037               -0.038%               -0.118%
+   fin de semana            40    48%            -0.538               -0.092%               -0.172%
+   salidas: {'objetivo': 122, 'stop': 41, 'tiempo': 5}
+
+
+BTC velas de 5 min · 2026-06-15 a 2026-12-12 (181 días) · rupturas 361 · confirmadas 117 (0.6 por día)
+ATR de 5 min en las señales: mediana 0.147 % del precio → el costo maker equivale a 0.27 ATR y el taker a 0.82 ATR por operación
+
+== Salida de Orlando (stop vela de confirmación + 1.ª vela contraria) ==
+   grupo                     n  ganan  R antes de costo%/op neto maker 0.04 %%/op neto taker 0.12 %
+   todas                   117    28%            +0.068               -0.041%               -0.121%
+   control: dirección al azar        R medio +0.006 (si la estrategia no le gana, no hay ventaja)
+   1.ª mitad                57    26%            -0.084               -0.075%               -0.155%
+   2.ª mitad                60    30%            +0.211               -0.008%               -0.088%
+   EE. UU. 9:30–16:00       23    39%            +0.563               +0.059%               -0.021%
+   Londres 3:00–9:30        24    25%            +0.102               -0.029%               -0.109%
+   Asia / noche             43    23%            -0.121               -0.070%               -0.150%
+   fin de semana            27    30%            -0.085               -0.091%               -0.171%
+   salidas: {'vela contraria': 96, 'stop': 21}
+
+== Salida anterior (obj +1.5 / stop −1 ATR) ==
+   grupo                     n  ganan  R antes de costo%/op neto maker 0.04 %%/op neto taker 0.12 %
+   todas                   117    53%            -0.255               -0.080%               -0.160%
+   control: dirección al azar        R medio +0.277 (si la estrategia no le gana, no hay ventaja)
+   1.ª mitad                57    54%            -0.263               -0.069%               -0.149%
+   2.ª mitad                60    52%            -0.247               -0.090%               -0.170%
+   EE. UU. 9:30–16:00       23    48%            -0.191               -0.054%               -0.134%
+   Londres 3:00–9:30        24    67%            -0.053               -0.043%               -0.123%
+   Asia / noche             43    60%            -0.017               -0.048%               -0.128%
+   fin de semana            27    33%            -0.866               -0.185%               -0.265%
+   salidas: {'stop': 20, 'objetivo': 86, 'tiempo': 11}
+
+
+BTC velas de 15 min · 2026-06-15 a 2026-12-12 (181 días) · rupturas 140 · confirmadas 44 (0.2 por día)
+ATR de 15 min en las señales: mediana 0.256 % del precio → el costo maker equivale a 0.16 ATR y el taker a 0.47 ATR por operación
+
+== Salida de Orlando (stop vela de confirmación + 1.ª vela contraria) ==
+   grupo                     n  ganan  R antes de costo%/op neto maker 0.04 %%/op neto taker 0.12 %
+   todas                    44    32%            +0.052               -0.045%               -0.125%
+   control: dirección al azar        R medio +0.166 (si la estrategia no le gana, no hay ventaja)
+   1.ª mitad                22    36%            +0.107               -0.008%               -0.088%
+   2.ª mitad                22    27%            -0.003               -0.081%               -0.161%
+   EE. UU. 9:30–16:00        6    17%            -0.615               -0.223%               -0.303%
+   Londres 3:00–9:30        18    33%            +0.290               -0.042%               -0.122%
+   Asia / noche             10    50%            +0.739               +0.194%               +0.114%
+   fin de semana            10    20%            -0.666               -0.180%               -0.260%
+   salidas: {'vela contraria': 23, 'tiempo': 10, 'stop': 11}
+
+== Salida anterior (obj +1.5 / stop −1 ATR) ==
+   grupo                     n  ganan  R antes de costo%/op neto maker 0.04 %%/op neto taker 0.12 %
+   todas                    44    43%            -0.245               -0.083%               -0.163%
+   control: dirección al azar        R medio +0.082 (si la estrategia no le gana, no hay ventaja)
+   1.ª mitad                22    50%            -0.122               -0.046%               -0.126%
+   2.ª mitad                22    36%            -0.367               -0.121%               -0.201%
+   EE. UU. 9:30–16:00        6    50%            -0.140               -0.108%               -0.188%
+   Londres 3:00–9:30        18    33%            -0.494               -0.162%               -0.242%
+   Asia / noche             10    60%            +0.003               -0.029%               -0.109%
+   fin de semana            10    40%            -0.106               +0.018%               -0.062%
+   salidas: {'objetivo': 26, 'tiempo': 14, 'stop': 4}
+
+
