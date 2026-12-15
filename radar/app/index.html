@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar · rupturas 3m</title>
+<style>
+  :root { --bg:#061210; --pan:#0b1c18; --bor:#1d3a33; --tx:#e8f5ef; --mu:#86a89c; --up:#3fe08f; --dn:#ff5f7e; --az:#7fa8ff; --am:#f2c14e; --acc:#4fd1c5;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { padding:12px 16px; border-bottom:1px solid var(--bor); display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+  h1 { font-size:19px; margin:0; } .sub { color:var(--mu); font-size:12px; }
+  main { padding:12px 16px 70px; display:grid; gap:12px; grid-template-columns:minmax(0,2fr) minmax(300px,1fr); max-width:1500px; }
+  @media (max-width:980px) { main { grid-template-columns:1fr; padding:10px 8px 70px; } }
+  .card { background:var(--pan); border:1px solid var(--bor); border-radius:10px; padding:12px; min-width:0; }
+  .card h2 { font-size:14px; margin:0 0 8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .full { grid-column:1 / -1; }
+  #tks { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:6px; }
+  .tk { border:1px solid var(--bor); border-radius:8px; padding:6px 8px; cursor:pointer; background:#081613; }
+  .tk.on { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
+  .tk b { font-family:var(--mono); } .tk .e { font-size:11px; margin-top:2px; }
+  .tk.call { background:rgb(63 224 143/.14); border-color:var(--up); } .tk.put { background:rgb(255 95 126/.14); border-color:var(--dn); }
+  .tk.ign { border-color:var(--am); box-shadow:0 0 12px rgb(242 193 78/.35); }
+  #graf { position:relative; height:min(60vh,540px); min-height:320px; touch-action:none; user-select:none; }
+  #graf canvas { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; }
+  .ley { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--mu); margin-top:6px; }
+  .ley i { display:inline-block; width:14px; height:3px; vertical-align:middle; margin-right:4px; border-radius:2px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  th, td { padding:5px 6px; border-bottom:1px solid #12302a; text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child, td.l, th.l { text-align:left; } th { color:var(--mu); font-weight:500; }
+  tr.cl { cursor:pointer; } tr.cl:hover { background:#0e2420; }
+  .tabla { overflow-x:auto; }
+  .up { color:var(--up); } .dn { color:var(--dn); } .mu { color:var(--mu); } .am { color:var(--am); }
+  .chip { font-size:11px; padding:2px 7px; border-radius:20px; border:1px solid var(--bor); color:var(--mu); font-family:var(--mono); }
+  #narr p { margin:0 0 8px; } #narr .ia { border-left:3px solid var(--acc); padding-left:8px; }
+  .err { color:var(--dn); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>📡 Radar · rupturas de 3 min</h1><div class="sub">Rango → ruptura con Bollinger y volumen → confirmación de la 2.ª vela · <b>solo lectura, no envía órdenes</b></div></div>
+  <div class="sub" id="act">cargando…</div>
+</header>
+<main>
+  <section class="card full"><h2>Tickers <span class="sub">verde = CALL confirmado · rojo = PUT confirmado · amarillo = ruptura esperando la 2.ª vela</span></h2><div id="tks"></div></section>
+  <section class="card">
+    <h2 id="tit">Gráfico 3 min</h2>
+    <div id="graf"><canvas id="cv"></canvas></div>
+    <div class="ley">
+      <span><i style="background:#7fa8ff"></i>Bollinger (15, 2)</span><span><i style="background:#ffd166"></i>EMA 9</span><span><i style="background:#ff9f5a"></i>EMA 21</span>
+      <span><i style="background:#d2a8ff"></i>EMA 50</span><span><i style="background:#4fd1c5"></i>VWAP</span>
+      <span>▮ order blocks (verde soporte · rojo resistencia)</span><span>⚡ ruptura · ✅ confirmada · ⚠ débil · ❌ falló</span>
+      <span><i style="background:#e8f5ef"></i>entrada · <i style="background:#3fe08f"></i>objetivo +1.5 ATR · <i style="background:#ff5f7e"></i>stop −1 ATR</span>
+      <span>zona gris: fuera de 9:45–15:30 o zona muerta 12:00–13:30</span>
+    </div>
+  </section>
+  <section class="card"><h2>🎙️ Narrador de la señal</h2><div id="narr"><p class="mu">Elige una señal en la tabla o un ticker con señal.</p></div></section>
+  <section class="card full"><h2>Señales del día <span class="sub" id="resumen"></span></h2><div class="tabla" id="tabla"></div></section>
+  <section class="card full"><details><summary class="sub">Reglas (las mismas del indicador «Ruptura 3m + Confirmación» de TradingView)</summary><ul>
+    <li>Vela de 3 min que cierra fuera del rango de las 10 anteriores y fuera de la banda de Bollinger (15, 2), del color de la ruptura.</li>
+    <li>Volumen ≥ 1.5× la media de 20 velas; ruptura entre 0.5 y 1 ATR (más es perseguir); EMAs 9/21/50 y VWAP a favor; sin order block contrario a menos de 0.75 ATR.</li>
+    <li>Entre 9:45 y 15:30 ET, sin la zona muerta 12:00–13:30. Una ruptura por lado cada 6 velas.</li>
+    <li>2.ª vela: cierra ≥ 0.3 ATR a favor → ✅ confirmada; entre 0 y 0.3 → ⚠ débil; en contra → ❌ falló.</li>
+    <li>Seguimiento: objetivo +1.5 ATR, stop −1 ATR desde el cierre de la ruptura, o el resultado a los 30 min. En el estudio de SPY/QQQ/TSLA/NVDA (ago–dic), con la 2.ª vela a favor ≥ 0.3 ATR llegó al objetivo antes que al stop un 60–73 % de las veces. Los demás tickers no se estudiaron.</li>
+  </ul></details></section>
+</main>
+<script>
+{
+  'use strict';
+  const BASE = location.pathname.replace(/\/index\.html$/, '').replace(/\/$/, '');
+  const S = { d: null, tk: null, v: null, sel: null, vista: null, cross: null };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fh = new Intl.DateTimeFormat('es-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const fd = new Intl.DateTimeFormat('es-US', { timeZone: 'America/New_York', day: '2-digit', month: 'short' });
+  const hora = (t) => t ? fh.format(new Date(t * 1000)) : '—';
+  const f2 = (x) => x == null ? '—' : (+x).toFixed(2);
+  const sg = (x, d = 2) => x == null ? '—' : (x > 0 ? '+' : '') + (+x).toFixed(d);
+  const ICON = { 'IGNICIÓN': '⚡', 'CONFIRMADA': '✅', 'DÉBIL': '⚠', 'FALLÓ': '❌' }, RES = { OBJETIVO: '🎯', STOP: '🛑', TIEMPO: '⏱' };
+  const COL = { up: '#3fe08f', dn: '#ff5f7e', mu: '#86a89c', ink: '#e8f5ef', grid: '#12302a' };
+  const MONO = '"IBM Plex Mono",ui-monospace,monospace';
+
+  async function cargar() {
+    try {
+      const r = await fetch(BASE + '/api/estado', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      S.d = await r.json();
+      if (!S.tk) { const con = S.d.tickers.find((t) => t.ult); S.tk = (con || S.d.tickers[0]).tk; }
+      pintar(); await cargarVelas();
+    } catch (e) { $('act').innerHTML = '<span class="err">sin conexión con el radar (' + esc(e.message) + ')</span>'; }
+  }
+  async function cargarVelas() {
+    const r = await fetch(BASE + '/api/velas?tk=' + S.tk, { cache: 'no-store' }); if (!r.ok) return;
+    const v = await r.json(); if (v.tk !== S.tk) return; const nuevo = !S.v || S.v.tk !== v.tk; S.v = v;
+    if (nuevo) S.vista = null;
+    if (!S.sel || S.sel.tk !== S.tk) S.sel = v.senales.length ? { ...v.senales[v.senales.length - 1], tk: S.tk } : null;
+    narrador(); dibujar();
+  }
+  function estadoTxt(s) { return s ? (ICON[s.estado] || '') + ' ' + s.lado + ' ' + s.estado.toLowerCase() + (s.resultado ? ' · ' + RES[s.resultado] + ' ' + sg(s.r) + 'R' : '') : 'sin señal hoy'; }
+  function pintar() {
+    const d = S.d;
+    $('act').innerHTML = (d.abierto ? '🟢 mercado abierto' : '⚪ mercado cerrado') + ' · act. ' + hora(d.act) + ' · lecturas hoy ' + d.llamadas_hoy + (d.error ? ' · <span class="err">' + esc(d.error) + '</span>' : '');
+    $('tks').innerHTML = d.tickers.map((t) => {
+      const u = t.ult, c = !u ? '' : u.estado === 'IGNICIÓN' ? ' ign' : u.estado === 'CONFIRMADA' && !u.resultado ? (u.lado === 'CALL' ? ' call' : ' put') : '';
+      return '<div class="tk' + c + (t.tk === S.tk ? ' on' : '') + '" data-tk="' + t.tk + '"><b>' + t.tk + '</b> <span class="sub">' + f2(t.px) + '</span> <span class="' + (t.cambio >= 0 ? 'up' : 'dn') + ' sub">' + sg(t.cambio) + '%</span>' +
+        '<div class="e ' + (u ? (u.lado === 'CALL' ? 'up' : 'dn') : 'mu') + '">' + esc(estadoTxt(u)) + (t.n > 1 ? ' <span class="mu">(' + t.n + ')</span>' : '') + '</div></div>';
+    }).join('');
+    $('tks').querySelectorAll('.tk').forEach((el) => el.onclick = () => { S.tk = el.dataset.tk; S.sel = null; pintar(); cargarVelas(); });
+    const lista = d.senales.length ? d.senales : d.previas, conf = lista.filter((s) => s.estado === 'CONFIRMADA'), cerr = conf.filter((s) => s.resultado);
+    $('resumen').textContent = (d.senales.length ? 'hoy' : lista.length ? 'último día con señales: ' + lista[0].dia : '') + ' · ' + lista.length + ' rupturas · ' + conf.length + ' confirmadas' +
+      (cerr.length ? ' · cerradas ' + cerr.length + ' (🎯 ' + cerr.filter((s) => s.resultado === 'OBJETIVO').length + ' · 🛑 ' + cerr.filter((s) => s.resultado === 'STOP').length + ') · R total ' + sg(cerr.reduce((a, s) => a + s.r, 0)) : '');
+    $('tabla').innerHTML = lista.length ? '<table><tr><th>Hora</th><th class="l">Ticker</th><th class="l">Lado</th><th>Cierre</th><th>Vol</th><th>Ruptura</th><th>2.ª vela</th><th class="l">Estado</th><th>Objetivo</th><th>Stop</th><th class="l">Resultado</th><th>R</th></tr>' +
+      lista.slice().reverse().map((s) => '<tr class="cl" data-id="' + esc(s.id) + '"><td>' + hora(s.t_ign) + '</td><td class="l"><b>' + s.tk + '</b></td><td class="l ' + (s.lado === 'CALL' ? 'up' : 'dn') + '">' + s.lado + '</td><td>' + f2(s.precio) +
+        '</td><td>' + (+s.volr).toFixed(1) + '×</td><td>' + (+s.ext).toFixed(2) + ' ATR</td><td>' + (s.mov == null ? '…' : sg(s.mov) + ' ATR') + '</td><td class="l">' + (ICON[s.estado] || '') + ' ' + s.estado.toLowerCase() +
+        '</td><td class="up">' + f2(s.obj) + '</td><td class="dn">' + f2(s.stop) + '</td><td class="l">' + (s.resultado ? RES[s.resultado] + ' ' + s.resultado.toLowerCase() : s.estado === 'CONFIRMADA' ? 'en curso' : '—') + '</td><td class="' + (s.r > 0 ? 'up' : s.r < 0 ? 'dn' : '') + '">' + sg(s.r) + '</td></tr>').join('') + '</table>'
+      : '<p class="sub">Sin rupturas todavía. El radar revisa ' + d.tickers.length + ' tickers al cierre de cada vela de 3 min (9:45–15:30 ET).</p>';
+    $('tabla').querySelectorAll('tr.cl').forEach((tr) => tr.onclick = () => { const s = lista.find((x) => x.id === tr.dataset.id); S.tk = s.tk; S.sel = s; pintar(); cargarVelas(); });
+  }
+  function narrador() {
+    const s = S.sel; $('tit').textContent = 'Gráfico 3 min · ' + S.tk;
+    if (!s) { $('narr').innerHTML = '<p class="mu">' + S.tk + ': sin rupturas en los últimos días de datos.</p>'; return; }
+    $('narr').innerHTML = '<p><span class="chip">' + esc(S.tk + ' · ' + fd.format(new Date(s.t_ign * 1000)) + ' ' + hora(s.t_ign)) + '</span> <b class="' + (s.lado === 'CALL' ? 'up' : 'dn') + '">' + esc(estadoTxt(s)) + '</b></p>' +
+      (s.narr_ia ? '<p class="ia">' + esc(s.narr_ia) + '</p><p class="sub">Narración de IA (Claude Haiku). Detalle de las reglas:</p>' : '') + '<p class="' + (s.narr_ia ? 'sub' : '') + '">' + esc(s.narr) + '</p>';
+  }
+
+  // ---------- gráfico ----------
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const minET = (t) => { const p = fh.format(new Date(t * 1000)).split(':'); return +p[0] * 60 + +p[1]; };
+  function dibujar() {
+    const v = S.v; if (!v) return;
+    const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#061210'; ctx.fillRect(0, 0, W, H);
+    const B = v.velas, n = B.length; ctx.font = '12px ' + MONO; ctx.fillStyle = COL.mu;
+    if (!n) { ctx.fillText('Sin velas todavía', 20, 30); return; }
+    const AX = 66, PB = 20, wP = W - AX, hP = H - PB;
+    if (!S.vista) { const iSel = S.sel ? B.findIndex((b) => b.t >= S.sel.t_ign) : -1, ancho = Math.min(n, W < 560 ? 60 : 110); S.vista = { fin: iSel >= 0 ? Math.min(n + 3, Math.max(iSel + ancho * 0.45, ancho)) : n + 3, ancho }; }
+    const vi = S.vista, ini = vi.fin - vi.ancho, bw = wP / vi.ancho, X = (i) => (i - ini + 0.5) * bw, enV = (i) => i >= ini - 1 && i <= vi.fin + 1;
+    const vis = B.filter((_, i) => enV(i)); if (!vis.length) return;
+    let mn = Math.min(...vis.map((b) => Math.min(b.l, b.bb ? b.bb[2] : b.l))), mx = Math.max(...vis.map((b) => Math.max(b.h, b.bb ? b.bb[1] : b.h)));
+    const ss = v.senales.filter((s) => { const i = B.findIndex((b) => b.t === s.t_ign); return i >= 0 && enV(i); });
+    for (const s of ss) if (s.estado === 'CONFIRMADA') { mn = Math.min(mn, s.obj, s.stop); mx = Math.max(mx, s.obj, s.stop); }
+    const pad = (mx - mn) * 0.06; mn -= pad; mx += pad; const Y = (p) => (mx - p) / (mx - mn) * hP;
+    // zonas fuera de ventana y zona muerta
+    B.forEach((b, i) => { if (!enV(i)) return; const m = b.t ? minET(b.t) : 0; if (m < 585 || m >= 930 || (m >= 720 && m < 810)) { ctx.fillStyle = 'rgba(134,168,156,0.06)'; ctx.fillRect(X(i) - bw / 2, 0, bw, hP); } });
+    ctx.strokeStyle = COL.grid; ctx.fillStyle = '#5f7f74'; ctx.font = '10.5px ' + MONO;
+    const st = niceStep((mx - mn) / 7); for (let y = Math.ceil(mn / st) * st; y < mx; y += st) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(wP, Y(y)); ctx.stroke(); ctx.fillText(y.toFixed(st < 1 ? 2 : 0), wP + 5, Y(y) + 4); }
+    B.forEach((b, i) => { if (i && b.dia !== B[i - 1].dia && enV(i)) { ctx.strokeStyle = '#2a4a42'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(X(i) - bw / 2, 0); ctx.lineTo(X(i) - bw / 2, hP); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = COL.mu; ctx.fillText(fd.format(new Date(b.t * 1000)), X(i) + 2, 12); } });
+    // order blocks activos
+    for (const [lista, c] of [[v.ob_compra, 'rgba(63,224,143,0.12)'], [v.ob_venta, 'rgba(255,95,126,0.12)']]) for (const o of lista || []) {
+      const i = B.findIndex((b) => b.t === o.t); const x0 = i >= 0 ? Math.max(0, X(i) - bw / 2) : 0; ctx.fillStyle = c; ctx.fillRect(x0, Y(o.top), wP - x0, Math.max(2, Y(o.bot) - Y(o.top))); }
+    const linea = (f, color, ancho, dash) => { ctx.strokeStyle = color; ctx.lineWidth = ancho || 1.2; ctx.setLineDash(dash || []); ctx.beginPath(); let on = false;
+      B.forEach((b, i) => { const val = f(b); if (!enV(i) || val == null) { on = false; return; } if (on) ctx.lineTo(X(i), Y(val)); else { ctx.moveTo(X(i), Y(val)); on = true; } }); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; };
+    { ctx.beginPath(); let p = true; B.forEach((b, i) => { if (!b.bb || !enV(i)) return; if (p) { ctx.moveTo(X(i), Y(b.bb[1])); p = false; } else ctx.lineTo(X(i), Y(b.bb[1])); });
+      for (let i = n - 1; i >= 0; i--) { const b = B[i]; if (b.bb && enV(i)) ctx.lineTo(X(i), Y(b.bb[2])); } ctx.closePath(); ctx.fillStyle = 'rgba(127,168,255,0.07)'; ctx.fill(); }
+    linea((b) => b.bb && b.bb[1], 'rgba(127,168,255,.8)'); linea((b) => b.bb && b.bb[2], 'rgba(127,168,255,.8)'); linea((b) => b.bb && b.bb[0], 'rgba(127,168,255,.45)', 1, [3, 3]);
+    linea((b) => b.vw, '#4fd1c5', 1.8); linea((b) => b.e50, '#d2a8ff'); linea((b) => b.e21, '#ff9f5a'); linea((b) => b.e9, '#ffd166');
+    B.forEach((b, i) => { if (!enV(i)) return; const c = b.c >= b.o ? COL.up : COL.dn, x = X(i); ctx.strokeStyle = ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, Y(b.h)); ctx.lineTo(x, Y(b.l)); ctx.stroke();
+      const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)); ctx.fillRect(x - Math.max(1, bw * 0.35), y1, Math.max(2, bw * 0.7), Math.max(1, y2 - y1)); });
+    // señales
+    const etiqueta = (x, y, txt, fondo, arriba) => { ctx.font = 'bold 11px ' + MONO; const w = ctx.measureText(txt).width + 10, h = 17, yy = arriba ? y - h - 10 : y + 10;
+      ctx.fillStyle = fondo; ctx.fillRect(Math.min(wP - w, Math.max(0, x - w / 2)), yy, w, h); ctx.fillStyle = '#04110c'; ctx.fillText(txt, Math.min(wP - w, Math.max(0, x - w / 2)) + 5, yy + 12);
+      ctx.strokeStyle = fondo; ctx.beginPath(); ctx.moveTo(x, arriba ? yy + h : yy); ctx.lineTo(x, y); ctx.stroke(); };
+    for (const s of v.senales) {
+      const i = B.findIndex((b) => b.t === s.t_ign); if (i < 0) continue; const d = s.lado === 'CALL' ? 1 : -1, b = B[i], sel = S.sel && S.sel.t_ign === s.t_ign;
+      if (enV(i)) etiqueta(X(i), d > 0 ? Y(b.h) : Y(b.l), '⚡ ' + s.lado + '? ' + (+s.volr).toFixed(1) + '×', '#f2c14e', d > 0);
+      const j = s.t_conf ? B.findIndex((x) => x.t === s.t_conf) : -1;
+      if (j >= 0 && enV(j)) { const c = s.estado === 'CONFIRMADA' ? (d > 0 ? COL.up : COL.dn) : s.estado === 'DÉBIL' ? '#f2c14e' : '#ff8a8a';
+        etiqueta(X(j), d > 0 ? Y(B[j].l) : Y(B[j].h), (ICON[s.estado] || '') + ' ' + (s.estado === 'CONFIRMADA' ? s.lado + ' confirmada' : s.estado.toLowerCase()), c, d < 0); }
+      if (s.estado === 'CONFIRMADA' && j >= 0) {
+        let k = s.t_fin ? B.findIndex((x) => x.t <= s.t_fin && s.t_fin < x.t + 180) : n - 1; if (k < 0) k = n - 1;
+        const x0 = X(j), x1 = X(k) + bw / 2;
+        for (const [p, c, t] of [[s.precio, COL.ink, 'entrada'], [s.obj, COL.up, 'objetivo'], [s.stop, COL.dn, 'stop']]) {
+          ctx.strokeStyle = c; ctx.lineWidth = sel ? 1.8 : 1.2; ctx.setLineDash(t === 'entrada' ? [] : [6, 3]); ctx.beginPath(); ctx.moveTo(x0, Y(p)); ctx.lineTo(x1, Y(p)); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+          ctx.fillStyle = c; ctx.font = '10.5px ' + MONO; ctx.fillText(t + ' ' + f2(p), x1 + 3, Y(p) + 4);
+        }
+        if (s.resultado && enV(k)) etiqueta(X(k), Y(s.px_fin), RES[s.resultado] + ' ' + sg(s.r) + 'R', s.r > 0 ? COL.up : COL.dn, s.resultado === 'OBJETIVO' ? d > 0 : d < 0);
+      }
+    }
+    const u = B[n - 1]; ctx.fillStyle = u.c >= u.o ? COL.up : COL.dn; ctx.fillRect(wP, Y(u.c) - 8, AX, 16); ctx.fillStyle = '#04110c'; ctx.font = 'bold 11px ' + MONO; ctx.fillText(f2(u.c), wP + 4, Y(u.c) + 4);
+    ctx.fillStyle = COL.mu; ctx.font = '10.5px ' + MONO; const cada = Math.max(1, Math.round(70 / bw)); B.forEach((b, i) => { if (i < ini || i > vi.fin || i % cada) return; ctx.fillText(hora(b.t), X(i) - 16, H - 5); });
+    if (S.cross && S.cross.x < wP) { const i = Math.floor(ini + S.cross.x / bw), b = B[i]; if (b) { ctx.strokeStyle = 'rgba(232,245,239,.45)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(i), 0); ctx.lineTo(X(i), hP); ctx.moveTo(0, S.cross.y); ctx.lineTo(wP, S.cross.y); ctx.stroke(); ctx.setLineDash([]);
+      const L = [fd.format(new Date(b.t * 1000)) + ' ' + hora(b.t) + ' · A ' + f2(b.o) + ' C ' + f2(b.c), 'Máx ' + f2(b.h) + ' Mín ' + f2(b.l) + ' · vol ' + Math.round(b.v).toLocaleString('en-US')];
+      ctx.font = '11px ' + MONO; const tw = Math.max(...L.map((q) => ctx.measureText(q).width)) + 12; ctx.fillStyle = 'rgb(6 18 16/.9)'; ctx.fillRect(6, 6, tw, 38); ctx.fillStyle = COL.ink; L.forEach((q, k) => ctx.fillText(q, 12, 21 + k * 15)); } }
+    S.geo = { ini, bw, wP, n };
+  }
+  function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+  let arr = null;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); arr = { x: e.offsetX, fin: S.vista && S.vista.fin }; });
+  cv.addEventListener('pointermove', (e) => { if (arr && S.geo) { S.vista.fin = Math.min(S.geo.n + S.vista.ancho * 0.5, Math.max(S.vista.ancho * 0.3, arr.fin - (e.offsetX - arr.x) / S.geo.bw)); S.cross = null; dibujar(); return; }
+    if (e.pointerType === 'mouse') { S.cross = { x: e.offsetX, y: e.offsetY }; dibujar(); } });
+  cv.addEventListener('pointerup', () => { arr = null; }); cv.addEventListener('pointerleave', () => { S.cross = null; dibujar(); });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); if (S.vista) { S.vista.ancho = Math.min(260, Math.max(20, S.vista.ancho * (e.deltaY > 0 ? 1.12 : 0.89))); dibujar(); } }, { passive: false });
+  cv.addEventListener('dblclick', () => { S.vista = null; dibujar(); });
+  addEventListener('resize', dibujar);
+  cargar(); setInterval(cargar, 20000);
+}
+</script>
+<script src="/oficina/nav.js" defer></script><!-- nav v1 -->
+</body>
+</html>

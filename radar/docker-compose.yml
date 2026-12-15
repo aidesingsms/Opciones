@@ -1,0 +1,34 @@
+# Radar v1 (proyecto aparte): busca rupturas de 3 min con Bollinger, volumen y confirmación de la 2.ª vela en todos los tickers.
+# Solo lee velas de Webull (servicio datos); narra con Claude Haiku al confirmarse; avisa por Telegram solo con sendMessage. NO envía órdenes.
+services:
+  radar:
+    build: .
+    image: opciones-radar:v1
+    container_name: radar
+    restart: unless-stopped
+    environment:
+      - TZ=America/New_York
+      - PUERTO=8760
+      - DATOS_URL=http://datos:8000/tool
+      - RADAR_DB=/datos/radar.db
+      - RADAR_CONFIG=/datos/config.toml
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ./app:/app:ro
+      - ./datos:/datos
+    cpus: "0.5"
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8760/salud', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    networks:
+      red:
+        aliases: [radar]
+networks:
+  red:
+    external: true
+    name: opciones_default
