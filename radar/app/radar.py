@@ -35,7 +35,8 @@ CFG_DEF = {
     "ventana_ini": "09:45", "ventana_fin": "15:30", "saltar_muerta": True, "seguimiento_min": 30,
 }
 ESTUDIADOS = {"SPY", "QQQ", "TSLA", "NVDA"}
-EST = {"act": 0, "error": None, "velas": {}, "ult_lectura": 0, "llamadas_hoy": 0, "dia": None}
+EST = {"act": 0, "error": None, "velas": {}, "ult_lectura": 0, "llamadas_hoy": 0, "dia": None,
+       "vivo": {}, "vivo_fuente": None, "vivo_t": 0, "visto": 0, "snap_hoy": 0}   # vivo v1
 LOCK = threading.Lock()
 
 
@@ -405,7 +406,8 @@ def ciclo():
             conf = cfg()
             ahora = time.time()
             abierto = mercado_abierto(ahora)
-            if primera or (abierto and ahora - EST["ult_lectura"] >= int(conf["segundos_lectura"])):
+            cierre3 = (ahora - 570 * 60) // 180 != (EST["ult_lectura"] - 570 * 60) // 180 and (ahora % 180) >= 5   # vivo v1: justo tras el cierre de 3 min
+            if primera or (abierto and (ahora - EST["ult_lectura"] >= int(conf["segundos_lectura"]) or cierre3)):
                 datos = leer_velas_1m(conf["tickers"])
                 dia = datetime.now(ET).strftime("%Y-%m-%d")
                 with LOCK:
@@ -424,6 +426,47 @@ def ciclo():
                 EST["error"] = str(e)[:200]
             primera = False
         time.sleep(5)
+
+
+# ---------------- precios en vivo (vivo v1) ----------------
+def vivo_loop():
+    """Precio en vivo para la página: el stream de Webull del servicio datos si está fresco; si no, un snapshot de todos
+    los tickers cada 3 s, solo con el mercado abierto y alguien mirando la página (últimos 60 s)."""
+    while True:
+        try:
+            ahora = time.time()
+            if mercado_abierto(ahora) and ahora - EST["visto"] < 60:
+                conf = cfg()
+                precios, fuente = {}, None
+                try:
+                    with urllib.request.urlopen(DATOS_URL.replace("/tool", "/stream"), timeout=5) as r:
+                        st = json.loads(r.read())
+                    for q in st.get("data") or []:
+                        t = (q.get("stream_at") or 0) / 1000
+                        if q.get("symbol") in conf["tickers"] and ahora - t < 10 and q.get("price"):
+                            precios[q["symbol"]] = (float(q["price"]), t)
+                    if len(precios) >= len(conf["tickers"]) // 2:
+                        fuente = "stream"
+                except Exception:  # noqa: BLE001 — sin stream se usa el snapshot
+                    precios = {}
+                if not fuente:
+                    cuerpo = json.dumps({"tool": "get_stock_snapshot", "args": {"symbols": ",".join(conf["tickers"]), "category": "US_STOCK",
+                                                                               "extend_hour_required": False, "overnight_required": False}}).encode()
+                    req = urllib.request.Request(DATOS_URL, data=cuerpo, headers={"Content-Type": "application/json"})
+                    with urllib.request.urlopen(req, timeout=10) as r:
+                        d = json.loads(r.read())
+                    lst = d.get("data") if isinstance(d.get("data"), list) else (d.get("data") or {}).get("result") or []
+                    precios = {q["symbol"]: (float(q["price"]), (q.get("last_trade_time") or ahora * 1000) / 1000) for q in lst if q.get("price")}
+                    fuente = "snapshot"
+                    with LOCK:
+                        EST["snap_hoy"] += 1
+                with LOCK:
+                    EST["vivo"], EST["vivo_fuente"], EST["vivo_t"] = precios, fuente, ahora
+                time.sleep(1 if fuente == "stream" else 3)
+                continue
+        except Exception as e:  # noqa: BLE001
+            log("precio en vivo:", str(e)[:120])
+        time.sleep(3)
 
 
 # ---------------- web ----------------
@@ -511,6 +554,11 @@ class Web(BaseHTTPRequestHandler):
             if ruta == "/salud":
                 with LOCK:
                     return self._json({"ok": True, "act": EST["act"], "error": EST["error"], "llamadas_hoy": EST["llamadas_hoy"]})
+            if ruta == "/api/vivo":   # vivo v1
+                with LOCK:
+                    EST["visto"] = time.time()
+                    return self._json({"t": EST["vivo_t"], "fuente": EST["vivo_fuente"], "abierto": mercado_abierto(time.time()),
+                                       "p": {k: v[0] for k, v in EST["vivo"].items()}})
             if ruta == "/api/estado":
                 return self._json(api_estado())
             if ruta in ("/api/velas", "/api/senales"):
@@ -531,6 +579,7 @@ class Web(BaseHTTPRequestHandler):
 def main():
     log("Radar v1 en el puerto", PUERTO, "· solo lectura, sin órdenes")
     threading.Thread(target=ciclo, daemon=True).start()
+    threading.Thread(target=vivo_loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PUERTO), Web).serve_forever()
 
 

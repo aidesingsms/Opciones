@@ -40,7 +40,7 @@
 <body>
 <header>
   <div><h1>📡 Radar · rupturas de 3 min</h1><div class="sub">Rango → ruptura con Bollinger y volumen → confirmación de la 2.ª vela · <b>solo lectura, no envía órdenes</b></div></div>
-  <div class="sub" id="act">cargando…</div>
+  <div class="sub" id="act">cargando…</div> <div class="sub" id="vivo"></div>
 </header>
 <main>
   <section class="card full"><h2>Tickers <span class="sub">verde = CALL confirmado · rojo = PUT confirmado · amarillo = ruptura esperando la 2.ª vela</span></h2><div id="tks"></div></section>
@@ -69,7 +69,7 @@
 {
   'use strict';
   const BASE = location.pathname.replace(/\/index\.html$/, '').replace(/\/$/, '');
-  const S = { d: null, tk: null, v: null, sel: null, vista: null, cross: null };
+  const S = { d: null, tk: null, v: null, sel: null, vista: null, cross: null, vivo: null };  // vivo v1
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const fh = new Intl.DateTimeFormat('es-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -102,7 +102,7 @@
     $('act').innerHTML = (d.abierto ? '🟢 mercado abierto' : '⚪ mercado cerrado') + ' · act. ' + hora(d.act) + ' · lecturas hoy ' + d.llamadas_hoy + (d.error ? ' · <span class="err">' + esc(d.error) + '</span>' : '');
     $('tks').innerHTML = d.tickers.map((t) => {
       const u = t.ult, c = !u ? '' : u.estado === 'IGNICIÓN' ? ' ign' : u.estado === 'CONFIRMADA' && !u.resultado ? (u.lado === 'CALL' ? ' call' : ' put') : '';
-      return '<div class="tk' + c + (t.tk === S.tk ? ' on' : '') + '" data-tk="' + t.tk + '"><b>' + t.tk + '</b> <span class="sub">' + f2(t.px) + '</span> <span class="' + (t.cambio >= 0 ? 'up' : 'dn') + ' sub">' + sg(t.cambio) + '%</span>' +
+      return '<div class="tk' + c + (t.tk === S.tk ? ' on' : '') + '" data-tk="' + t.tk + '"><b>' + t.tk + '</b> <span class="sub px">' + f2(S.vivo && S.vivo.p[t.tk] || t.px) + '</span> <span class="' + (t.cambio >= 0 ? 'up' : 'dn') + ' sub">' + sg(t.cambio) + '%</span>' +
         '<div class="e ' + (u ? (u.lado === 'CALL' ? 'up' : 'dn') : 'mu') + '">' + esc(estadoTxt(u)) + (t.n > 1 ? ' <span class="mu">(' + t.n + ')</span>' : '') + '</div></div>';
     }).join('');
     $('tks').querySelectorAll('.tk').forEach((el) => el.onclick = () => { S.tk = el.dataset.tk; S.sel = null; pintar(); cargarVelas(); });
@@ -130,7 +130,7 @@
     const v = S.v; if (!v) return;
     const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#061210'; ctx.fillRect(0, 0, W, H);
-    const B = v.velas, n = B.length; ctx.font = '12px ' + MONO; ctx.fillStyle = COL.mu;
+    const B = conVivo(v.velas), n = B.length; ctx.font = '12px ' + MONO; ctx.fillStyle = COL.mu;
     if (!n) { ctx.fillText('Sin velas todavía', 20, 30); return; }
     const AX = 66, PB = 20, wP = W - AX, hP = H - PB;
     if (!S.vista) { const iSel = S.sel ? B.findIndex((b) => b.t >= S.sel.t_ign) : -1, ancho = Math.min(n, W < 560 ? 60 : 110); S.vista = { fin: iSel >= 0 ? Math.min(n + 3, Math.max(iSel + ancho * 0.45, ancho)) : n + 3, ancho }; }
@@ -155,7 +155,9 @@
     linea((b) => b.bb && b.bb[1], 'rgba(127,168,255,.8)'); linea((b) => b.bb && b.bb[2], 'rgba(127,168,255,.8)'); linea((b) => b.bb && b.bb[0], 'rgba(127,168,255,.45)', 1, [3, 3]);
     linea((b) => b.vw, '#4fd1c5', 1.8); linea((b) => b.e50, '#d2a8ff'); linea((b) => b.e21, '#ff9f5a'); linea((b) => b.e9, '#ffd166');
     B.forEach((b, i) => { if (!enV(i)) return; const c = b.c >= b.o ? COL.up : COL.dn, x = X(i); ctx.strokeStyle = ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, Y(b.h)); ctx.lineTo(x, Y(b.l)); ctx.stroke();
-      const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)); ctx.fillRect(x - Math.max(1, bw * 0.35), y1, Math.max(2, bw * 0.7), Math.max(1, y2 - y1)); });
+      const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)), w = Math.max(2, bw * 0.7);
+      if (b.vivo) { ctx.globalAlpha = 0.55; ctx.fillRect(x - w / 2, y1, w, Math.max(1, y2 - y1)); ctx.globalAlpha = 1; ctx.setLineDash([2, 2]); ctx.strokeRect(x - w / 2, y1, w, Math.max(1, y2 - y1)); ctx.setLineDash([]); }
+      else ctx.fillRect(x - w / 2, y1, w, Math.max(1, y2 - y1)); });
     // señales
     const etiqueta = (x, y, txt, col, arriba) => { // etiquetas v2: pequeñas, transparentes y pegadas a la vela
       ctx.font = 'bold 10.5px ' + MONO; const w = ctx.measureText(txt).width + 8, h = 15, yy = arriba ? y - h - 3 : y + 3, x0 = Math.min(wP - w, Math.max(0, x - w / 2));
@@ -178,12 +180,33 @@
       }
     }
     const u = B[n - 1]; ctx.fillStyle = u.c >= u.o ? COL.up : COL.dn; ctx.fillRect(wP, Y(u.c) - 8, AX, 16); ctx.fillStyle = '#04110c'; ctx.font = 'bold 11px ' + MONO; ctx.fillText(f2(u.c), wP + 4, Y(u.c) + 4);
+    if (S.vivo && S.vivo.abierto) { const falta = Math.max(0, 180 - Math.floor(Date.now() / 1000) % 180), txt = '⏱ ' + String(Math.floor(falta / 60)).padStart(2, '0') + ':' + String(falta % 60).padStart(2, '0');
+      ctx.fillStyle = 'rgb(6 18 16/.95)'; ctx.fillRect(wP, Y(u.c) + 9, AX, 16); ctx.strokeStyle = u.c >= u.o ? COL.up : COL.dn; ctx.strokeRect(wP + 0.5, Y(u.c) + 9.5, AX - 1, 15); ctx.fillStyle = COL.ink; ctx.fillText(txt, wP + 6, Y(u.c) + 21); }
     ctx.fillStyle = COL.mu; ctx.font = '10.5px ' + MONO; const cada = Math.max(1, Math.round(70 / bw)); B.forEach((b, i) => { if (i < ini || i > vi.fin || i % cada) return; ctx.fillText(hora(b.t), X(i) - 16, H - 5); });
     if (S.cross && S.cross.x < wP) { const i = Math.floor(ini + S.cross.x / bw), b = B[i]; if (b) { ctx.strokeStyle = 'rgba(232,245,239,.45)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(i), 0); ctx.lineTo(X(i), hP); ctx.moveTo(0, S.cross.y); ctx.lineTo(wP, S.cross.y); ctx.stroke(); ctx.setLineDash([]);
       const L = [fd.format(new Date(b.t * 1000)) + ' ' + hora(b.t) + ' · A ' + f2(b.o) + ' C ' + f2(b.c), 'Máx ' + f2(b.h) + ' Mín ' + f2(b.l) + ' · vol ' + Math.round(b.v).toLocaleString('en-US')];
       ctx.font = '11px ' + MONO; const tw = Math.max(...L.map((q) => ctx.measureText(q).width)) + 12; ctx.fillStyle = 'rgb(6 18 16/.9)'; ctx.fillRect(6, 6, tw, 38); ctx.fillStyle = COL.ink; L.forEach((q, k) => ctx.fillText(q, 12, 21 + k * 15)); } }
     S.geo = { ini, bw, wP, n };
   }
+  // ---------- precio en vivo (vivo v1): la vela de 3 min en formación avanza con el último precio ----------
+  function conVivo(B) {
+    const p = S.vivo && S.vivo.abierto && S.vivo.p[S.tk]; if (!p || !B.length) return B;
+    const t0 = Math.floor(Date.now() / 1000 / 180) * 180, u = B[B.length - 1], out = B.slice();
+    if (u.t === t0) out[out.length - 1] = { ...u, h: Math.max(u.h, p), l: Math.min(u.l, p), c: p, vivo: true };
+    else if (t0 > u.t) out.push({ ...u, t: t0, o: u.c, h: Math.max(u.c, p), l: Math.min(u.c, p), c: p, v: 0, bb: null, vivo: true });
+    return out;
+  }
+  async function vivo() {
+    try {
+      const r = await fetch(BASE + '/api/vivo', { cache: 'no-store' }); if (!r.ok) return;
+      S.vivo = await r.json();
+      const ok = S.vivo.abierto && Date.now() / 1000 - S.vivo.t < 15;
+      $('vivo').innerHTML = ok ? '<span class="up">●</span> en vivo (' + esc(S.vivo.fuente) + ')' : S.vivo.abierto ? '<span class="am">●</span> sin precio en vivo' : '';
+      if (S.d) for (const t of S.d.tickers) { const p = S.vivo.p[t.tk]; const el = document.querySelector('.tk[data-tk="' + t.tk + '"] .px'); if (p && el) el.textContent = p.toFixed(2); }
+      dibujar();
+    } catch (e) { /* se reintenta en 2 s */ }
+  }
+  setInterval(vivo, 2000);
   function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
   let arr = null;
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); arr = { x: e.offsetX, fin: S.vista && S.vista.fin }; });
