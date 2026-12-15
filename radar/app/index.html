@@ -51,7 +51,7 @@
       <span><i style="background:#7fa8ff"></i>Bollinger (15, 2)</span><span><i style="background:#ffd166"></i>EMA 9</span><span><i style="background:#ff9f5a"></i>EMA 21</span>
       <span><i style="background:#d2a8ff"></i>EMA 50</span><span><i style="background:#4fd1c5"></i>VWAP</span>
       <span>▮ order blocks (verde soporte · rojo resistencia)</span><span>⚡ ruptura · ✅ confirmada · ⚠ débil · ❌ falló</span>
-      <span><i style="background:#e8f5ef"></i>entrada · <i style="background:#3fe08f"></i>objetivo +1.5 ATR · <i style="background:#ff5f7e"></i>stop −1 ATR</span>
+      <span><i style="background:#e8f5ef"></i>entrada (cierre de la 2.ª vela) · <i style="background:#ff5f7e"></i>stop (extremo de la vela de confirmación) · 🚪 salida en la 1.ª vela contraria</span><span>ⓘ azul = aviso informativo (apertura, cierre o ruptura estirada): no es señal</span>
       <span>zona gris: fuera de 9:45–15:30 o zona muerta 12:00–13:30</span>
     </div>
   </section>
@@ -62,7 +62,8 @@
     <li>Volumen ≥ 1.5× la media de 20 velas; ruptura entre 0.5 y 1 ATR (más es perseguir); EMAs 9/21/50 y VWAP a favor; sin order block contrario a menos de 0.75 ATR.</li>
     <li>Entre 9:45 y 15:30 ET, sin la zona muerta 12:00–13:30. Una ruptura por lado cada 6 velas.</li>
     <li>2.ª vela: cierra ≥ 0.3 ATR a favor → ✅ confirmada; entre 0 y 0.3 → ⚠ débil; en contra → ❌ falló.</li>
-    <li>Seguimiento: objetivo +1.5 ATR, stop −1 ATR desde el cierre de la ruptura, o el resultado a los 30 min. En el estudio de SPY/QQQ/TSLA/NVDA (ago–dic), con la 2.ª vela a favor ≥ 0.3 ATR llegó al objetivo antes que al stop un 60–73 % de las veces. Los demás tickers no se estudiaron.</li>
+    <li>Salida (tu regla, estudio del 15-dic): entrada al cierre de la 2.ª vela; stop en el máximo (PUT) o mínimo (CALL) de esa vela; salida al cierre de la 1.ª vela de 3 min en contra, o a los 30 min. Avisos informativos (no son señal): apertura 9:30–9:45, cierre 15:30–16:00 y rupturas estiradas de más de 1 ATR.</li>
+    <li>Estudio anterior: En el estudio de SPY/QQQ/TSLA/NVDA (ago–dic), con la 2.ª vela a favor ≥ 0.3 ATR llegó al objetivo antes que al stop un 60–73 % de las veces. Los demás tickers no se estudiaron.</li>
   </ul></details></section>
 </main>
 <script>
@@ -77,7 +78,8 @@
   const hora = (t) => t ? fh.format(new Date(t * 1000)) : '—';
   const f2 = (x) => x == null ? '—' : (+x).toFixed(2);
   const sg = (x, d = 2) => x == null ? '—' : (x > 0 ? '+' : '') + (+x).toFixed(d);
-  const ICON = { 'IGNICIÓN': '⚡', 'CONFIRMADA': '✅', 'DÉBIL': '⚠', 'FALLÓ': '❌' }, RES = { OBJETIVO: '🎯', STOP: '🛑', TIEMPO: '⏱' };
+  const ICON = { 'IGNICIÓN': '⚡', 'CONFIRMADA': '✅', 'DÉBIL': '⚠', 'FALLÓ': '❌', 'AVISO': 'ⓘ' }, RES = { OBJETIVO: '🎯', STOP: '🛑', TIEMPO: '⏱', SALIDA: '🚪' };
+  const TIPO = { 'SEÑAL': '', APERTURA: 'ⓘ apertura · ', CIERRE: 'ⓘ cierre · ', ESTIRADA: 'ⓘ estirada · ' }, esInfo = (x) => (x.tipo || 'SEÑAL') !== 'SEÑAL';  // salida v2
   const COL = { up: '#3fe08f', dn: '#ff5f7e', mu: '#86a89c', ink: '#e8f5ef', grid: '#12302a' };
   const MONO = '"IBM Plex Mono",ui-monospace,monospace';
 
@@ -96,7 +98,7 @@
     if (!S.sel || S.sel.tk !== S.tk) S.sel = v.senales.length ? { ...v.senales[v.senales.length - 1], tk: S.tk } : null;
     narrador(); dibujar();
   }
-  function estadoTxt(s) { return s ? (ICON[s.estado] || '') + ' ' + s.lado + ' ' + s.estado.toLowerCase() + (s.resultado ? ' · ' + RES[s.resultado] + ' ' + sg(s.r) + 'R' : '') : 'sin señal hoy'; }
+  function estadoTxt(s) { return s ? (TIPO[s.tipo || 'SEÑAL'] || '') + (ICON[s.estado] || '') + ' ' + s.lado + ' ' + (s.estado === 'AVISO' ? 'no perseguir' : s.estado.toLowerCase()) + (s.resultado ? ' · ' + RES[s.resultado] + ' ' + sg(s.r) + 'R' : '') : 'sin señal hoy'; }
   function pintar() {
     const d = S.d;
     $('act').innerHTML = (d.abierto ? '🟢 mercado abierto' : '⚪ mercado cerrado') + ' · act. ' + hora(d.act) + ' · lecturas hoy ' + d.llamadas_hoy + (d.error ? ' · <span class="err">' + esc(d.error) + '</span>' : '');
@@ -106,13 +108,13 @@
         '<div class="e ' + (u ? (u.lado === 'CALL' ? 'up' : 'dn') : 'mu') + '">' + esc(estadoTxt(u)) + (t.n > 1 ? ' <span class="mu">(' + t.n + ')</span>' : '') + '</div></div>';
     }).join('');
     $('tks').querySelectorAll('.tk').forEach((el) => el.onclick = () => { S.tk = el.dataset.tk; S.sel = null; pintar(); cargarVelas(); });
-    const lista = d.senales.length ? d.senales : d.previas, conf = lista.filter((s) => s.estado === 'CONFIRMADA'), cerr = conf.filter((s) => s.resultado);
-    $('resumen').textContent = (d.senales.length ? 'hoy' : lista.length ? 'último día con señales: ' + lista[0].dia : '') + ' · ' + lista.length + ' rupturas · ' + conf.length + ' confirmadas' +
-      (cerr.length ? ' · cerradas ' + cerr.length + ' (🎯 ' + cerr.filter((s) => s.resultado === 'OBJETIVO').length + ' · 🛑 ' + cerr.filter((s) => s.resultado === 'STOP').length + ') · R total ' + sg(cerr.reduce((a, s) => a + s.r, 0)) : '');
-    $('tabla').innerHTML = lista.length ? '<table><tr><th>Hora</th><th class="l">Ticker</th><th class="l">Lado</th><th>Cierre</th><th>Vol</th><th>Ruptura</th><th>2.ª vela</th><th class="l">Estado</th><th>Objetivo</th><th>Stop</th><th class="l">Resultado</th><th>R</th></tr>' +
+    const lista = d.senales.length ? d.senales : d.previas, conf = lista.filter((s) => s.estado === 'CONFIRMADA' && !esInfo(s)), cerr = conf.filter((s) => s.resultado);
+    $('resumen').textContent = (d.senales.length ? 'hoy' : lista.length ? 'último día con señales: ' + lista[0].dia : '') + ' · ' + lista.length + ' rupturas y avisos · ' + conf.length + ' señales confirmadas' +
+      (cerr.length ? ' · cerradas ' + cerr.length + ' (ganan ' + cerr.filter((s) => s.r > 0).length + ') · R total ' + sg(cerr.reduce((a, s) => a + s.r, 0)) : '');
+    $('tabla').innerHTML = lista.length ? '<table><tr><th>Hora</th><th class="l">Ticker</th><th class="l">Lado</th><th>Cierre</th><th>Vol</th><th>Ruptura</th><th>2.ª vela</th><th class="l">Estado</th><th>Entrada</th><th>Stop</th><th class="l">Resultado</th><th>R</th></tr>' +
       lista.slice().reverse().map((s) => '<tr class="cl" data-id="' + esc(s.id) + '"><td>' + hora(s.t_ign) + '</td><td class="l"><b>' + s.tk + '</b></td><td class="l ' + (s.lado === 'CALL' ? 'up' : 'dn') + '">' + s.lado + '</td><td>' + f2(s.precio) +
-        '</td><td>' + (+s.volr).toFixed(1) + '×</td><td>' + (+s.ext).toFixed(2) + ' ATR</td><td>' + (s.mov == null ? '…' : sg(s.mov) + ' ATR') + '</td><td class="l">' + (ICON[s.estado] || '') + ' ' + s.estado.toLowerCase() +
-        '</td><td class="up">' + f2(s.obj) + '</td><td class="dn">' + f2(s.stop) + '</td><td class="l">' + (s.resultado ? RES[s.resultado] + ' ' + s.resultado.toLowerCase() : s.estado === 'CONFIRMADA' ? 'en curso' : '—') + '</td><td class="' + (s.r > 0 ? 'up' : s.r < 0 ? 'dn' : '') + '">' + sg(s.r) + '</td></tr>').join('') + '</table>'
+        '</td><td>' + (+s.volr).toFixed(1) + '×</td><td>' + (+s.ext).toFixed(2) + ' ATR</td><td>' + (s.mov == null ? '…' : sg(s.mov) + ' ATR') + '</td><td class="l' + (esInfo(s) ? ' mu' : '') + '">' + (TIPO[s.tipo || 'SEÑAL'] || '') + (ICON[s.estado] || '') + ' ' + (s.estado === 'AVISO' ? 'no perseguir' : s.estado.toLowerCase()) +
+        '</td><td>' + (s.estado === 'CONFIRMADA' ? f2(s.px_conf) : '—') + '</td><td class="dn">' + f2(s.stop) + '</td><td class="l">' + (s.resultado ? RES[s.resultado] + ' ' + ({ SALIDA: 'vela contraria', STOP: 'stop', TIEMPO: '30 min', OBJETIVO: 'objetivo' })[s.resultado] : s.estado === 'CONFIRMADA' ? 'en curso' : '—') + '</td><td class="' + (s.r > 0 ? 'up' : s.r < 0 ? 'dn' : '') + '">' + sg(s.r) + '</td></tr>').join('') + '</table>'
       : '<p class="sub">Sin rupturas todavía. El radar revisa ' + d.tickers.length + ' tickers al cierre de cada vela de 3 min (9:45–15:30 ET).</p>';
     $('tabla').querySelectorAll('tr.cl').forEach((tr) => tr.onclick = () => { const s = lista.find((x) => x.id === tr.dataset.id); S.tk = s.tk; S.sel = s; pintar(); cargarVelas(); });
   }
@@ -138,7 +140,7 @@
     const vis = B.filter((_, i) => enV(i)); if (!vis.length) return;
     let mn = Math.min(...vis.map((b) => Math.min(b.l, b.bb ? b.bb[2] : b.l))), mx = Math.max(...vis.map((b) => Math.max(b.h, b.bb ? b.bb[1] : b.h)));
     const ss = v.senales.filter((s) => { const i = B.findIndex((b) => b.t === s.t_ign); return i >= 0 && enV(i); });
-    for (const s of ss) if (s.estado === 'CONFIRMADA') { mn = Math.min(mn, s.obj, s.stop); mx = Math.max(mx, s.obj, s.stop); }
+    for (const s of ss) if (s.estado === 'CONFIRMADA' && s.stop != null) { mn = Math.min(mn, s.stop, s.px_conf); mx = Math.max(mx, s.stop, s.px_conf); }
     const pad = (mx - mn) * 0.06; mn -= pad; mx += pad; const Y = (p) => (mx - p) / (mx - mn) * hP;
     // zonas fuera de ventana y zona muerta
     B.forEach((b, i) => { if (!enV(i)) return; const m = b.t ? minET(b.t) : 0; if (m < 585 || m >= 930 || (m >= 720 && m < 810)) { ctx.fillStyle = 'rgba(134,168,156,0.06)'; ctx.fillRect(X(i) - bw / 2, 0, bw, hP); } });
@@ -165,18 +167,19 @@
       ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.fillText(txt, x0 + 4, yy + 11); };
     for (const s of v.senales) {
       const i = B.findIndex((b) => b.t === s.t_ign); if (i < 0) continue; const d = s.lado === 'CALL' ? 1 : -1, b = B[i], sel = S.sel && S.sel.t_ign === s.t_ign;
-      if (enV(i)) etiqueta(X(i), d > 0 ? Y(b.h) : Y(b.l), '⚡ ' + (+s.volr).toFixed(1) + '×', '#f2c14e', d > 0);
+      const info = esInfo(s);
+      if (enV(i)) etiqueta(X(i), d > 0 ? Y(b.h) : Y(b.l), s.tipo === 'ESTIRADA' ? 'ⓘ estirada ' + (+s.ext).toFixed(1) + ' ATR' : (info ? 'ⓘ ' + s.tipo.toLowerCase() + ' ' : '⚡ ') + (+s.volr).toFixed(1) + '×', info ? '#7fa8ff' : '#f2c14e', d > 0);
       const j = s.t_conf ? B.findIndex((x) => x.t === s.t_conf) : -1;
       if (j >= 0 && enV(j)) { const c = s.estado === 'CONFIRMADA' ? (d > 0 ? COL.up : COL.dn) : s.estado === 'DÉBIL' ? '#f2c14e' : '#ff8a8a';
         etiqueta(X(j), d > 0 ? Y(B[j].l) : Y(B[j].h), (ICON[s.estado] || '') + ' ' + (s.estado === 'CONFIRMADA' ? s.lado : s.estado.toLowerCase()), c, d < 0); }
       if (s.estado === 'CONFIRMADA' && j >= 0) {
         let k = s.t_fin ? B.findIndex((x) => x.t <= s.t_fin && s.t_fin < x.t + 180) : n - 1; if (k < 0) k = n - 1;
         const x0 = X(j), x1 = X(k) + bw / 2;
-        for (const [p, c, t] of [[s.precio, COL.ink, 'entrada'], [s.obj, COL.up, 'objetivo'], [s.stop, COL.dn, 'stop']]) {
+        for (const [p, c, t] of [[s.px_conf, COL.ink, 'entrada'], [s.stop, COL.dn, 'stop']]) { if (p == null) continue;
           ctx.strokeStyle = c; ctx.globalAlpha = sel ? 0.85 : 0.55; ctx.lineWidth = sel ? 1.5 : 1.1; ctx.setLineDash(t === 'entrada' ? [] : [6, 3]); ctx.beginPath(); ctx.moveTo(x0, Y(p)); ctx.lineTo(x1, Y(p)); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
           ctx.fillStyle = c; ctx.font = '9.5px ' + MONO; ctx.fillText(t + ' ' + f2(p), x1 + 3, Y(p) + 4); ctx.globalAlpha = 1;
         }
-        if (s.resultado && enV(k)) etiqueta(X(k), Y(s.px_fin), RES[s.resultado] + ' ' + sg(s.r) + 'R', s.r > 0 ? COL.up : COL.dn, s.resultado === 'OBJETIVO' ? d > 0 : d < 0);
+        if (s.resultado && enV(k)) etiqueta(X(k), Y(s.px_fin), RES[s.resultado] + ' ' + sg(s.r) + 'R', s.r > 0 ? COL.up : COL.dn, s.r > 0 ? d > 0 : d < 0);
       }
     }
     const u = B[n - 1]; ctx.fillStyle = u.c >= u.o ? COL.up : COL.dn; ctx.fillRect(wP, Y(u.c) - 8, AX, 16); ctx.fillStyle = '#04110c'; ctx.font = 'bold 11px ' + MONO; ctx.fillText(f2(u.c), wP + 4, Y(u.c) + 4);

@@ -67,6 +67,8 @@ def con():
         CREATE INDEX IF NOT EXISTS i_dia ON senales(dia);
         CREATE TABLE IF NOT EXISTS ia_uso(dia TEXT PRIMARY KEY, n INTEGER, tokens_in INTEGER, tokens_out INTEGER);
     """)
+    if "tipo" not in [r[1] for r in c.execute("PRAGMA table_info(senales)")]:   # salida v2
+        c.execute("ALTER TABLE senales ADD COLUMN tipo TEXT DEFAULT 'SEÑAL'")
     return c
 
 
@@ -153,9 +155,14 @@ def calcular(B, p, ahora):
     ini, fin = hm(p["ventana_ini"]), hm(p["ventana_fin"])
     bull, bear, last_bull, last_bear = [], [], -1, -1
     last_ign = {1: -99, -1: -99}
-    pend, senales, ind = None, [], []
+    pend, senales, ind = [], [], []
+    last_est = {1: -99, -1: -99}
+    dia_ant = None
     for i, b in enumerate(B):
         cerrada = b["t"] + 180 <= ahora
+        if b["dia"] != dia_ant:      # salida v2: la pausa entre señales y las rupturas pendientes no pasan de un día a otro
+            dia_ant, pend = b["dia"], []
+            last_ign, last_est = {1: -99, -1: -99}, {1: -99, -1: -99}
         a = atr[i]
         # order blocks: vela contraria antes de un impulso ≥ 1.5 ATR en 3 velas
         for k in (1, 2, 3):
@@ -177,21 +184,22 @@ def calcular(B, p, ahora):
         if not cerrada or a is None or bb[i] is None or i < p["rango_len"] or vavg[i - 1] is None:
             continue
         # confirmación con la 2.ª vela
-        if pend and i == pend["i"] + 1:
-            s = pend["s"]
+        for pe in [x for x in pend if i == x["i"] + 1]:      # salida v2: stop en el extremo de la vela de confirmación
+            s = pe["s"]
             mov = s["dir"] * (b["c"] - s["precio"]) / s["atr"]
             s.update(t_conf=b["t"], px_conf=b["c"], mov=mov)
             if mov >= p["conf_min"]:
                 s["estado"] = "CONFIRMADA"
-                s["obj"] = s["precio"] + s["dir"] * p["obj_atr"] * s["atr"]
-                s["stop"] = s["precio"] - s["dir"] * p["stop_atr"] * s["atr"]
+                s["obj"] = None
+                s["stop"] = b["l"] if s["dir"] == 1 else b["h"]
             else:
                 s["estado"] = "FALLÓ" if mov <= 0 else "DÉBIL"
-            pend = None
+        pend = [x for x in pend if i < x["i"] + 1]
         rhi = max(x["h"] for x in B[i - p["rango_len"]:i])
         rlo = min(x["l"] for x in B[i - p["rango_len"]:i])
         volr = b["v"] / vavg[i - 1] if vavg[i - 1] else 0
         ok_hora = ini <= b["m"] < fin and not (p["saltar_muerta"] and 720 <= b["m"] < 810)
+        fuera = "APERTURA" if 570 <= b["m"] < ini else "CIERRE" if fin <= b["m"] < 960 else None   # avisos v2
         mu, up, lo = bb[i]
         for d in (1, -1):
             if d == 1:
@@ -204,42 +212,51 @@ def calcular(B, p, ahora):
                 raw = b["c"] < rlo and b["c"] < lo and b["c"] < b["o"]
                 tend = e9[i] < e21[i] < e50[i] and b["c"] < vw[i]
                 obd = obP
-            ign = (ok_hora and raw and volr >= p["vol_min"] and p["ext_min"] <= ext <= p["ext_max"]
-                   and (not p["usar_tendencia"] or tend) and (not p["usar_ob"] or obd >= p["ob_cerca"]) and i - last_ign[d] >= 6)
-            if ign:
-                last_ign[d] = i
+            base = (raw and volr >= p["vol_min"] and p["ext_min"] <= ext <= p["ext_max"]
+                    and (not p["usar_tendencia"] or tend) and (not p["usar_ob"] or obd >= p["ob_cerca"]) and i - last_ign[d] >= 6)
+            tipo = "SEÑAL" if ok_hora and base else fuera if fuera and base else None
+            if not tipo and ok_hora and raw and ext > p["ext_max"] and (not p["usar_tendencia"] or tend) and i - last_est[d] >= 6:
+                tipo = "ESTIRADA"
+            if tipo:
                 s = {"dir": d, "lado": "CALL" if d == 1 else "PUT", "t_ign": b["t"], "dia": b["dia"], "precio": b["c"], "atr": a,
-                     "volr": volr, "ext": ext, "obd": obd, "rhi": rhi, "rlo": rlo, "estado": "IGNICIÓN", "i": i,
+                     "volr": volr, "ext": ext, "obd": obd, "rhi": rhi, "rlo": rlo, "estado": "IGNICIÓN", "i": i, "tipo": tipo,
                      "bb_ancho": (up - lo) / mu * 100, "vw": vw[i], "e9": e9[i], "e21": e21[i], "e50": e50[i]}
+                if tipo == "ESTIRADA":
+                    last_est[d] = i
+                    s["estado"] = "AVISO"
+                else:
+                    last_ign[d] = i
+                    pend.append({"i": i, "s": s})
                 senales.append(s)
-                pend = {"i": i, "s": s}
     return senales, {"ind": ind, "bull": bull, "bear": bear}
 
 
-def seguir(s, m1, p, ahora):
-    """Tras confirmarse: primero que toque objetivo o stop en velas de 1 min (si tocan los dos en el mismo minuto, cuenta stop),
-    o el resultado a los 30 min de la confirmación. R en unidades de stop (1 ATR)."""
+def seguir(s, B, m1, p, ahora):
+    """salida v2 (regla de Orlando, estudio radar/estudios): entrada al cierre de la 2.ª vela; stop en el máximo (PUT) o mínimo
+    (CALL) de esa vela, revisado minuto a minuto; salida al cierre de la 1.ª vela de 3 min de color contrario; o a los 30 min.
+    R en ATR de la vela de ruptura."""
     if s.get("estado") != "CONFIRMADA":
         return
-    d, t0 = s["dir"], s["t_conf"] + 180
-    lim = t0 + p["seguimiento_min"] * 60
-    for t, o, h, l, c, v in m1:
-        if t < t0:
-            continue
-        if t >= lim or t + 60 > ahora:
-            break
-        if (l <= s["stop"]) if d == 1 else (h >= s["stop"]):
-            s.update(resultado="STOP", r=-p["stop_atr"], t_fin=t + 60, px_fin=s["stop"])
+    d, ent, atr = s["dir"], s["px_conf"], s["atr"]
+    j = next((k for k, b in enumerate(B) if b["t"] == s["t_conf"]), None)
+    if j is None:
+        return
+    for k in range(j + 1, min(j + 1 + p["seguimiento_min"] // 3, len(B))):
+        b = B[k]
+        for t, o, h, l, c, v in m1:
+            if t < b["t"] or t >= b["t"] + 180 or t + 60 > ahora:
+                continue
+            if (l <= s["stop"]) if d == 1 else (h >= s["stop"]):
+                s.update(resultado="STOP", r=(s["stop"] - ent) * d / atr, t_fin=t + 60, px_fin=s["stop"])
+                return
+        if b["t"] + 180 > ahora:
             return
-        if (h >= s["obj"]) if d == 1 else (l <= s["obj"]):
-            s.update(resultado="OBJETIVO", r=p["obj_atr"], t_fin=t + 60, px_fin=s["obj"])
+        if (b["c"] < b["o"]) if d == 1 else (b["c"] > b["o"]):
+            s.update(resultado="SALIDA", r=(b["c"] - ent) * d / atr, t_fin=b["t"] + 180, px_fin=b["c"])
             return
-        ult = (t, c)
-    if ahora >= lim:
-        prev = [x for x in m1 if t0 <= x[0] < lim]
-        if prev:
-            c = prev[-1][4]
-            s.update(resultado="TIEMPO", r=d * (c - s["precio"]) / s["atr"], t_fin=lim, px_fin=c)
+        if k == j + p["seguimiento_min"] // 3:
+            s.update(resultado="TIEMPO", r=(b["c"] - ent) * d / atr, t_fin=b["t"] + 180, px_fin=b["c"])
+            return
 
 
 # ---------------- narrador ----------------
@@ -263,7 +280,16 @@ def frenos(s, B, m1):
 
 def narrar(s, fr):
     lado, d = s["lado"], s["dir"]
-    L = [f"{s['tk']} {lado}: la vela de 3 min de las {hora(s['t_ign'])} cerró en {s['precio']:.2f}, "
+    tipo = s.get("tipo", "SEÑAL")
+    if tipo == "ESTIRADA":
+        return (f"ⓘ {s['tk']} {lado} estirada: la vela de las {hora(s['t_ign'])} cerró en {s['precio']:.2f}, {s['ext']:.2f} ATR fuera del rango "
+                f"con volumen {s['volr']:.1f}×. No es señal: rompió demasiado lejos (más de 1 ATR), no perseguir. En el estudio, las rupturas "
+                f"de más de 1 ATR salieron mal 59–65 % de las veces.")
+    L = []
+    if tipo in ("APERTURA", "CIERRE"):
+        L.append(f"ⓘ Aviso de {'apertura (9:30–9:45)' if tipo == 'APERTURA' else 'cierre (15:30–16:00)'}: fuera de tu ventana. No es señal; "
+                 f"en 13 días de prueba, en ese horario la mitad o más de las rupturas falló y las confirmadas perdieron en promedio.")
+    L += [f"{s['tk']} {lado}: la vela de 3 min de las {hora(s['t_ign'])} cerró en {s['precio']:.2f}, "
          f"{'arriba del máximo' if d == 1 else 'debajo del mínimo'} del rango de 10 velas ({(s['rhi'] if d == 1 else s['rlo']):.2f}) "
          f"y fuera de la banda de Bollinger, con volumen {s['volr']:.1f}× y ruptura de {s['ext']:.2f} ATR."]
     if s["volr"] >= 3:
@@ -273,7 +299,9 @@ def narrar(s, fr):
     if est == "IGNICIÓN":
         L.append("Espera la 2.ª vela: si cierra a favor con 0.3 ATR o más, se confirma; si cierra en contra, no se entra.")
     elif est == "CONFIRMADA":
-        L.append(f"✅ La 2.ª vela confirmó ({s['mov']:+.2f} ATR). Objetivo de referencia {s['obj']:.2f} (+{1.5:.1f} ATR), stop {s['stop']:.2f} (−1 ATR).")
+        L.append(f"✅ La 2.ª vela confirmó ({s['mov']:+.2f} ATR). Entrada {s['px_conf']:.2f}; stop en el {'mínimo' if d == 1 else 'máximo'} de esa vela, "
+                 f"{s['stop']:.2f} ({abs(s['px_conf'] - s['stop']) / s['atr']:.2f} ATR). Salida: al cierre de la 1.ª vela de 3 min "
+                 f"{'roja' if d == 1 else 'verde'} (en contra), o a los 30 min.")
     elif est == "DÉBIL":
         L.append(f"⚠ La 2.ª vela avanzó solo {s['mov']:+.2f} ATR: confirmación débil, mejor no entrar.")
     elif est == "FALLÓ":
@@ -281,7 +309,8 @@ def narrar(s, fr):
     if fr and est in ("IGNICIÓN", "CONFIRMADA"):
         L.append("Se puede frenar en: " + "; ".join(f"{n} {v:.2f} ({a:.1f} ATR)" for n, v, a in fr) + ".")
     if s.get("resultado"):
-        L.append({"OBJETIVO": "🎯 Llegó al objetivo", "STOP": "🛑 Tocó el stop", "TIEMPO": "⏱ Pasaron 30 min"}[s["resultado"]]
+        L.append({"SALIDA": "🚪 Salió con la 1.ª vela contraria", "STOP": "🛑 Tocó el stop", "TIEMPO": "⏱ Pasaron 30 min",
+                  "OBJETIVO": "🎯 Llegó al objetivo"}[s["resultado"]]
                  + f" a las {hora(s['t_fin'])}: {s['r']:+.2f} R.")
     if s["tk"] not in ESTUDIADOS:
         L.append(f"Nota: el estudio de este patrón se hizo en SPY, QQQ, TSLA y NVDA; en {s['tk']} no está medido.")
@@ -290,7 +319,7 @@ def narrar(s, fr):
 
 def narrar_ia(c, s, fr, conf):
     """3-4 líneas de Claude Haiku al confirmarse una señal. Si falla o no hay clave, queda el texto de reglas."""
-    if not conf["ia"] or not os.environ.get("ANTHROPIC_API_KEY"):
+    if not conf["ia"] or not os.environ.get("ANTHROPIC_API_KEY") or s.get("tipo", "SEÑAL") != "SEÑAL":
         return None
     dia = s["dia"]
     u = c.execute("SELECT n FROM ia_uso WHERE dia=?", (dia,)).fetchone()
@@ -299,12 +328,14 @@ def narrar_ia(c, s, fr, conf):
     import anthropic
     datos = {"ticker": s["tk"], "lado": s["lado"], "hora_et": hora(s["t_ign"]), "cierre_ruptura": round(s["precio"], 2),
              "volumen_x": round(s["volr"], 2), "ruptura_atr": round(s["ext"], 2), "segunda_vela_atr": round(s["mov"], 2),
-             "objetivo": round(s["obj"], 2), "stop": round(s["stop"], 2), "order_block_contrario_atr": None if s["obd"] >= 99 else round(s["obd"], 2),
+             "entrada": round(s["px_conf"], 2), "stop_extremo_vela_confirmacion": round(s["stop"], 2),
+             "salida": "al cierre de la primera vela de 3 min de color contrario, o a los 30 min",
+             "order_block_contrario_atr": None if s["obd"] >= 99 else round(s["obd"], 2),
              "frenos": [{"nivel": n, "precio": round(v, 2), "distancia_atr": round(a, 2)} for n, v, a in fr],
              "estudiado": s["tk"] in ESTUDIADOS}
     sistema = ("Eres el narrador del radar de rupturas de 3 minutos de un trader de opciones. Escribe en español, 3 o 4 frases cortas, "
                "sin títulos ni viñetas. Usa CALL o PUT, nunca 'comprar' ni 'vender'. Explica qué rompió y con cuánto volumen, que la 2.ª vela "
-               "confirmó, dónde está el objetivo y el stop, y el nivel más cercano donde puede frenarse. No prometas resultados: es lectura "
+               "confirmó, la entrada, el stop (extremo de la vela de confirmación), que la salida es la primera vela de 3 min en contra, y el nivel más cercano donde puede frenarse. No prometas resultados: es lectura "
                "educativa. Si 'estudiado' es false, menciona que este ticker no estuvo en el estudio del patrón.")
     try:
         cli = anthropic.Anthropic(max_retries=2, timeout=60)
@@ -359,7 +390,7 @@ def procesar(c, conf, datos, ahora):
         vel[tk] = {"B": B[-260:], "ind": extra.get("ind", [])[-260:], "bull": extra.get("bull", []), "bear": extra.get("bear", [])}
         for s in sen:
             s["tk"] = tk
-            seguir(s, m1, conf, ahora)
+            seguir(s, B, m1, conf, ahora)
             sid = f"{tk}|{s['t_ign']}"
             fila = c.execute("SELECT narr_ia, tg_conf, tg_fin, estado FROM senales WHERE id=?", (sid,)).fetchone()
             fr = frenos(s, B, m1)
@@ -368,14 +399,14 @@ def procesar(c, conf, datos, ahora):
             if s["estado"] == "CONFIRMADA" and not narr_ia and ahora - s["t_conf"] < 1800:
                 narr_ia = narrar_ia(c, s, fr, conf)
             extra_j = json.dumps({"bb_ancho": s["bb_ancho"], "frenos": fr})
-            c.execute("""INSERT INTO senales(id,dia,tk,lado,t_ign,precio,atr,volr,ext,obd,rhi,rlo,estado,t_conf,px_conf,mov,obj,stop,resultado,r,t_fin,px_fin,narr,narr_ia,extra)
-                         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            c.execute("""INSERT INTO senales(id,dia,tk,lado,t_ign,precio,atr,volr,ext,obd,rhi,rlo,estado,t_conf,px_conf,mov,obj,stop,resultado,r,t_fin,px_fin,narr,narr_ia,extra,tipo)
+                         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                          ON CONFLICT(id) DO UPDATE SET estado=excluded.estado, t_conf=excluded.t_conf, px_conf=excluded.px_conf, mov=excluded.mov,
                            obj=excluded.obj, stop=excluded.stop, resultado=excluded.resultado, r=excluded.r, t_fin=excluded.t_fin,
-                           px_fin=excluded.px_fin, narr=excluded.narr, narr_ia=COALESCE(senales.narr_ia, excluded.narr_ia), extra=excluded.extra""",
+                           px_fin=excluded.px_fin, narr=excluded.narr, narr_ia=COALESCE(senales.narr_ia, excluded.narr_ia), extra=excluded.extra, tipo=excluded.tipo""",
                       (sid, s["dia"], tk, s["lado"], s["t_ign"], s["precio"], s["atr"], s["volr"], s["ext"], s["obd"], s["rhi"], s["rlo"],
                        s["estado"], s.get("t_conf"), s.get("px_conf"), s.get("mov"), s.get("obj"), s.get("stop"), s.get("resultado"),
-                       s.get("r"), s.get("t_fin"), s.get("px_fin"), narr, narr_ia, extra_j))
+                       s.get("r"), s.get("t_fin"), s.get("px_fin"), narr, narr_ia, extra_j, s.get("tipo", "SEÑAL")))
             avisar(c, conf, sid, s, narr_ia or narr, fila, ahora)
     c.commit()
     with LOCK:
@@ -384,6 +415,8 @@ def procesar(c, conf, datos, ahora):
 
 def avisar(c, conf, sid, s, texto, fila, ahora):
     tg_conf, tg_fin = (fila[1], fila[2]) if fila else (0, 0)
+    if s.get("tipo", "SEÑAL") != "SEÑAL":     # avisos informativos: solo en la página
+        return
     if s["estado"] == "CONFIRMADA" and not tg_conf:
         reciente = ahora - s["t_conf"] < 600
         ok = (telegram(f"📡 Radar · {s['tk']} {s['lado']} CONFIRMADA\n{texto}\nSolo lectura: no se envió ninguna orden.")
@@ -392,8 +425,9 @@ def avisar(c, conf, sid, s, texto, fila, ahora):
             c.execute("UPDATE senales SET tg_conf=1 WHERE id=?", (sid,))
     if s.get("resultado") and not tg_fin:
         reciente = ahora - s["t_fin"] < 600
-        ok = (telegram(f"📡 Radar · {s['tk']} {s['lado']} cerrada: {s['resultado']} {s['r']:+.2f} R "
-                       f"(entrada {s['precio']:.2f} → {s['px_fin']:.2f} a las {hora(s['t_fin'])})") if reciente and conf["telegram"] else True)
+        tit = {"SALIDA": "🚪 SALIR: vela contraria", "STOP": "🛑 STOP", "TIEMPO": "⏱ 30 min"}.get(s["resultado"], s["resultado"])
+        ok = (telegram(f"📡 Radar · {s['tk']} {s['lado']} · {tit}: {s['r']:+.2f} R "
+                       f"(entrada {s['px_conf']:.2f} → {s['px_fin']:.2f} a las {hora(s['t_fin'])})") if reciente and conf["telegram"] else True)
         if ok:
             c.execute("UPDATE senales SET tg_fin=1 WHERE id=?", (sid,))
 
@@ -472,7 +506,7 @@ def vivo_loop():
 # ---------------- web ----------------
 def filas_senales(c, where, args):
     cols = ["id", "dia", "tk", "lado", "t_ign", "precio", "atr", "volr", "ext", "obd", "rhi", "rlo", "estado", "t_conf", "px_conf", "mov",
-            "obj", "stop", "resultado", "r", "t_fin", "px_fin", "narr", "narr_ia", "extra"]
+            "obj", "stop", "resultado", "r", "t_fin", "px_fin", "narr", "narr_ia", "extra", "tipo"]
     out = []
     for r in c.execute(f"SELECT {','.join(cols)} FROM senales WHERE {where} ORDER BY t_ign", args):
         d = dict(zip(cols, r))
@@ -497,7 +531,7 @@ def api_estado():
     for tk in conf["tickers"]:
         B = (vel.get(tk) or {}).get("B") or []
         hoyB = [b for b in B if b["dia"] == (B[-1]["dia"] if B else None)]
-        s_tk = [s for s in sen if s["tk"] == tk]
+        s_tk = [s for s in sen if s["tk"] == tk and (s.get("tipo") or "SEÑAL") == "SEÑAL"]
         tks.append({"tk": tk, "px": B[-1]["c"] if B else None, "cambio": (B[-1]["c"] / hoyB[0]["o"] - 1) * 100 if hoyB else None,
                     "ult": s_tk[-1] if s_tk else None, "n": len(s_tk)})
     return {**base, "hoy": hoy, "abierto": mercado_abierto(time.time()), "tickers": tks, "senales": sen, "previas": previas,
@@ -524,7 +558,7 @@ def api_senales(tk, dias):
     sen = filas_senales(c, "tk=? AND t_ign>=?", (tk, int(desde)))
     c.close()
     return {"tk": tk, "senales": [{k: s[k] for k in ("lado", "t_ign", "precio", "estado", "t_conf", "px_conf", "mov", "obj", "stop", "resultado",
-                                                     "r", "t_fin", "px_fin", "volr", "ext", "narr", "narr_ia")} for s in sen]}
+                                                     "r", "t_fin", "px_fin", "volr", "ext", "narr", "narr_ia", "tipo")} for s in sen]}
 
 
 class Web(BaseHTTPRequestHandler):
