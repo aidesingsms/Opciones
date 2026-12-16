@@ -62,6 +62,8 @@ button{border:0;border-radius:50%;width:46px;height:46px;background:var(--azul);
 .pareja div{flex:1 1 100%}
 .pareja button{width:auto;height:auto;border-radius:8px;padding:9px 16px;font-size:14px;font-weight:600}
 .pareja .no{background:var(--panel);color:var(--texto);border:1px solid var(--borde)}
+#parar{background:var(--mal);color:#fff}
+[hidden]{display:none!important}
 #probar{width:auto;height:auto;border-radius:8px;font-size:12px;padding:6px 10px}
 label{font-size:12px;color:var(--suave);display:flex;gap:8px;align-items:center;margin-top:8px}
 </style>
@@ -99,6 +101,7 @@ label{font-size:12px;color:var(--suave);display:flex;gap:8px;align-items:center;
 <div id="pie"><div id="zonaPC"></div><div id="zonaAccion"></div>
 <div id="barra">
   <input id="texto" placeholder="Escribe o pulsa el micro" autocomplete="off" maxlength="500">
+  <button id="parar" title="Parar" hidden>⏹</button>
   <button id="mic" title="Hablar">🎤</button>
   <button id="enviar" title="Enviar">➤</button>
 </div></div>
@@ -112,6 +115,7 @@ let hayProblemas = false, historial = [];
 
 function poner(m) {
   modo = m;
+  $("parar").hidden = !(m === "hablando" || m === "pensando");
   const hay = m !== "listo" ? m : (hayProblemas ? "alerta" : "");
   avatarEl.className = hay;
   estadoEl.textContent = {listo: hayProblemas ? "Hay servicios con problemas" : "Listo", escuchando: "Escuchando…", pensando: "Pensando…", hablando: "Hablando"}[m];
@@ -220,15 +224,19 @@ function mostrar(quien, texto) {
   const d = document.createElement("div"); d.className = "msg " + quien; d.textContent = texto;
   $("chat").append(d); $("chat").scrollTop = 1e6;
 }
+let controlChat = null;
 async function preguntar(texto) {
   mostrar("yo", texto); poner("pensando");
+  controlChat = new AbortController();
   let resp, pendiente = null;
   try {
     const r = await fetch(BASE + "/api/chat", {method: "POST", headers: {"Content-Type": "application/json", "X-Pacheco": "1"},
-      body: JSON.stringify({texto, historial})});
+      body: JSON.stringify({texto, historial}), signal: controlChat.signal});
     const j = await r.json();
     resp = r.ok ? j.respuesta : (j.error || "Algo falló."); pendiente = r.ok ? j.pendiente : null;
-  } catch (_) { resp = "No pude conectarme al servidor."; }
+  } catch (e) { if (e.name === "AbortError") return; resp = "No pude conectarme al servidor."; }
+  controlChat = null;
+  if (!resp) return poner("listo");                 // orden de parar: ni texto ni voz
   historial = [...historial, {rol: "user", texto}, {rol: "assistant", texto: resp}].slice(-6);
   mostrar("el", resp); mostrarAccion(pendiente); hablar(resp);
 }
@@ -295,13 +303,32 @@ $("tono").value = guardado("pacheco.tono") || TONO_INICIAL;
 $("voz").onchange = () => { guardar("pacheco.voz", $("voz").value); hablar("Hola, soy Pacheco. ¿Así te gusta mi voz?"); };
 $("tono").onchange = () => { guardar("pacheco.tono", $("tono").value); hablar("Hola, soy Pacheco. ¿Así te gusta mi voz?"); };
 $("probar").onclick = () => hablar("Hola, soy Pacheco. ¿Así te gusta mi voz?");
+let uActual = null, soloParar = false;
+const ORDEN_PARAR = /^(pacheco )?(para|parar|pare|detente|detener|callate|silencio|basta|stop|suficiente|ya basta|alto)( ya| ahora| por favor| pacheco)?$/;
+function esOrdenParar(t) {                           // toda la frase debe ser la orden: «para qué sirve…» no cuenta
+  return ORDEN_PARAR.test(String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[.,;:!¡¿?]/g, " ").replace(/\s+/g, " ").trim());
+}
+function pararTodo() {
+  if (controlChat) { controlChat.abort(); controlChat = null; }
+  uActual = null; soloParar = false;
+  try { speechSynthesis.cancel(); } catch (_) {}
+  detenerEscucha(); cancelarAccion(true);
+  poner("listo"); estadoEl.textContent = "Detenido";
+  setTimeout(() => { if (modo === "listo") poner("listo"); }, 1500);
+  if ($("siempre").checked) setTimeout(empezarEscucha, 500);
+}
 function hablar(texto) {
-  if (!("speechSynthesis" in window)) return poner("listo");
+  if (!texto || !("speechSynthesis" in window)) return poner("listo");
   detenerEscucha(); speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(texto.replace(/[*_`#]/g, "")), v = vozActual();
   u.lang = v ? v.lang : "es-US"; if (v) u.voice = v; u.rate = 1.0; u.pitch = Number($("tono").value) || TONO_INICIAL;
-  u.onstart = () => poner("hablando");
-  u.onend = u.onerror = () => { poner("listo"); if ($("siempre").checked || accionPendiente) empezarEscucha(); };
+  uActual = u;
+  u.onstart = () => { if (uActual !== u) return; poner("hablando"); if ($("siempre").checked) { soloParar = true; empezarEscucha(); } };
+  u.onend = u.onerror = () => {
+    if (uActual !== u) return;                       // ya lo reemplazó otra frase o se paró
+    uActual = null; soloParar = false; detenerEscucha(); poner("listo");
+    if ($("siempre").checked || accionPendiente) empezarEscucha();
+  };
   speechSynthesis.speak(u);
 }
 
@@ -320,9 +347,10 @@ function entregar() {                             // manda lo escuchado, una sol
 function empezarEscucha() {
   if (!SR || escuchando) return;
   rec = new SR(); rec.lang = "es-US"; rec.interimResults = true; rec.continuous = $("siempre").checked;
-  rec.onstart = () => { escuchando = true; $("mic").classList.add("activo"); poner("escuchando"); };
+  rec.onstart = () => { escuchando = true; $("mic").classList.add("activo"); if (!soloParar) poner("escuchando"); };   // hablando: sigue mostrándose «hablando»
   rec.onresult = ev => {
     const res = ev.results[ev.results.length - 1], txt = res[0].transcript.trim();
+    if (soloParar) { if (esOrdenParar(txt)) pararTodo(); return; }   // hablando: solo se atiende la orden de parar
     pendiente = txt; $("texto").value = txt;
     clearTimeout(temporizador);
     if (res.isFinal) entregar(); else temporizador = setTimeout(entregar, SILENCIO_MS);
@@ -331,7 +359,8 @@ function empezarEscucha() {
     escuchando = false; $("mic").classList.remove("activo");
     entregar();                                   // Android a veces corta sin marcar "final"
     if (modo === "escuchando") poner("listo");
-    if ($("siempre").checked && modo === "listo") setTimeout(empezarEscucha, 400);
+    if (soloParar && uActual) setTimeout(empezarEscucha, 300);        // Chrome corta el reconocimiento solo: se reabre para seguir oyendo «para»
+    else if ($("siempre").checked && modo === "listo") setTimeout(empezarEscucha, 400);
   };
   rec.onerror = e => {
     if (ERRORES_MIC[e.error]) { $("siempre").checked = false; mostrar("el", ERRORES_MIC[e.error]); }
@@ -344,6 +373,7 @@ function detenerEscucha() {
   if (rec && escuchando) { rec.onend = null; rec.abort(); escuchando = false; $("mic").classList.remove("activo"); }
 }
 function alTerminarFrase(txt) {
+  if (esOrdenParar(txt)) { $("texto").value = ""; return pararTodo(); }
   if (accionPendiente) {                         // hay una acción esperando: «sí» / «no» se atienden aquí, no en el modelo
     if (SI.test(txt)) {
       detenerEscucha(); $("texto").value = "";
@@ -363,13 +393,16 @@ function alTerminarFrase(txt) {
   $("texto").value = ""; detenerEscucha(); preguntar(consulta);
 }
 $("mic").onclick = () => {
+  if (modo === "hablando" || modo === "pensando") return pararTodo();      // tocar el micro mientras habla = parar
   if (!SR) return mostrar("el", "Este navegador no tiene reconocimiento de voz. Usa Chrome en Android.");
   if (escuchando) { entregar(); detenerEscucha(); poner("listo"); } else empezarEscucha();
   pedirPantalla();
 };
 $("siempre").onchange = () => { detenerEscucha(); if ($("siempre").checked) empezarEscucha(); };
-function enviarTexto() { const t = $("texto").value.trim(); if (t) { $("texto").value = ""; preguntar(t); pedirPantalla(); } }
+function enviarTexto() { const t = $("texto").value.trim(); if (t && esOrdenParar(t)) { $("texto").value = ""; return pararTodo(); } if (t) { $("texto").value = ""; preguntar(t); pedirPantalla(); } }
 $("enviar").onclick = enviarTexto;
+$("parar").onclick = pararTodo;
+$("avatar").onclick = () => { if (modo === "hablando" || modo === "pensando") pararTodo(); };
 $("texto").onkeydown = e => { if (e.key === "Enter") enviarTexto(); };
 
 /* ---------- Pantalla siempre encendida + app instalable ---------- */

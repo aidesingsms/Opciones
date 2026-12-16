@@ -58,6 +58,11 @@ def _confirmar_pc(p):
     return {"ok": res["ok"], "mensaje": res["mensaje"], **({"imagen": res["imagen"]} if res.get("imagen") else {})}
 
 
+def cancelar_todo():
+    with _lock:
+        _pendiente.clear()
+
+
 def cancelar(id_):
     with _lock:
         return _pendiente.pop(id_, None) is not None

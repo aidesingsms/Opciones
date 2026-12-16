@@ -70,5 +70,17 @@ class Validar(unittest.TestCase):
         self.assertTrue(reglas.validar("parar", "datos", LUNES_ABIERTO)["ok"])   # datos/registro: solo botón, sin bloqueo horario
 
 
+class OrdenParar(unittest.TestCase):
+    def test_son_ordenes_de_parar(self):
+        for t in ("para", "Para.", "PARA!", "pare", "detente", "Detente", "cállate", "callate", "silencio", "basta", "stop",
+                  "Pacheco, para", "pacheco detente", "para ya", "para por favor", "¡Cállate!", "ya basta", "  alto  "):
+            self.assertTrue(reglas.es_orden_parar(t), t)
+
+    def test_no_son_ordenes_de_parar(self):
+        for t in ("para qué sirve el radar", "ve para allá", "reinicia el radar para probar", "parar el motor", "para el motor",
+                  "abre la calculadora", "cómo está el servidor", "", None, "paraguay", "stop loss de kalshi", "alto riesgo"):
+            self.assertFalse(reglas.es_orden_parar(t), t)
+
+
 if __name__ == "__main__":
     unittest.main()

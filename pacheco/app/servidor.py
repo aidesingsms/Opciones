@@ -21,6 +21,7 @@ import anthropic
 import acciones
 import cerebro
 import pc
+import reglas
 
 PUERTO = int(os.environ.get("PUERTO", "8800"))
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -248,6 +249,10 @@ class Manejador(BaseHTTPRequestHandler):
         if not isinstance(texto, str) or not texto.strip():
             return self._json(400, {"error": "texto inválido"})
         texto = texto.strip()[:MAX_TEXTO]
+        if reglas.es_orden_parar(texto):               # «para», «cállate»…: sin modelo y sin respuesta; solo se descarta lo pendiente
+            acciones.cancelar_todo()
+            auditar({"texto": texto, "parar": True})
+            return self._json(200, {"respuesta": "", "pendiente": None})
         if not hay_cupo():
             return self._json(429, {"error": "demasiadas preguntas, espera un momento"})
         try:

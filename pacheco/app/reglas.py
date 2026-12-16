@@ -73,3 +73,12 @@ def validar(accion, nombre, ahora=None):
         return {"ok": False, "contenedor": contenedor,
                 "motivo": f"Mercado abierto (9:30 a 16:00 ET): no se toca {contenedor}. Espera al cierre."}
     return {"ok": True, "contenedor": contenedor, "nivel": SERVICIOS[contenedor], "motivo": ""}
+
+
+_PARAR = re.compile(r"^(pacheco )?(para|parar|pare|detente|detener|callate|silencio|basta|stop|suficiente|ya basta|alto)( ya| ahora| por favor| pacheco)?$")
+
+
+def es_orden_parar(texto):
+    """True si TODO lo dicho es una orden de parar («para», «Pacheco, detente», «cállate»…). Frases como «para qué sirve» no cuentan."""
+    t = re.sub(r"[.,;:!¡¿?]", " ", normalizar(texto))
+    return bool(_PARAR.match(re.sub(r"\s+", " ", t).strip()))
