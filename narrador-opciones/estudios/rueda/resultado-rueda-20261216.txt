@@ -1,0 +1,36 @@
+Rueda delta 0.25, cierre al 60%, IV = realizada 20 d x 1.0
+
+== SOFI: 2023-02-02 a 2026-12-14, precio 7.72 -> 12.45
+  mantener acciones      total    +61%  anual +13.2%  caída máx -61.3%  [2023:+29% 2024:+55% 2025:+70% 2026:-52%]
+  rueda semanal (7 d)    total    -11%  anual  -2.9%  caída máx -51.9%  [2023:+23% 2024:+7% 2025:+40% 2026:-51%] | ciclos 137, asignado 8x, llamado 7x, con acciones 81% del tiempo
+  rueda mensual (35 d)   total    -22%  anual  -6.4%  caída máx -47.6%  [2023:+4% 2024:+5% 2025:+27% 2026:-44%] | ciclos 94, asignado 4x, llamado 3x, con acciones 73% del tiempo
+
+== COIN: 2023-02-02 a 2026-12-14, precio 81.46 -> 94.69
+  mantener acciones      total    +16%  anual  +4.0%  caída máx -78.2%  [2023:+114% 2024:+43% 2025:-9% 2026:-58%]
+  rueda semanal (7 d)    total    -10%  anual  -2.7%  caída máx -70.2%  [2023:+20% 2024:+64% 2025:-1% 2026:-54%] | ciclos 259, asignado 12x, llamado 11x, con acciones 80% del tiempo
+  rueda mensual (35 d)   total     -8%  anual  -2.1%  caída máx -57.3%  [2023:+34% 2024:+20% 2025:+5% 2026:-45%] | ciclos 98, asignado 7x, llamado 6x, con acciones 70% del tiempo
+
+Rueda delta 0.25, cierre al 60%, IV = realizada 20 d x 1.15
+
+== SOFI: 2023-02-02 a 2026-12-14, precio 7.72 -> 12.45
+  mantener acciones      total    +61%  anual +13.2%  caída máx -61.3%  [2023:+29% 2024:+55% 2025:+70% 2026:-52%]
+  rueda semanal (7 d)    total    -25%  anual  -7.2%  caída máx -51.0%  [2023:+6% 2024:-2% 2025:+45% 2026:-50%] | ciclos 171, asignado 7x, llamado 6x, con acciones 77% del tiempo
+  rueda mensual (35 d)   total    +25%  anual  +5.9%  caída máx -37.2%  [2023:+19% 2024:+17% 2025:+41% 2026:-36%] | ciclos 87, asignado 5x, llamado 4x, con acciones 67% del tiempo
+
+== COIN: 2023-02-02 a 2026-12-14, precio 81.46 -> 94.69
+  mantener acciones      total    +16%  anual  +4.0%  caída máx -78.2%  [2023:+114% 2024:+43% 2025:-9% 2026:-58%]
+  rueda semanal (7 d)    total    +84%  anual +17.1%  caída máx -67.3%  [2023:+59% 2024:+127% 2025:+6% 2026:-52%] | ciclos 265, asignado 14x, llamado 13x, con acciones 72% del tiempo
+  rueda mensual (35 d)   total    +50%  anual +11.2%  caída máx -50.1%  [2023:+47% 2024:+47% 2025:+5% 2026:-34%] | ciclos 86, asignado 6x, llamado 5x, con acciones 71% del tiempo
+
+Rueda delta 0.25, cierre al 60%, IV = realizada 20 d x 1.3
+
+== SOFI: 2023-02-02 a 2026-12-14, precio 7.72 -> 12.45
+  mantener acciones      total    +61%  anual +13.2%  caída máx -61.3%  [2023:+29% 2024:+55% 2025:+70% 2026:-52%]
+  rueda semanal (7 d)    total    -11%  anual  -2.9%  caída máx -50.0%  [2023:+11% 2024:-7% 2025:+67% 2026:-49%] | ciclos 220, asignado 8x, llamado 7x, con acciones 74% del tiempo
+  rueda mensual (35 d)   total    +82%  anual +16.8%  caída máx -30.4%  [2023:+33% 2024:+22% 2025:+57% 2026:-28%] | ciclos 86, asignado 5x, llamado 4x, con acciones 63% del tiempo
+
+== COIN: 2023-02-02 a 2026-12-14, precio 81.46 -> 94.69
+  mantener acciones      total    +16%  anual  +4.0%  caída máx -78.2%  [2023:+114% 2024:+43% 2025:-9% 2026:-58%]
+  rueda semanal (7 d)    total   +269%  anual +40.2%  caída máx -63.1%  [2023:+134% 2024:+149% 2025:+24% 2026:-49%] | ciclos 278, asignado 13x, llamado 12x, con acciones 67% del tiempo
+  rueda mensual (35 d)   total   +166%  anual +28.8%  caída máx -46.5%  [2023:+74% 2024:+81% 2025:+18% 2026:-29%] | ciclos 73, asignado 7x, llamado 6x, con acciones 62% del tiempo
+
