@@ -477,7 +477,7 @@ def ciclo():
             ahora = time.time()
             abierto = mercado_abierto(ahora)
             cierre3 = (ahora - 570 * 60) // 180 != (EST["ult_lectura"] - 570 * 60) // 180 and (ahora % 180) >= 5   # vivo v1: justo tras el cierre de 3 min
-            if en_pre(ahora) and ahora - EST.get("ult_pre", 0) >= int(conf["segundos_lectura"]):   # pre v1
+            if (en_pre(ahora) and ahora - EST.get("ult_pre", 0) >= int(conf["segundos_lectura"])) or (primera and not EST["pre"]):   # pre v1 (también al arrancar)
                 leer_pre(conf, ahora)
             if primera or (abierto and (ahora - EST["ult_lectura"] >= int(conf["segundos_lectura"]) or cierre3)):
                 datos = leer_velas_1m(conf["tickers"])
