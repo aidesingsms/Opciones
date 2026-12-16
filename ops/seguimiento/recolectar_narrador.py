@@ -65,6 +65,30 @@ def estado_bot():
     }
 
 
+def estado_kalshi():
+    """kalshi v1: bot de Kalshi (papel o real) — latido, límites y operaciones llenadas."""
+    K = f"{BASE}/kalshi"
+    if not os.path.exists(f"{K}/datos/kalshi_estado.json"):
+        return {"instalado": False}
+    procs = subprocess.run(["pgrep", "-fc", "python bot_kalshi.py"], capture_output=True, text=True).stdout.strip()
+    with open(f"{K}/datos/kalshi_estado.json") as f:
+        lat = json.load(f)
+    try:
+        ops = leer_csv(f"{K}/datos/kalshi_operaciones.csv")
+    except FileNotFoundError:
+        ops = []
+    llenas = [r for r in ops if r.get("modo") == lat.get("modo") and (num(r.get("llenado")) or 0) > 0]
+    res = [r for r in llenas if r.get("pnl") not in ("", None)]
+    return {"instalado": True, "procesos": int(procs or 0), "latido_seg": round(time.time() - lat["ts"] / 1000), "modo": lat.get("modo"),
+            "parar": os.path.exists(f"{K}/PARAR"), "pnl_hoy": lat.get("pnl_hoy"), "saldo": lat.get("saldo"),
+            "limite_dia": (lat.get("pnl_hoy") or 0) - (lat.get("en_juego") or 0) <= -10,
+            "llenadas_n": len(llenas), "con_resultado": len(res), "ganadas": sum(1 for r in res if float(r["pnl"]) > 0),
+            "pnl": round(sum(float(r["pnl"]) for r in res), 2),
+            "sin_orden": len([r for r in ops if r.get("modo") == lat.get("modo") and not r.get("orden_id")]),
+            "llenadas": [{"ts": r["ts_et"], "lado": r["lado"], "precio": num(r["precio_prom"]), "pnl": num(r["pnl"]), "ticker": r["ticker"],
+                          "stop": "STOP vendió" in (r.get("nota") or "")} for r in llenas][-30:]}
+
+
 def acierto(filas):
     n = len(filas)
     w = sum(1 for r in filas if r["resultado"] == "W")
@@ -103,7 +127,7 @@ def sombra_viva():
 
 def main():
     d = {"ts": datetime.now(ET).strftime("%Y-%m-%d %H:%M"), "sombra_seg": sombra_viva()}
-    for clave, fn in (("bot", estado_bot), ("senales", senales)):
+    for clave, fn in (("bot", estado_bot), ("senales", senales), ("kalshi", estado_kalshi)):
         try:
             d[clave] = fn()
         except Exception as e:  # noqa: BLE001 — se reporta como problema

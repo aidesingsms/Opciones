@@ -75,6 +75,20 @@ def problemas(d):
             p["bot_parar"] = "existe el archivo PARAR: el bot no abre operaciones (¿freno automático?)"
         if B["limite_dia"]:
             p["bot_limite"] = f"el bot llegó al límite de pérdida del día (hoy {B['pnl_hoy']:+.2f})"
+    K = d.get("kalshi") or {}   # kalshi v1
+    if "error" in K:
+        p["kalshi_error"] = f"no pude leer el bot de Kalshi ({K['error']})"
+    elif K.get("instalado"):
+        if K["procesos"] == 0:
+            p["kalshi_apagado"] = "el bot de Kalshi está APAGADO (tmux kalshi)"
+        elif K["procesos"] > 1:
+            p["kalshi_doble"] = f"hay {K['procesos']} bots de Kalshi a la vez"
+        elif K["latido_seg"] > LATIDO_MAX:
+            p["kalshi_colgado"] = f"el bot de Kalshi no da señales de vida hace {K['latido_seg'] // 60} min"
+        if K["parar"]:
+            p["kalshi_parar"] = "existe PARAR en Kalshi: no abre operaciones (¿freno?)"
+        if K["limite_dia"]:
+            p["kalshi_limite"] = f"el bot de Kalshi llegó al límite del día (hoy {K['pnl_hoy']:+.2f})"
     s = d.get("sombra_seg")
     if not isinstance(s, int) or s > SOMBRA_MAX:
         p["sombra"] = f"el Narrador (pm-sombra) no responde ({s})"
@@ -104,6 +118,13 @@ def alertas(d, E):
         etiqueta = "🟠 VENDIDA POR STOP" if x.get("stop") else ("🟢 GANADA" if x["pnl"] > 0 else "🔴 PERDIDA")
         msgs.append(f"{etiqueta} BTC 15m {'↑' if x['lado'] == 'UP' else '↓'} a {x['precio']:.2f} · "
                     f"{x['pnl']:+.2f} USD\nBot v6: {v['ganadas']}/{v['con_resultado']} ganadas · {v['pnl']:+.2f} USD · saldo {usd(B['saldo'])}")
+    K = d.get("kalshi") or {}   # kalshi v1
+    nk = [x for x in K.get("llenadas", []) if x["pnl"] is not None and "k:" + x["ticker"] not in E["liquidadas"]]
+    for x in nk:
+        etiqueta = "🟠 VENDIDA POR STOP" if x.get("stop") else ("🟢 GANADA" if x["pnl"] > 0 else "🔴 PERDIDA")
+        msgs.append(f"{etiqueta} KALSHI{' (papel)' if K.get('modo') != 'real' else ''} BTC 15m {'↑' if x['lado'] == 'UP' else '↓'} a {x['precio']:.2f} · "
+                    f"{x['pnl']:+.2f} USD\nKalshi: {K['ganadas']}/{K['con_resultado']} ganadas · {K['pnl']:+.2f} USD")
+    nuevas = nuevas + [{"slug": "k:" + x["ticker"]} for x in nk]
     liq = E["liquidadas"] + [x["slug"] for x in nuevas]
     return msgs, {**E, "alertas": sorted(P), "liquidadas": liq[-200:]}
 
@@ -125,6 +146,13 @@ def reporte(d):
               f"PnL v6 {v['pnl']:+.2f} USD · hoy {B['pnl_hoy']:+.2f} · saldo {usd(B['saldo'])}",
               f"Entradas por reintento: {v['con_reintento']} de {v['llenadas']}",
               f"Para no perder a ~0.86 hay que acertar ≥ 87%. Evaluación a las {FRENO_N} llenadas: van {v['llenadas']}."]
+    K = d.get("kalshi") or {}   # kalshi v1
+    if K.get("instalado"):
+        ac = f"{100 * K['ganadas'] / K['con_resultado']:.0f}%" if K["con_resultado"] else "—"
+        L += ["", f"🟦 Bot Kalshi ({'REAL' if K['modo'] == 'real' else 'papel'}, $2 por operación)",
+              f"Llenadas {K['llenadas_n']} · {K['ganadas']}/{K['con_resultado']} ganadas ({ac}) · PnL {K['pnl']:+.2f} · hoy {K['pnl_hoy']:+.2f}"
+              + (f" · saldo {usd(K['saldo'])}" if isinstance(K.get("saldo"), (int, float)) else ""),
+              f"Ventanas sin orden: {K['sin_orden']}"]
     for w in ("5m", "15m"):
         s = S.get(w)
         if not s:
