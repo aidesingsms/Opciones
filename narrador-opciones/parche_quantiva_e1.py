@@ -196,13 +196,13 @@ if (typeof document !== 'undefined') (() => {   // Modos, Medir y miedo y codici
 
 def main():
     t = RUTA.read_text(encoding="utf-8")
-    base = t
-    if INI in t:   # se quita la versión anterior y se vuelve a insertar en su lugar
+    if INI in t:   # se reemplaza la versión anterior en el mismo lugar (el bloque e2 va después y usa QE1)
         a, b = t.index(INI), t.index(FIN)
-        base = t[:a] + t[t.index("\n", b) + 1:]
-    if base.count(ANCLA) != 1:
-        sys.exit(f"ABORTO: el texto de referencia aparece {base.count(ANCLA)} veces")
-    nuevo = base.replace(ANCLA, JS + ANCLA)
+        nuevo = t[:a] + JS + t[t.index("\n", b) + 1:]
+    else:
+        if t.count(ANCLA) != 1:
+            sys.exit(f"ABORTO: el texto de referencia aparece {t.count(ANCLA)} veces")
+        nuevo = t.replace(ANCLA, JS + ANCLA)
     if nuevo == t:
         print("sin cambios (quantiva-e1 al día)")
         return
