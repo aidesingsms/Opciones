@@ -30,6 +30,14 @@ opciones.aidesing.com {
 		}
 		reverse_proxy pacheco:8800
 	}
+	# agente-pc v1 — el agente de Pacheco en el PC de Orlando. Sin login del panel: lo protege el token del PC
+	# (se crea al emparejar con un código que Orlando aprueba) y el servicio lo valida en cada petición.
+	handle /agente-pc/* {
+		request_body {
+			max_size 4MB
+		}
+		reverse_proxy pacheco:8800
+	}
 	# kronos-pc v1 — el PC de Orlando (GPU) pide contexto y entrega proyecciones; el token lo valida el servicio kronos
 	handle /kronos-pc/* {
 		reverse_proxy kronos:8400
