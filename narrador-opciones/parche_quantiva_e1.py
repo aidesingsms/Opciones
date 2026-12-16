@@ -18,7 +18,7 @@ ANCLA = "}\nif (window.ACADEMIA) document.querySelectorAll('.lvtf')"   # cierre 
 JS = INI + r""": pestañas, historial de narración, noticias y agenda ----------
 const QE1 = (() => {
   const VACIO = { tecuento: 'Todavía no he dicho nada hoy.', avisos: 'Sin avisos hoy todavía.',
-    noticias: 'Sin noticias en las últimas 24 h.', agenda: 'Sin eventos esta semana.' };
+    noticias: 'Sin noticias en las últimas 24 h.', agenda: 'Sin eventos esta semana.' };   // agenda: solo impacto alto y medio
   const diaET = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
   function historialAgregar(H, item, max = 60) {
     return [item, ...H.filter((x) => x.key !== item.key)].slice(0, max);
@@ -32,6 +32,7 @@ const QE1 = (() => {
     return [...dias.keys()].sort().map((dia) => ({ dia, eventos: dias.get(dia) }));
   }
   const textoVacio = (p) => VACIO[p] || '';
+  const soloImportantes = (ev) => (ev || []).filter((e) => /^(alto|medio)$/i.test(e.impacto || ''));   // agenda: sin impacto bajo
   // Modos: vistas listas que encienden solo sus indicadores (el resto queda apagado)
   const MODOS = { facil: { bb: 1, vwap: 1, vol: 1 }, flujo: { vol: 1, vp: 1, vwap: 1 }, niveles: { vp: 1, vwap: 1, ob: 1 } };
   const aplicarModo = (nombre, ind) => Object.fromEntries(Object.keys(ind).map((k) => [k, !!(MODOS[nombre] || {})[k]]));
@@ -43,7 +44,7 @@ const QE1 = (() => {
   const MED = { p1: null, p2: null, alBorrar: null };
   function medir(p1, p2, atr5) { const dif = p2 - p1; return { dif, pct: dif / p1 * 100, atr: atr5 ? dif / atr5 : null }; }
   function medirReset() { MED.p1 = null; MED.p2 = null; if (MED.alBorrar) MED.alBorrar(); }
-  return { historialAgregar, agruparAgenda, textoVacio, diaET, MODOS, aplicarModo, modoActual, MED, medir, medirReset };
+  return { historialAgregar, agruparAgenda, textoVacio, diaET, soloImportantes, MODOS, aplicarModo, modoActual, MED, medir, medirReset };
 })();
 if (typeof document !== 'undefined') (() => {
   const PEST = [['tecuento', 'Te cuento'], ['avisos', 'Avisos'], ['noticias', 'Noticias'], ['agenda', 'Agenda']];
@@ -78,7 +79,7 @@ if (typeof document !== 'undefined') (() => {
       if (st.not.mer.length) { out.push(el('div', 'qdia', 'MERCADO')); out.push(lista(st.not.mer.map(it), '')); }
       pan.replaceChildren(...(out.length ? out : [lista([], QE1.textoVacio('noticias'))])); return;
     }
-    const hoy = QE1.diaET(Date.now()), g = QE1.agruparAgenda(st.ag.ev, hoy), out = [];
+    const hoy = QE1.diaET(Date.now()), g = QE1.agruparAgenda(QE1.soloImportantes(st.ag.ev), hoy), out = [];
     const nomDia = (d) => d === hoy ? 'HOY' : new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z')).toUpperCase();
     for (const d of g) {
       out.push(el('div', 'qdia', nomDia(d.dia)));

@@ -80,3 +80,10 @@ test('medirReinicio', () => {
   assert.equal(Q.MED.p1, null);
   assert.equal(Q.MED.p2, null);
 });
+
+test('agendaSoloImportantes', () => {
+  const Q = cargar();
+  const ev = [{ nombre: 'a', impacto: 'alto' }, { nombre: 'b', impacto: 'bajo' }, { nombre: 'c', impacto: 'medio' }, { nombre: 'd' }];
+  assert.deepEqual(Array.from(Q.soloImportantes(ev), (e) => e.nombre), ['a', 'c']);
+  assert.equal(Q.soloImportantes(null).length, 0);
+});
