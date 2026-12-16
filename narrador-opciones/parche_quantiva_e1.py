@@ -72,7 +72,7 @@ if (typeof document !== 'undefined') (() => {
     if (st.tab === 'avisos') return;
     if (st.tab === 'tecuento') { pan.replaceChildren(lista(st.hist.map((x) => fila(hora(x.at), x.title, x.text)), QE1.textoVacio('tecuento'))); return; }
     if (st.tab === 'noticias') {
-      const it = (n) => fila(n.ts ? hora(Date.parse(n.ts)) : '', null, n.titulo, /alc|bull|posit/i.test(n.sesgo || '') ? 'u' : /baj|bear|negat/i.test(n.sesgo || '') ? 'd' : null);
+      const it = (n) => fila(n.ts ? hora(Date.parse(n.ts)) : '', null, n.titulo, /CALL|alc|bull|posit/i.test(n.sesgo || '') ? 'u' : /PUT|baj|bear|negat/i.test(n.sesgo || '') ? 'd' : null);
       const out = [];
       if (st.not.tk_l.length) { out.push(el('div', 'qdia', st.not.tk.toUpperCase())); out.push(lista(st.not.tk_l.map(it), '')); }
       if (st.not.mer.length) { out.push(el('div', 'qdia', 'MERCADO')); out.push(lista(st.not.mer.map(it), '')); }
