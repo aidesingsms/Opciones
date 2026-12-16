@@ -1,0 +1,32 @@
+# Pacheco v1 (Fase 1, solo lectura): asistente de voz de Orlando. PWA en /pacheco/ (login del panel vía Caddy).
+# Lee estado.json que escribe recolector.py desde el host. NO envía órdenes, NO usa el socket de Docker.
+# Arrancar: docker compose --env-file /opt/opciones/.env up -d --build
+services:
+  pacheco:
+    build: .
+    image: opciones-pacheco:v1
+    container_name: pacheco
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      - TZ=America/New_York
+      - PUERTO=8800
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ./app:/app:ro
+      - ./datos:/datos
+    cpus: "0.5"
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8800/salud', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    networks:
+      red:
+        aliases: [pacheco]
+networks:
+  red:
+    external: true
+    name: opciones_default

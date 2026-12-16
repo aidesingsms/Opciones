@@ -1,0 +1,102 @@
+"""Pacheco · cerebro (Fase 1: solo lectura).
+
+Claude Haiku con 3 herramientas que leen estado.json. Ninguna cambia nada.
+"""
+import json
+import os
+import time
+
+import anthropic
+
+MODELO = "claude-haiku-5-5"
+ESTADO = os.environ.get("ESTADO_JSON", "/datos/estado.json")
+MAX_VUELTAS = 4
+MAX_RESULTADO = 5000
+ESTADO_VIEJO_S = 180
+
+SISTEMA = """Eres Pacheco, el asistente de voz de Orlando para su servidor (VPS opciones) y sus bots.
+Respondes SIEMPRE en español, en 1 a 3 frases cortas, porque tu respuesta se lee en voz alta:
+sin listas, sin markdown, sin emojis. Si hay muchos datos, resume lo importante.
+En trading usa CALL/PUT, nunca comprar/vender.
+Ahora estás en Fase 1: solo LEES el estado (servicios, bots, logs). No puedes iniciar, parar ni
+reiniciar nada: si te lo piden, di que esa función llega en la siguiente fase y ofrece mostrar el estado.
+Nunca inventes datos: usa las herramientas. Nunca muestres claves ni contraseñas.
+Si el estado es viejo (más de 3 minutos), avísalo."""
+
+HERRAMIENTAS = [
+    {"name": "estado_general",
+     "description": "Resumen del servidor: carga, RAM, disco, mercado abierto o cerrado, cuántos servicios sanos y cuáles tienen problemas.",
+     "input_schema": {"type": "object", "properties": {}}},
+    {"name": "listar_servicios",
+     "description": "Lista todos los contenedores (servicios y bots) con su estado corto, más las sesiones tmux.",
+     "input_schema": {"type": "object", "properties": {}}},
+    {"name": "ver_servicio",
+     "description": "Estado y últimas líneas de log de un servicio o bot. El nombre puede ser parcial (ej: 'kalshi', 'motor', 'bot').",
+     "input_schema": {"type": "object", "properties": {"nombre": {"type": "string"}}, "required": ["nombre"]}},
+]
+
+
+def leer_estado():
+    try:
+        with open(ESTADO) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _edad(est):
+    return int(time.time()) - est["ts"]
+
+
+def _estado_general(est):
+    malos = [c for c in est["contenedores"] if not c["sano"]]
+    return {"edad_segundos": _edad(est), "host": est["host"], "mercado": est["mercado"],
+            "servicios_total": len(est["contenedores"]),
+            "servicios_con_problema": [{"nombre": c["nombre"], "estado": c["estado"]} for c in malos],
+            "sesiones_tmux": est["tmux"]}
+
+
+def _listar(est):
+    return {"edad_segundos": _edad(est), "servicios": [f'{c["nombre"]}: {c["estado"]}' for c in est["contenedores"]],
+            "sesiones_tmux": est["tmux"]}
+
+
+def _ver(est, nombre):
+    nombre = (nombre or "").strip().lower()[:60]
+    coincide = [c for c in est["contenedores"] if nombre and nombre in c["nombre"].lower()]
+    if not coincide:
+        return {"error": f"no encontré ningún servicio parecido a '{nombre}'"}
+    return {"edad_segundos": _edad(est), "coincidencias": coincide[:3]}
+
+
+def ejecutar(nombre, args):
+    est = leer_estado()
+    if est is None:
+        return {"error": "no hay estado disponible todavía (el recolector no ha corrido)"}
+    if nombre == "estado_general":
+        return _estado_general(est)
+    if nombre == "listar_servicios":
+        return _listar(est)
+    if nombre == "ver_servicio":
+        return _ver(est, args.get("nombre"))
+    return {"error": "herramienta desconocida"}
+
+
+def preguntar(texto, historial):
+    """Devuelve (respuesta, herramientas_usadas). Lanza anthropic.APIError si falla la API."""
+    cli = anthropic.Anthropic(max_retries=2, timeout=40)
+    mensajes = [{"role": h["rol"], "content": h["texto"]} for h in historial] + [{"role": "user", "content": texto}]
+    usadas = []
+    for _ in range(MAX_VUELTAS):
+        r = cli.messages.create(model=MODELO, max_tokens=500, system=SISTEMA, tools=HERRAMIENTAS, messages=mensajes)
+        if r.stop_reason != "tool_use":
+            return "".join(b.text for b in r.content if b.type == "text").strip(), usadas
+        mensajes.append({"role": "assistant", "content": r.content})
+        resultados = []
+        for b in r.content:
+            if b.type == "tool_use":
+                usadas.append(b.name)
+                salida = json.dumps(ejecutar(b.name, b.input), ensure_ascii=False)[:MAX_RESULTADO]
+                resultados.append({"type": "tool_result", "tool_use_id": b.id, "content": salida})
+        mensajes.append({"role": "user", "content": resultados})
+    return "Necesité demasiados pasos; pregúntame de forma más concreta.", usadas

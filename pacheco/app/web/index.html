@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pacheco</title>
+<link rel="manifest" href="/pacheco/manifest.json">
+<link rel="icon" href="/pacheco/icono.png">
+<meta name="theme-color" content="#0b1118">
+<style>
+:root{--fondo:#0b1118;--panel:#131c27;--borde:#223042;--texto:#e6edf5;--suave:#8fa3b8;
+--ok:#3ecf8e;--mal:#ff5d5d;--aviso:#f5b83d;--azul:#4da3ff;--escucha:#3ecf8e}
+*{box-sizing:border-box;margin:0}
+body{background:var(--fondo);color:var(--texto);font:15px/1.4 system-ui,sans-serif;min-height:100dvh;
+display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+max-width:560px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 0}
+h1{font-size:18px;letter-spacing:.5px}
+#estado{font-size:13px;color:var(--suave)}
+#avatar{align-self:center;width:min(62vw,260px);aspect-ratio:5/6;border-radius:28px;overflow:hidden;
+border:2px solid var(--azul);box-shadow:0 0 28px -4px var(--azul);transition:border-color .3s,box-shadow .3s}
+#avatar canvas{width:100%;height:100%;display:block}
+#avatar.escuchando{border-color:var(--escucha);box-shadow:0 0 34px 2px var(--escucha)}
+#avatar.pensando{border-color:var(--aviso);box-shadow:0 0 30px -2px var(--aviso);animation:latido 1s infinite}
+#avatar.hablando{border-color:var(--azul);box-shadow:0 0 38px 2px var(--azul)}
+#avatar.alerta{border-color:var(--mal);box-shadow:0 0 30px -2px var(--mal)}
+@keyframes latido{50%{opacity:.72}}
+#host{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px;font-size:12px;color:var(--suave)}
+#host span{background:var(--panel);border:1px solid var(--borde);border-radius:99px;padding:3px 10px}
+section{background:var(--panel);border:1px solid var(--borde);border-radius:14px;padding:10px 12px;margin-top:10px}
+h2{font-size:12px;color:var(--suave);font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+#servicios{display:flex;flex-wrap:wrap;gap:6px}
+.srv{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--borde);display:flex;gap:6px;align-items:center}
+.srv i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.srv.mal{border-color:var(--mal);color:var(--mal)}.srv.mal i{background:var(--mal)}
+#chat{flex:1;min-height:90px;max-height:26dvh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.msg{padding:7px 11px;border-radius:12px;max-width:88%;overflow-wrap:anywhere}
+.yo{align-self:flex-end;background:#1d4a7a}.el{align-self:flex-start;background:#1c2a3a}
+#barra{display:flex;gap:8px;padding:10px 0 14px;position:sticky;bottom:0;background:var(--fondo)}
+#servicios{max-height:19dvh;overflow-y:auto}
+#texto{flex:1;background:var(--panel);border:1px solid var(--borde);border-radius:99px;color:var(--texto);padding:11px 16px;font:inherit}
+button{border:0;border-radius:50%;width:46px;height:46px;background:var(--azul);color:#04121f;font-size:20px;cursor:pointer}
+#mic.activo{background:var(--escucha);animation:latido 1s infinite}
+label{font-size:12px;color:var(--suave);display:flex;gap:8px;align-items:center;margin-top:8px}
+</style>
+</head>
+<body>
+<header><h1>PACHECO</h1><span id="estado">Listo</span></header>
+<div id="avatar"><canvas id="lienzo" width="600" height="720"></canvas></div>
+<div id="host"></div>
+<section><h2>Servicios y bots</h2><div id="servicios">Cargando…</div></section>
+<section id="chat" aria-live="polite"></section>
+<label><input type="checkbox" id="siempre"> Siempre escuchando (di «Pacheco, …»)</label>
+<div id="barra">
+  <input id="texto" placeholder="Escribe o pulsa el micro" autocomplete="off" maxlength="500">
+  <button id="mic" title="Hablar">🎤</button>
+  <button id="enviar" title="Enviar">➤</button>
+</div>
+<script>
+"use strict";
+const BASE = "/pacheco";
+const $ = id => document.getElementById(id);
+const avatarEl = $("avatar"), estadoEl = $("estado");
+let modo = "listo";                      // listo | escuchando | pensando | hablando
+let hayProblemas = false, historial = [];
+
+function poner(m) {
+  modo = m;
+  const hay = m !== "listo" ? m : (hayProblemas ? "alerta" : "");
+  avatarEl.className = hay;
+  estadoEl.textContent = {listo: hayProblemas ? "Hay servicios con problemas" : "Listo", escuchando: "Escuchando…", pensando: "Pensando…", hablando: "Hablando"}[m];
+}
+
+/* ---------- Avatar: tu foto animada (parpadeo, cabeceo, respiración, boca) ---------- */
+const lienzo = $("lienzo"), ctx = lienzo.getContext("2d"), foto = new Image();
+const W = 600, H = 720, CORTE = 0.75, BOCA_X = 0.45;
+const OJOS = [{x: 183, y: 346, rx: 40, ry: 17}, {x: 352, y: 337, rx: 40, ry: 17}];
+let parpadeoIni = 0, parpadeoSig = 1800, forzar = null;              // forzar: solo para pruebas
+let anchoBoca = 0.075, boca = 0, bocaMeta = 0;
+foto.src = BASE + "/cara.jpg";
+function dibujar(t) {
+  const hablando = modo === "hablando", pensando = modo === "pensando", escucha = modo === "escuchando";
+  if (hablando && t > bocaMeta) {                                    // cada ~110 ms una forma de boca nueva
+    bocaMeta = t + 90 + Math.random() * 90;
+    boca = Math.random() < 0.18 ? 0.05 : 0.35 + Math.random() * 0.65;
+    anchoBoca = 0.05 + Math.random() * 0.045;
+  }
+  if (!hablando) boca = 0;
+  const abre = (forzar ? forzar.abre : boca) * 16, y0 = CORTE * H;
+  if (t > parpadeoSig) { parpadeoIni = t; parpadeoSig = t + 2200 + Math.random() * 3800; }
+  const k = (t - parpadeoIni) / 170, cierra = forzar ? forzar.parpadeo : (k < 1 ? Math.sin(k * Math.PI) : 0);
+  const resp = 1.04 + 0.005 * Math.sin(t / 900);
+  const giro = 0.012 * Math.sin(t / 2300) + (hablando ? 0.012 * Math.sin(t / 420) : 0)
+    + (escucha ? 0.03 : 0) + (pensando ? -0.035 : 0);               // al escuchar ladea la cabeza; al pensar mira arriba
+  const cabeceo = (hablando ? 3 * Math.sin(t / 310) : 0) + 2 * Math.sin(t / 1300);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.translate(W / 2, H * 0.95); ctx.rotate(giro); ctx.scale(resp, resp); ctx.translate(-W / 2, -H * 0.95 + cabeceo);
+  ctx.drawImage(foto, 0, 0, W, H);
+  if (abre > 0.3) ctx.drawImage(foto, 0, y0, W, H - y0, 0, y0, W, H - y0 + abre);   // parte baja estirada = mandíbula
+  if (abre > 1) {
+    ctx.save(); ctx.filter = "blur(1.4px)"; ctx.fillStyle = "#2b1313"; ctx.beginPath();
+    ctx.ellipse(BOCA_X * W, y0 + abre * 0.45, anchoBoca * W, abre * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  if (cierra > 0.02) {                                               // párpado: la piel de encima del ojo, estirada sobre él
+    for (const o of OJOS) {
+      const alto = o.ry * 2 * (0.5 + 0.5 * cierra);
+      ctx.save(); ctx.beginPath(); ctx.ellipse(o.x, o.y, o.rx, o.ry * (0.6 + 0.4 * cierra), 0, 0, Math.PI * 2); ctx.clip();
+      ctx.globalAlpha = Math.min(1, cierra * 1.5);
+      ctx.drawImage(foto, o.x - o.rx, o.y - 40, o.rx * 2, 16, o.x - o.rx - 2, o.y - alto / 2 - 2, o.rx * 2 + 4, alto + 4);
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = 0.55 * cierra; ctx.strokeStyle = "#1c1210"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(o.x - o.rx * 0.85, o.y + 2); ctx.quadraticCurveTo(o.x, o.y + 8, o.x + o.rx * 0.85, o.y + 2); ctx.stroke(); ctx.restore();
+    }
+  }
+  requestAnimationFrame(dibujar);
+}
+foto.onload = () => requestAnimationFrame(dibujar);
+
+/* ---------- Estado de servicios ---------- */
+const nombreCorto = n => n.replace(/^opciones-/, "").replace(/-\d+$/, "");
+async function actualizarEstado() {
+  try {
+    const r = await fetch(BASE + "/api/estado", {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    const e = await r.json();
+    const caja = $("servicios"); caja.textContent = "";
+    for (const c of e.contenedores) {
+      const s = document.createElement("span");
+      s.className = "srv" + (c.sano ? "" : " mal"); s.title = c.estado;
+      s.append(document.createElement("i"), nombreCorto(c.nombre));
+      caja.append(s);
+    }
+    $("host").replaceChildren(...[
+      e.mercado.abierto ? "Mercado abierto" : "Mercado cerrado", "carga " + e.host.carga[0],
+      "RAM " + e.host.ram_libre_mb + " MB", "disco " + e.host.disco_pct + "%",
+      Math.round(Date.now() / 1000 - e.ts) > 180 ? "⚠ datos viejos" : null,
+    ].filter(Boolean).map(x => Object.assign(document.createElement("span"), {textContent: x})));
+    hayProblemas = e.contenedores.some(c => !c.sano);
+    if (modo === "listo") poner("listo");
+  } catch (_) { $("servicios").textContent = "Sin conexión con el servidor"; }
+}
+actualizarEstado(); setInterval(actualizarEstado, 15000);
+
+/* ---------- Chat ---------- */
+function mostrar(quien, texto) {
+  const d = document.createElement("div"); d.className = "msg " + quien; d.textContent = texto;
+  $("chat").append(d); $("chat").scrollTop = 1e6;
+}
+async function preguntar(texto) {
+  mostrar("yo", texto); poner("pensando");
+  let resp;
+  try {
+    const r = await fetch(BASE + "/api/chat", {method: "POST", headers: {"Content-Type": "application/json", "X-Pacheco": "1"},
+      body: JSON.stringify({texto, historial})});
+    const j = await r.json();
+    resp = r.ok ? j.respuesta : (j.error || "Algo falló.");
+  } catch (_) { resp = "No pude conectarme al servidor."; }
+  historial = [...historial, {rol: "user", texto}, {rol: "assistant", texto: resp}].slice(-6);
+  mostrar("el", resp); hablar(resp);
+}
+
+/* ---------- Voz: salida (gratis, del navegador) ---------- */
+let voz = null;
+function elegirVoz() {
+  const vs = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith("es"));
+  voz = vs.find(v => /es[-_](us|mx|419)/i.test(v.lang)) || vs[0] || null;
+}
+if ("speechSynthesis" in window) { elegirVoz(); speechSynthesis.onvoiceschanged = elegirVoz; }
+function hablar(texto) {
+  if (!("speechSynthesis" in window)) return poner("listo");
+  detenerEscucha(); speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto.replace(/[*_`#]/g, ""));
+  u.lang = voz ? voz.lang : "es-US"; if (voz) u.voice = voz; u.rate = 1.03;
+  u.onstart = () => poner("hablando");
+  u.onend = u.onerror = () => { poner("listo"); if ($("siempre").checked) empezarEscucha(); };
+  speechSynthesis.speak(u);
+}
+
+/* ---------- Voz: entrada (reconocimiento del navegador) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, escuchando = false;
+function empezarEscucha() {
+  if (!SR || escuchando) return;
+  rec = new SR(); rec.lang = "es-US"; rec.interimResults = true; rec.continuous = $("siempre").checked;
+  rec.onstart = () => { escuchando = true; $("mic").classList.add("activo"); poner("escuchando"); };
+  rec.onresult = ev => {
+    const res = ev.results[ev.results.length - 1], txt = res[0].transcript.trim();
+    $("texto").value = txt;
+    if (res.isFinal) alTerminarFrase(txt);
+  };
+  rec.onend = () => {
+    escuchando = false; $("mic").classList.remove("activo");
+    if (modo === "escuchando") poner("listo");
+    if ($("siempre").checked && modo === "listo") setTimeout(empezarEscucha, 400);
+  };
+  rec.onerror = () => {};
+  try { rec.start(); } catch (_) {}
+}
+function detenerEscucha() { if (rec && escuchando) { rec.onend = null; rec.abort(); escuchando = false; $("mic").classList.remove("activo"); } }
+function alTerminarFrase(txt) {
+  let consulta = txt;
+  if ($("siempre").checked) {                    // modo manos libres: solo responde si dices «Pacheco»
+    const i = txt.toLowerCase().indexOf("pacheco");
+    if (i < 0) return;
+    consulta = txt.slice(i + 7).replace(/^[\s,.:;¡!¿?]+/, "");
+    if (!consulta) { $("texto").value = ""; return hablar("Dime."); }
+  }
+  $("texto").value = ""; detenerEscucha(); preguntar(consulta);
+}
+$("mic").onclick = () => {
+  if (!SR) return mostrar("el", "Este navegador no tiene reconocimiento de voz. Usa Chrome en Android.");
+  escuchando ? detenerEscucha() : empezarEscucha(); if (!escuchando) poner("listo");
+  pedirPantalla();
+};
+$("siempre").onchange = () => { detenerEscucha(); if ($("siempre").checked) empezarEscucha(); };
+function enviarTexto() { const t = $("texto").value.trim(); if (t) { $("texto").value = ""; preguntar(t); pedirPantalla(); } }
+$("enviar").onclick = enviarTexto;
+$("texto").onkeydown = e => { if (e.key === "Enter") enviarTexto(); };
+
+/* ---------- Pantalla siempre encendida + app instalable ---------- */
+let candado = null;
+async function pedirPantalla() { try { candado = await navigator.wakeLock.request("screen"); } catch (_) {} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && candado) pedirPantalla(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register(BASE + "/sw.js", {scope: BASE + "/"}).catch(() => {});
+poner("listo");
+</script>
+</body>
+</html>

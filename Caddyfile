@@ -23,6 +23,13 @@ opciones.aidesing.com {
 		}
 		reverse_proxy opciones-oficina:8100
 	}
+	# pacheco v1 — asistente de voz de Orlando (PWA); el login lo da el panel
+	handle /pacheco* {
+		forward_auth app:3000 {
+			uri /api/yo
+		}
+		reverse_proxy pacheco:8800
+	}
 	# kronos-pc v1 — el PC de Orlando (GPU) pide contexto y entrega proyecciones; el token lo valida el servicio kronos
 	handle /kronos-pc/* {
 		reverse_proxy kronos:8400
