@@ -156,10 +156,10 @@
       for (let i = n - 1; i >= 0; i--) { const b = B[i]; if (b.bb && enV(i)) ctx.lineTo(X(i), Y(b.bb[2])); } ctx.closePath(); ctx.fillStyle = 'rgba(127,168,255,0.07)'; ctx.fill(); }
     linea((b) => b.bb && b.bb[1], 'rgba(127,168,255,.8)'); linea((b) => b.bb && b.bb[2], 'rgba(127,168,255,.8)'); linea((b) => b.bb && b.bb[0], 'rgba(127,168,255,.45)', 1, [3, 3]);
     linea((b) => b.vw, '#4fd1c5', 1.8); linea((b) => b.e50, '#d2a8ff'); linea((b) => b.e21, '#ff9f5a'); linea((b) => b.e9, '#ffd166');
-    B.forEach((b, i) => { if (!enV(i)) return; const c = b.c >= b.o ? COL.up : COL.dn, x = X(i); ctx.strokeStyle = ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, Y(b.h)); ctx.lineTo(x, Y(b.l)); ctx.stroke();
+    B.forEach((b, i) => { if (!enV(i)) return; const c = b.c >= b.o ? COL.up : COL.dn, x = X(i); ctx.globalAlpha = b.pre ? 0.5 : 1; /* pre v1: premarket tenue */ ctx.strokeStyle = ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, Y(b.h)); ctx.lineTo(x, Y(b.l)); ctx.stroke();
       const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)), w = Math.max(2, bw * 0.7);
       if (b.vivo) { ctx.globalAlpha = 0.55; ctx.fillRect(x - w / 2, y1, w, Math.max(1, y2 - y1)); ctx.globalAlpha = 1; ctx.setLineDash([2, 2]); ctx.strokeRect(x - w / 2, y1, w, Math.max(1, y2 - y1)); ctx.setLineDash([]); }
-      else ctx.fillRect(x - w / 2, y1, w, Math.max(1, y2 - y1)); });
+      else ctx.fillRect(x - w / 2, y1, w, Math.max(1, y2 - y1)); ctx.globalAlpha = 1; });
     // señales
     const etiqueta = (x, y, txt, col, arriba) => { // etiquetas v2: pequeñas, transparentes y pegadas a la vela
       ctx.font = 'bold 10.5px ' + MONO; const w = ctx.measureText(txt).width + 8, h = 15, yy = arriba ? y - h - 3 : y + 3, x0 = Math.min(wP - w, Math.max(0, x - w / 2));

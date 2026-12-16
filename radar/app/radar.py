@@ -35,7 +35,7 @@ CFG_DEF = {
     "ventana_ini": "09:45", "ventana_fin": "15:30", "saltar_muerta": True, "seguimiento_min": 30,
 }
 ESTUDIADOS = {"SPY", "QQQ", "TSLA", "NVDA"}
-EST = {"act": 0, "error": None, "velas": {}, "ult_lectura": 0, "llamadas_hoy": 0, "dia": None,
+EST = {"act": 0, "error": None, "velas": {}, "pre": {}, "ult_pre": 0, "ult_lectura": 0, "llamadas_hoy": 0, "dia": None,
        "vivo": {}, "vivo_fuente": None, "vivo_t": 0, "visto": 0, "snap_hoy": 0}   # vivo v1
 LOCK = threading.Lock()
 
@@ -78,8 +78,12 @@ def hm(s):
 
 
 # ---------------- datos: una llamada con todos los tickers ----------------
-def leer_velas_1m(tks, n=800):
-    cuerpo = json.dumps({"tool": "get_stock_bars", "args": {"symbols": tks, "category": "US_STOCK", "timespan": "M1", "count": n}}).encode()
+def leer_velas_1m(tks, n=800, sesiones=None):
+    args = {"symbols": tks, "category": "US_STOCK", "timespan": "M1", "count": n}
+    if sesiones:   # pre v1: "PRE" para el premarket
+        args["trading_sessions"] = sesiones
+    permitidas = set((sesiones or "RTH").split(","))
+    cuerpo = json.dumps({"tool": "get_stock_bars", "args": args}).encode()
     req = urllib.request.Request(DATOS_URL, data=cuerpo, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
         d = json.loads(r.read())
@@ -90,7 +94,7 @@ def leer_velas_1m(tks, n=800):
     for x in res or []:
         filas = []
         for b in x.get("result") or []:
-            if b.get("trading_session", "RTH") != "RTH":
+            if b.get("trading_session", "RTH") not in permitidas:
                 continue
             t = int(datetime.fromisoformat(b["time"].replace("+0000", "+00:00")).timestamp())
             filas.append((t, float(b["open"]), float(b["high"]), float(b["low"]), float(b["close"]), float(b["volume"])))
@@ -99,13 +103,13 @@ def leer_velas_1m(tks, n=800):
     return out
 
 
-def velas_3m(m1):
-    """Velas de 3 min alineadas a las 9:30 ET (como TradingView), solo sesión regular."""
+def velas_3m(m1, desde=570, hasta=960):
+    """Velas de 3 min alineadas a las 9:30 ET (como TradingView); por defecto solo sesión regular (pre v1: 240–570 = premarket)."""
     out, cur = [], None
     for t, o, h, l, c, v in m1:
         d = datetime.fromtimestamp(t, ET)
         m = d.hour * 60 + d.minute
-        if m < 570 or m >= 960:
+        if m < desde or m >= hasta:
             continue
         k = (d.strftime("%Y-%m-%d"), (m - 570) // 3)
         if cur and cur["k"] == k:
@@ -375,6 +379,38 @@ def telegram(texto):
 
 
 # ---------------- ciclo ----------------
+def en_pre(now):
+    """Premarket de acciones: lun–vie 4:00–9:30 ET. pre v1"""
+    d = datetime.fromtimestamp(now, ET)
+    m = d.hour * 60 + d.minute
+    return d.weekday() < 5 and 240 <= m < 570
+
+
+def bandas_pre(rth_cola, pre, L, mult):
+    """Bollinger solo para mostrar en las velas de premarket, siguiendo a las últimas velas regulares. pre v1"""
+    c = [b["c"] for b in rth_cola[-(L - 1):]]
+    out = []
+    for b in pre:
+        c.append(b["c"])
+        w = c[-L:]
+        mu = sum(w) / len(w)
+        sd = math.sqrt(sum((x - mu) ** 2 for x in w) / len(w))
+        out.append({**b, "pre": True, "bb": [round(mu, 4), round(mu + mult * sd, 4), round(mu - mult * sd, 4)]})
+    return out
+
+
+def leer_pre(conf, ahora):
+    """Velas de premarket de hoy (cada minuto entre 4:00 y 9:30 ET); no tocan las reglas. pre v1"""
+    m1 = leer_velas_1m(conf["tickers"], n=340, sesiones="PRE")
+    dia = datetime.fromtimestamp(ahora, ET).strftime("%Y-%m-%d")
+    with LOCK:
+        for tk, filas in m1.items():
+            pre = [b for b in velas_3m(filas, 240, 570) if b["dia"] == dia]
+            rth = (EST["velas"].get(tk) or {}).get("B") or []
+            EST["pre"][tk] = bandas_pre(rth[-(int(conf["bb_len"]) - 1):], pre, int(conf["bb_len"]), float(conf["bb_mult"]))
+        EST["ult_pre"] = ahora
+
+
 def mercado_abierto(now):
     d = datetime.fromtimestamp(now, ET)
     m = d.hour * 60 + d.minute
@@ -441,6 +477,8 @@ def ciclo():
             ahora = time.time()
             abierto = mercado_abierto(ahora)
             cierre3 = (ahora - 570 * 60) // 180 != (EST["ult_lectura"] - 570 * 60) // 180 and (ahora % 180) >= 5   # vivo v1: justo tras el cierre de 3 min
+            if en_pre(ahora) and ahora - EST.get("ult_pre", 0) >= int(conf["segundos_lectura"]):   # pre v1
+                leer_pre(conf, ahora)
             if primera or (abierto and (ahora - EST["ult_lectura"] >= int(conf["segundos_lectura"]) or cierre3)):
                 datos = leer_velas_1m(conf["tickers"])
                 dia = datetime.now(ET).strftime("%Y-%m-%d")
@@ -549,6 +587,11 @@ def api_velas(tk):
     ind = {x["t"]: x for x in v["ind"]}
     velas = [{**{k: b[k] for k in ("t", "o", "h", "l", "c", "v", "dia")}, **({"bb": ind[b["t"]]["bb"], "e9": ind[b["t"]]["e9"], "e21": ind[b["t"]]["e21"],
               "e50": ind[b["t"]]["e50"], "vw": ind[b["t"]]["vw"]} if b["t"] in ind else {})} for b in v["B"]]
+    hoy = datetime.now(ET).strftime("%Y-%m-%d")   # pre v1: velas de premarket de hoy, solo para mostrar
+    with LOCK:
+        pre = [b for b in EST["pre"].get(tk, []) if b["dia"] == hoy]
+    vistas = {b["t"] for b in velas}
+    velas = sorted(velas + [{k: b[k] for k in ("t", "o", "h", "l", "c", "v", "dia", "bb", "pre")} for b in pre if b["t"] not in vistas], key=lambda b: b["t"])
     return {"tk": tk, "velas": velas, "senales": sen, "ob_compra": v["bull"][-6:], "ob_venta": v["bear"][-6:]}
 
 
