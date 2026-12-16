@@ -1,0 +1,62 @@
+"""kalshi v1 — reglas del bot: riesgo, freno, stop, retoma de abiertas y mercados ausentes."""
+import os, sys, tempfile, unittest
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+os.environ["KALSHI_BASE"] = tempfile.mkdtemp()
+import bot_kalshi as B  # noqa: E402
+
+C = B.cfg("/no/existe.toml")
+
+
+def fila(ts, pnl="", llenado="2", costo="1.76", modo="papel", lado="UP", ticker="KXBTC15M-26DEC161200-00"):
+    return {"ts_et": ts, "modo": modo, "ticker": ticker, "lado": lado, "orden_id": "x", "llenado": llenado, "costo": costo, "pnl": pnl}
+
+
+class Reglas(unittest.TestCase):
+    def test_config_igual_a_polymarket(self):
+        for k, v in {"usd_por_op": 2.0, "perdida_max_dia": 10.0, "precio_min": 0.85, "precio_max": 0.93, "deslizamiento": 0.02,
+                     "seg_min_restantes": 30, "horas_bloqueadas": [6, 15, 23], "max_ordenes_ventana": 3, "stop_modo": "real",
+                     "stop_pct": 0.30, "stop_p": 0.50, "stop_desliz": 0.03, "stop_pct_sin_ultimos_seg": 180, "freno_n": 20,
+                     "freno_acierto": 0.90, "modo": "papel"}.items():
+            self.assertEqual(C[k], v, k)
+
+    def test_pnl_dia(self):
+        F = [fila("2026-12-16 09:00:00", pnl="-1.70"), fila("2026-12-16 10:00:00"), fila("2026-12-15 10:00:00", pnl="-5"),
+             fila("2026-12-16 11:00:00", pnl="-3", modo="real")]
+        self.assertEqual(B.pnl_dia(F, "papel", "2026-12-16", ""), (-1.70, 1.76))
+
+    def test_freno(self):
+        F = [fila(f"2026-12-16 1{i % 10}:00:00", pnl="0.24" if i < 17 else "-1.7") for i in range(20)]
+        v = B.resumen_freno(F, "papel", "")
+        self.assertEqual((v["con_resultado"], v["ganadas"]), (20, 17))
+        self.assertIn("freno", B.motivo_freno(v, C))
+        self.assertIsNone(B.motivo_freno(B.resumen_freno(F[:19], "papel", ""), C))
+
+    def test_decidir_stop(self):
+        self.assertIn("pérdida", B.decidir_stop(C, q=2, costo=1.76, px_lado=0.60, p_lado=0.7, quedan_s=400))
+        self.assertIsNone(B.decidir_stop(C, q=2, costo=1.76, px_lado=0.60, p_lado=0.7, quedan_s=100))   # últimos 3 min: no por pérdida
+        self.assertIn("p 0.45", B.decidir_stop(C, q=2, costo=1.76, px_lado=0.80, p_lado=0.45, quedan_s=100))
+        self.assertIsNone(B.decidir_stop(C, q=2, costo=1.76, px_lado=0.80, p_lado=0.45, quedan_s=10))     # < 15 s: no intenta
+
+    def test_retoma_abiertas(self):
+        F = [fila("2026-12-16 09:00:00", pnl="0.2"), fila("2026-12-16 10:00:00"), fila("2026-12-16 10:05:00", llenado="0"),
+             fila("2026-12-16 10:10:00", modo="real")]
+        self.assertEqual([r["ts_et"] for r in B.abiertas(F, "papel")], ["2026-12-16 10:00:00"])
+
+    def test_sin_mercado(self):
+        b = B.Bot(api=None, leer_estado=lambda: {"ts": B.ahora_ms(), "px": 42000, "velas": [{"t": 0, "c": 42000}] * 70, "ventanas": {}},
+                  leer_mercado=lambda ahora: None)
+        b.vuelta(C)   # no debe fallar
+        self.assertEqual(b.ultimo, "sin mercado abierto de Kalshi")
+
+    def test_liquidacion(self):
+        self.assertAlmostEqual(B.pnl_final(q=2, costo=1.76, venta_q=0, venta_ingreso=0, gano=True), 0.24)
+        self.assertAlmostEqual(B.pnl_final(q=2, costo=1.76, venta_q=2, venta_ingreso=1.10, gano=True), -0.66)
+        self.assertAlmostEqual(B.pnl_final(q=2, costo=1.76, venta_q=0, venta_ingreso=0, gano=False), -1.76)
+
+    def test_comision(self):
+        self.assertAlmostEqual(B.comision(2, 0.88), 0.02)   # 0.07 × 2 × 0.88 × 0.12 = 0.0148 → 0.02
+
+
+if __name__ == "__main__":
+    unittest.main()

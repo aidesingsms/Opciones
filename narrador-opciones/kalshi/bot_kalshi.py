@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""kalshi v1 — bot de Kalshi para BTC 15 min (serie KXBTC15M), mismas reglas que el bot de Polymarket.
+
+p: modelo v2 del Narrador con el objetivo que publica Kalshi (precio y velas del Narrador, Coinbase).
+Entra cuando la p se bloquea (≥ 0.80 tras el 35 % de la ventana, sin impulso), con precio 0.85–0.93 en el libro real
+(niveles ≥ 1 contrato), ventaja ≥ 0 sobre la calibración de la sombra, ≥ 30 s para el cierre y fuera de las horas
+bloqueadas. Stop real: pérdida ≥ 30 % (salvo los últimos 3 min) o p del lado < 0.50. Límite del día y freno.
+modo "papel" simula contra el libro real; solo modo "real" envía órdenes (aprobado por Orlando el 16-dic-2026).
+Uso: correr.sh bot_kalshi.py (real, pide la passphrase) · correr_papel.sh (papel, sin clave)
+"""
+import csv
+import json
+import logging
+import math
+import os
+import time
+import tomllib
+import urllib.request
+import uuid
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import mercado
+import modelo
+
+ET = ZoneInfo("America/New_York")
+BASE = os.environ.get("KALSHI_BASE", "/opt/polymarket/kalshi")
+DATOS = os.path.join(BASE, "datos")
+OPS = os.path.join(DATOS, "kalshi_operaciones.csv")
+STOP_F = os.path.join(DATOS, "kalshi_stop.json")
+LATIDO = os.path.join(DATOS, "kalshi_estado.json")
+PARAR = os.path.join(BASE, "PARAR")
+CFG_F = os.path.join(BASE, "kalshi.toml")
+SOMBRA_CSV = os.environ.get("SOMBRA_CSV", "/opt/polymarket/datos/sombra.csv")
+NARRADOR = "http://127.0.0.1:8500/oficina/narrador/api/estado?activo=BTC"
+COLS = ["ts_et", "modo", "ticker", "lado", "p_kalshi", "objetivo_kalshi", "objetivo_pm", "precio_pm", "ask", "precio_lim", "ventaja",
+        "cantidad", "orden_id", "llenado", "precio_prom", "costo", "comision", "venta_q", "venta_ingreso", "settlement", "pnl",
+        "flujo_si_usd", "flujo_no_usd", "nota"]
+DEFECTO = {"modo": "papel", "usd_por_op": 2.0, "perdida_max_dia": 10.0, "perdida_desde": "", "precio_min": 0.85, "precio_max": 0.93,
+           "ventaja_min": 0.0, "deslizamiento": 0.02, "seg_min_restantes": 30, "usar_calibracion": True, "calib_min_llamadas": 40,
+           "calib_z": 1.28, "calib_banda": 0.025, "comision_pct": 0.015, "horas_bloqueadas": [6, 15, 23], "freno_n": 20,
+           "freno_acierto": 0.90, "freno_perdida": 20.0, "freno_desde": "", "reintento_seg": 5, "max_ordenes_ventana": 3,
+           "stop_modo": "real", "stop_pct": 0.30, "stop_p": 0.50, "stop_desliz": 0.03, "stop_seg_cierre": 15,
+           "stop_pct_sin_ultimos_seg": 180, "stop_cada_seg": 3}
+log = logging.getLogger("kalshi")
+
+
+def ahora_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def hoy_et() -> str:
+    return datetime.now(ET).strftime("%Y-%m-%d")
+
+
+def cfg(ruta: str = CFG_F) -> dict:
+    c = dict(DEFECTO)
+    try:
+        with open(ruta, "rb") as f:
+            c.update(tomllib.load(f))
+    except FileNotFoundError:
+        pass
+    return c
+
+
+def num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+# ---------------------------------------------------------------- registro
+def leer_ops(ruta: str = OPS) -> list:
+    try:
+        with open(ruta, newline="") as f:
+            return list(csv.DictReader(f))
+    except FileNotFoundError:
+        return []
+
+
+def guardar_ops(filas: list, ruta: str = OPS) -> None:
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    tmp = ruta + ".tmp"
+    with open(tmp, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(filas)
+    os.replace(tmp, ruta)
+
+
+def abiertas(filas: list, modo: str) -> list:
+    return [r for r in filas if r.get("modo") == modo and (num(r.get("llenado")) or 0) > 0 and r.get("pnl") in ("", None)]
+
+
+# ---------------------------------------------------------------- calibración (igual que bot_pm.py v5: por precio)
+_cal = {"t": 0, "filas": []}
+
+
+def resultados_sombra() -> list:
+    if time.time() - _cal["t"] < 60:
+        return _cal["filas"]
+    out = []
+    try:
+        with open(SOMBRA_CSV) as f:
+            for r in csv.DictReader(f):
+                if (r.get("activo") or "BTC") != "BTC" or not r.get("llamada") or r.get("resultado") not in ("W", "L"):
+                    continue
+                s = r.get("settlement_pm")
+                gano = ((float(s) >= 0.5) == (r["llamada"] == "UP")) if s not in ("", None) else r["resultado"] == "W"
+                out.append((r["ventana"], gano, num(r.get("precio_lado"))))
+    except OSError:
+        pass
+    _cal.update(t=time.time(), filas=out)
+    return out
+
+
+def wilson_bajo(g: int, n: int, z: float):
+    if n == 0:
+        return None
+    ph = g / n
+    return (ph + z * z / (2 * n) - z * math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n))) / (1 + z * z / n)
+
+
+def p_calibrada_precio(C: dict, precio: float) -> tuple:
+    F = [x for x in resultados_sombra() if x[0] == "15m" and x[2] is not None and abs(x[2] - precio) <= C["calib_banda"]]
+    if len(F) < C["calib_min_llamadas"]:
+        return None, len(F)
+    g = sum(1 for x in F if x[1])
+    return wilson_bajo(g, len(F), C["calib_z"]), len(F)
+
+
+# ---------------------------------------------------------------- riesgo
+def pnl_dia(filas: list, modo: str, dia: str, desde: str) -> tuple:
+    real = abierto = 0.0
+    for r in filas:
+        if r.get("modo") != modo or not r["ts_et"].startswith(dia) or r["ts_et"] < (desde or ""):
+            continue
+        if r.get("pnl") not in ("", None):
+            real += float(r["pnl"])
+        elif (num(r.get("llenado")) or 0) > 0:
+            abierto += num(r.get("costo")) or 0
+    return round(real, 2), round(abierto, 2)
+
+
+def resumen_freno(filas: list, modo: str, desde: str) -> dict:
+    R = [r for r in filas if r.get("modo") == modo and r.get("orden_id") and r["ts_et"] >= (desde or "")]
+    llen = [r for r in R if (num(r.get("llenado")) or 0) > 0]
+    res = [r for r in llen if r.get("pnl") not in ("", None)]
+    gan = sum(1 for r in res if float(r["pnl"]) > 0)
+    return {"desde": desde, "enviadas": len(R), "llenadas": len(llen), "con_resultado": len(res), "ganadas": gan,
+            "acierto": round(gan / len(res), 3) if res else None, "pnl": round(sum(float(r["pnl"]) for r in res), 2)}
+
+
+def motivo_freno(v: dict, C: dict):
+    if v["con_resultado"] >= C["freno_n"] and (v["acierto"] or 0) < C["freno_acierto"]:
+        return f"freno: acierto {v['acierto'] * 100:.0f}% en {v['con_resultado']} llenadas (< {C['freno_acierto'] * 100:.0f}%)"
+    if v["pnl"] <= -abs(C["freno_perdida"]):
+        return f"freno: pérdida acumulada {v['pnl']:+.2f} (límite -{abs(C['freno_perdida']):.2f})"
+    return None
+
+
+def decidir_stop(C: dict, q: float, costo: float, px_lado, p_lado, quedan_s: float):
+    """Motivo para vender ya (igual que bot_pm v12) o None."""
+    if quedan_s <= C["stop_seg_cierre"]:
+        return None
+    if px_lado is not None and costo > 0:
+        perdida = 1 - q * px_lado / costo
+        if perdida >= C["stop_pct"] and quedan_s > C["stop_pct_sin_ultimos_seg"]:
+            return f"pérdida {perdida * 100:.0f}% ≥ {C['stop_pct'] * 100:.0f}%"
+    if p_lado is not None and p_lado < C["stop_p"]:
+        return f"p {p_lado:.2f} < {C['stop_p']:.2f}"
+    return None
+
+
+def comision(q: float, px: float) -> float:
+    """Comisión de Kalshi para quien toma: 0.07 × contratos × P × (1 − P), redondeada hacia arriba al centavo."""
+    return math.ceil(0.07 * q * px * (1 - px) * 100 - 1e-9) / 100
+
+
+def pnl_final(q: float, costo: float, venta_q: float, venta_ingreso: float, gano: bool) -> float:
+    return round(venta_ingreso + (q - venta_q) * (1.0 if gano else 0.0) - costo, 4)
+
+
+def leer_narrador() -> dict:
+    with urllib.request.urlopen(NARRADOR, timeout=3) as r:
+        return json.load(r)
+
+
+# ---------------------------------------------------------------- bot
+class Bot:
+    def __init__(self, api=None, leer_estado=leer_narrador, leer_mercado=mercado.mercado_actual):
+        self.api, self.leer_estado, self.leer_mercado = api, leer_estado, leer_mercado
+        self.bloqueo = modelo.Bloqueo()
+        self.seg, self.hechas = {}, set()
+        self.m, self.m_t = None, 0
+        self.p_up, self.t_stop, self.t_liq, self.t_saldo = None, 0, 0, 0
+        self.ultimo, self.saldo, self.inicio = "", None, time.time()
+
+    # -------- vuelta principal
+    def vuelta(self, C: dict) -> None:
+        ahora = ahora_ms()
+        try:
+            E = self.leer_estado()
+        except Exception as e:  # noqa: BLE001
+            self.ultimo = f"sin estado del Narrador: {str(e)[:80]}"
+            return
+        if not modelo.estado_fresco(E, ahora):
+            self.ultimo = "estado del Narrador viejo: no opera"
+            return
+        if self.m is None or ahora >= self.m["fin_ms"] or ahora - self.m_t > 60000:
+            try:
+                self.m, self.m_t = self.leer_mercado(ahora), ahora
+            except Exception as e:  # noqa: BLE001
+                self.ultimo = f"sin mercado de Kalshi: {str(e)[:80]}"
+                return
+        if not self.m or not self.m.get("objetivo"):
+            self.ultimo = "sin mercado abierto de Kalshi"
+            return
+        velas = [b for b in E.get("velas") or [] if b["t"] + 60000 <= ahora]
+        m = self.m
+        self.p_up = modelo.prob_up(E["px"], m["objetivo"], velas, m["fin_ms"] - ahora)
+        L = self.bloqueo.actualizar(m["ticker"], m["inicio_ms"], m["fin_ms"], self.p_up, modelo.impulso(velas)[2], ahora)
+        if L and m["ticker"] not in self.hechas:
+            self.entrar(C, m, L, E)
+        self.vigilar_stop(C)
+        if time.time() - self.t_liq > 30:
+            self.liquidar()
+            self.t_liq = time.time()
+
+    # -------- entrada
+    def _fila(self, C, m, L, E):
+        V = (E.get("ventanas") or {}).get("15") or {}
+        pm = V.get("pm") or {}
+        return {"ts_et": datetime.now(ET).strftime("%Y-%m-%d %H:%M:%S"), "modo": C["modo"], "ticker": m["ticker"], "lado": L["lado"],
+                "p_kalshi": L["p"], "objetivo_kalshi": m["objetivo"], "objetivo_pm": round(V["objetivo"], 2) if V.get("objetivo") else "",
+                "precio_pm": (pm.get("ask") if L["lado"] == "UP" else (round(1 - pm["bid"], 2) if pm.get("bid") is not None else "")) or ""}
+
+    def anotar(self, fila: dict, nota: str, **x) -> None:
+        fila = {**fila, **x, "nota": nota}
+        filas = leer_ops()
+        filas.append(fila)
+        guardar_ops(filas)
+        op = "OPERACIÓN" if fila.get("orden_id") else "SIN OPERAR"
+        log.info("%s %s %s · %s", op, fila["ticker"], fila["lado"], nota)
+        self.ultimo = f'{fila["ts_et"][11:16]} {op} {fila["lado"]} · {nota}'
+
+    def terminar(self, ticker, fila, nota, **x):
+        self.hechas.add(ticker)
+        S = self.seg.pop(ticker, None)
+        if S and S["n"] > 1 and not x.get("orden_id") and S["nota"]:
+            nota = f"{nota} · {S['n']} revisiones, última: {S['nota']}"
+        self.anotar(fila, nota, **x)
+
+    def puede(self, C):
+        if os.path.exists(PARAR):
+            return "interruptor PARAR activo"
+        filas = leer_ops()
+        f = motivo_freno(resumen_freno(filas, C["modo"], C["freno_desde"]), C)
+        if f:
+            if not os.path.exists(PARAR):
+                with open(PARAR, "w") as fh:
+                    fh.write(datetime.now(ET).isoformat(timespec="seconds") + " " + f + "\n")
+                log.warning("%s · se creó PARAR", f)
+            return f
+        real, abierto = pnl_dia(filas, C["modo"], hoy_et(), C["perdida_desde"])
+        if real - abierto <= -abs(C["perdida_max_dia"]):
+            return f"límite del día: realizado {real:+.2f}, en juego {abierto:.2f}"
+        return None
+
+    def entrar(self, C, m, L, E):
+        t = m["ticker"]
+        S = self.seg.setdefault(t, {"t": 0, "n": 0, "nota": "", "ordenes": 0, "fila": self._fila(C, m, L, E)})
+        if time.time() - S["t"] < C["reintento_seg"]:
+            return
+        S["t"], S["n"] = time.time(), S["n"] + 1
+        hora = datetime.now(ET).hour
+        if hora in C["horas_bloqueadas"]:
+            return self.terminar(t, S["fila"], f"hora bloqueada ({hora:02d}:00 ET)")
+        restan = (m["fin_ms"] - ahora_ms()) / 1000
+        if restan < C["seg_min_restantes"]:
+            return self.terminar(t, S["fila"], f"faltaban {restan:.0f} s (< {C['seg_min_restantes']})")
+        motivo = self.puede(C)
+        if motivo:
+            return self.terminar(t, S["fila"], motivo)
+        S["nota"] = self.intentar(C, m, L, S) or S["nota"]
+
+    def intentar(self, C, m, L, S):
+        t, lado = m["ticker"], L["lado"]
+        try:
+            lb = mercado.libro(t)
+        except Exception as e:  # noqa: BLE001
+            return f"libro de Kalshi falló: {str(e)[:60]}"
+        oc = mercado.orden_compra(lado, lb, C["deslizamiento"])
+        if oc is None:
+            return "sin precio en el libro"
+        side, lim, ask = oc
+        if ask < C["precio_min"]:
+            return f"precio {ask:.2f} < mínimo {C['precio_min']:.2f} (el mercado no confirma)"
+        if ask > C["precio_max"]:
+            return f"precio {ask:.2f} > máximo {C['precio_max']:.2f}"
+        pc, n = p_calibrada_precio(C, ask) if C["usar_calibracion"] else (L["p"], 0)
+        if pc is None:
+            return f"calibración sin datos cerca de {ask:.2f} ({n} llamadas)"
+        ventaja = pc - ask * (1 + C["comision_pct"])
+        if ventaja < C["ventaja_min"]:
+            return f"ventaja {ventaja * 100:+.1f} pts (calibrada {pc * 100:.1f}% vs {ask:.2f})"
+        q = mercado.cantidad(C["usd_por_op"], ask)
+        try:
+            fl = mercado.flujo(t, m["inicio_ms"])
+        except Exception:  # noqa: BLE001
+            fl = {}
+        base = {"ask": ask, "precio_lim": lim, "ventaja": round(ventaja, 4), "cantidad": q,
+                "flujo_si_usd": fl.get("si_usd", ""), "flujo_no_usd": fl.get("no_usd", "")}
+        llenado, prom, oid = self.comprar(C, t, side, lim, q, lado, lb, ask)
+        S["ordenes"] += 1
+        if llenado > 0:
+            com = comision(llenado, prom)
+            costo = round(llenado * prom + com, 4)
+            self.terminar(t, S["fila"], f"llenada {llenado:g} a {prom:.2f} · calibrada {pc * 100:.1f}% (n={n}) vs {ask:.2f}",
+                          orden_id=oid, llenado=llenado, precio_prom=prom, costo=costo, comision=com, **base)
+            return None
+        nota = f"IOC sin llenar a {lim:.2f} (precio del lado {ask:.2f})"
+        if S["ordenes"] >= C["max_ordenes_ventana"]:
+            self.terminar(t, S["fila"], nota + f" · {S['ordenes']} intentos", orden_id=oid, llenado=0, **base)
+        else:
+            self.anotar(S["fila"], nota, orden_id=oid, llenado=0, **base)
+        return nota
+
+    def comprar(self, C, t, side, lim, q, lado, lb, ask):
+        """(llenado, precio_promedio_del_lado, orden_id)."""
+        if C["modo"] != "real":
+            hay = lb.get("yes_ask_n" if lado == "UP" else "no_ask_n") or 0
+            return (float(q), ask, "papel-" + uuid.uuid4().hex[:10]) if hay >= q else (0.0, None, "papel-sin-profundidad")
+        return self._orden(t, side, lim, q, reduce_only=False)
+
+    def _orden(self, t, side, lim, q, reduce_only):
+        cuerpo = {"ticker": t, "client_order_id": "kb-" + uuid.uuid4().hex[:20], "side": side, "count": f"{q:.2f}",
+                  "price": f"{lim:.4f}", "time_in_force": "immediate_or_cancel", "self_trade_prevention_type": "taker_at_cross"}
+        if reduce_only:
+            cuerpo["reduce_only"] = True
+        st, d = self.api.pedir("POST", "/portfolio/events/orders", cuerpo)
+        if st not in (200, 201):
+            log.warning("orden rechazada %s: %s", st, str(d)[:200])
+            return 0.0, None, f"rechazada-{st}"
+        q_ok = num(d.get("fill_count")) or 0.0
+        avg = num(d.get("average_fill_price"))
+        px_lado = None if avg is None else (avg if side == "bid" else round(1 - avg, 4))   # precio en SÍ → precio del lado
+        if reduce_only:
+            px_lado = None if avg is None else (avg if side == "ask" else round(1 - avg, 4))  # vender SÍ / vender NO
+        return q_ok, px_lado, d.get("order_id", "")
+
+    # -------- stop
+    def vigilar_stop(self, C):
+        if C["stop_modo"] not in ("sombra", "real") or time.time() - self.t_stop < C["stop_cada_seg"] or self.p_up is None:
+            return
+        self.t_stop = time.time()
+        filas = leer_ops()
+        A = [r for r in abiertas(filas, C["modo"]) if self.m and r["ticker"] == self.m["ticker"]]
+        if not A:
+            return
+        try:
+            S = json.load(open(STOP_F))
+        except (OSError, ValueError):
+            S = {}
+        cambio = False
+        for r in A:
+            st = S.setdefault(r["ticker"], {"ts_et": r["ts_et"], "lado": r["lado"], "cruces": {}, "min_px": None})
+            if (st.get("venta") or {}).get("cerrada"):
+                continue
+            q, costo = float(r["llenado"]) - (num(r.get("venta_q")) or 0), float(r["costo"])
+            quedan = (self.m["fin_ms"] - ahora_ms()) / 1000
+            try:
+                lb = mercado.libro(r["ticker"])
+            except Exception:  # noqa: BLE001
+                continue
+            ov = mercado.orden_venta(r["lado"], lb, C["stop_desliz"])
+            px = ov[2] if ov else None
+            p_lado = self.p_up if r["lado"] == "UP" else 1 - self.p_up
+            if px is not None and (st["min_px"] is None or px < st["min_px"]):
+                st["min_px"], st["min_ts"] = px, datetime.now(ET).strftime("%H:%M:%S")
+            motivo = decidir_stop(C, q, costo, px, p_lado, quedan)
+            if motivo and "motivo" not in st:
+                st["motivo"], st["motivo_ts"], st["motivo_px"] = motivo, datetime.now(ET).strftime("%H:%M:%S"), px
+                log.info("STOP %s %s %s: %s · se vende a %s", "REAL" if C["stop_modo"] == "real" else "SOMBRA", r["ticker"], r["lado"], motivo, px)
+                cambio = True
+            if motivo and C["stop_modo"] == "real" and ov:
+                cambio |= self.vender(C, r, st, q, ov, lb, motivo, filas)
+        if cambio:
+            with open(STOP_F + ".tmp", "w") as f:
+                json.dump(S, f)
+            os.replace(STOP_F + ".tmp", STOP_F)
+
+    def vender(self, C, r, st, q, ov, lb, motivo, filas) -> bool:
+        side, lim, px = ov
+        if C["modo"] != "real":
+            hay = lb.get("yes_bid_n" if r["lado"] == "UP" else "no_bid_n") or 0
+            vq, vpx = (q, px) if hay >= q else (0.0, None)
+        else:
+            vq, vpx, _ = self._orden(r["ticker"], side, lim, q, reduce_only=True)
+        v = st.setdefault("venta", {"motivo": motivo, "intentos": 0, "vendidas": 0.0, "ingreso": 0.0})
+        v["intentos"] += 1
+        if vq > 0:
+            ing = round(vq * vpx - comision(vq, vpx), 4)
+            v["vendidas"] += vq
+            v["ingreso"] = round(v["ingreso"] + ing, 4)
+            v["cerrada"] = v["vendidas"] >= float(r["llenado"]) - 1e-9
+            for x in filas:
+                if x["ts_et"] == r["ts_et"] and x["ticker"] == r["ticker"] and x.get("orden_id") == r.get("orden_id"):
+                    x["venta_q"], x["venta_ingreso"] = v["vendidas"], v["ingreso"]
+                    x["nota"] = f'{x["nota"]} · STOP vendió {v["vendidas"]:g} por {v["ingreso"]:.2f} ({motivo})'
+            guardar_ops(filas)
+            log.info("VENDIDA POR STOP %s %s: %g a %.2f (%s)", r["ticker"], r["lado"], vq, vpx, motivo)
+            self.ultimo = f"VENDIDA POR STOP {r['lado']} {vq:g} a {vpx:.2f}"
+        return True
+
+    # -------- liquidación
+    def liquidar(self):
+        filas = leer_ops()
+        cambio = False
+        for r in filas:
+            if (num(r.get("llenado")) or 0) <= 0 or r.get("pnl") not in ("", None):
+                continue
+            if self.m and r["ticker"] == self.m["ticker"]:
+                continue                                    # ventana aún abierta
+            try:
+                res = mercado.resultado(r["ticker"])
+            except Exception:  # noqa: BLE001
+                continue
+            if res is None:
+                continue
+            gano = (res == "yes") == (r["lado"] == "UP")
+            r["settlement"] = 1.0 if res == "yes" else 0.0
+            r["pnl"] = pnl_final(float(r["llenado"]), float(r["costo"]), num(r.get("venta_q")) or 0, num(r.get("venta_ingreso")) or 0, gano)
+            log.info("RESULTADO %s %s: %s · PnL %+.2f", r["ticker"], r["lado"], "GANADA" if gano else "PERDIDA", float(r["pnl"]))
+            cambio = True
+        if cambio:
+            guardar_ops(filas)
+
+    # -------- latido
+    def latido(self, C):
+        if C["modo"] == "real" and self.api and time.time() - self.t_saldo > 60:
+            st, d = self.api.pedir("GET", "/portfolio/balance")
+            self.saldo = round(d.get("balance", 0) / 100, 2) if st == 200 else {"error": st}
+            self.t_saldo = time.time()
+        filas = leer_ops()
+        real, abierto = pnl_dia(filas, C["modo"], hoy_et(), C["perdida_desde"])
+        d = {"ts": ahora_ms(), "inicio": int(self.inicio * 1000), "modo": C["modo"], "stop_modo": C["stop_modo"], "parado": os.path.exists(PARAR),
+             "ticker": (self.m or {}).get("ticker"), "objetivo": (self.m or {}).get("objetivo"), "p_up": round(self.p_up, 4) if self.p_up is not None else None,
+             "pnl_hoy": real, "en_juego": abierto, "saldo": self.saldo, "ultimo": self.ultimo, "freno": resumen_freno(filas, C["modo"], C["freno_desde"])}
+        with open(LATIDO + ".tmp", "w") as f:
+            json.dump(d, f)
+        os.replace(LATIDO + ".tmp", LATIDO)
+
+
+def main():
+    os.makedirs(DATOS, exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
+                        handlers=[logging.StreamHandler(), logging.FileHandler(os.path.join(DATOS, "kalshi.log"))])
+    C = cfg()
+    api = None
+    if C["modo"] == "real":
+        from kalshi_api import Kalshi
+        api = Kalshi()
+        st, d = api.pedir("GET", "/portfolio/balance")
+        if st != 200:
+            raise SystemExit(f"La clave de Kalshi no funciona ({st}): revisa con probar_clave.py")
+        log.info("Saldo en Kalshi: $%.2f", d.get("balance", 0) / 100)
+    b = Bot(api=api)
+    log.info("Bot Kalshi iniciado · modo %s · $%s/op · stop %s · precio %.2f–%.2f", C["modo"].upper(), C["usd_por_op"], C["stop_modo"], C["precio_min"], C["precio_max"])
+    while True:
+        try:
+            C = cfg()
+            if C["modo"] == "real" and api is None:
+                log.warning("modo real pedido en caliente: reinicia con correr.sh para cargar la clave"); C["modo"] = "papel"
+            b.vuelta(C)
+            b.latido(C)
+        except Exception as e:  # noqa: BLE001
+            log.warning("error en la vuelta: %s", str(e)[:200])
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    main()
