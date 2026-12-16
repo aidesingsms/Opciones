@@ -128,8 +128,8 @@ if (typeof document !== 'undefined') (() => {
   pintar(); cargar(); setInterval(cargar, 3000);
 })();
 if (typeof document !== 'undefined') (() => {   // Modos, Medir y miedo y codicia
-  const NOM = { facil: ['Fácil', 'Velas, Bollinger, VWAP y volumen'], flujo: ['Flujo', 'Volumen, perfil de volumen y VWAP'],
-    niveles: ['Niveles', 'Perfil de volumen, VWAP y order blocks'], personal: ['Personal', 'Lo que elegiste en Indicadores'] };
+  const NOM = { facil: ['Fácil', 'Velas, Bollinger, VWAP y volumen'], flujo: ['Flujo', 'Delta, operaciones grandes, ráfagas y footprint'],
+    niveles: ['Niveles', 'Perfil de volumen, VWAP, order blocks, HVN y POC sin visitar'], personal: ['Personal', 'Lo que elegiste en Indicadores'] };
   const css = document.createElement('style');
   css.textContent = '#modm button{display:grid;text-align:left;min-height:0;padding:5px 8px;gap:1px}#modm button small{color:var(--muted);font-size:11px}'
     + '#modm button[aria-pressed=true]{border-color:var(--accent)}#medb[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}'
