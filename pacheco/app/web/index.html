@@ -43,6 +43,10 @@ h2{font-size:12px;color:var(--suave);font-weight:600;text-transform:uppercase;le
 #texto{flex:1;background:var(--panel);border:1px solid var(--borde);border-radius:99px;color:var(--texto);padding:11px 16px;font:inherit}
 button{border:0;border-radius:50%;width:46px;height:46px;background:var(--azul);color:#04121f;font-size:20px;cursor:pointer}
 #mic.activo{background:var(--escucha);animation:latido 1s infinite}
+#ajusteVoz{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--suave);margin-top:6px}
+#ajusteVoz select{flex:1;min-width:0;background:var(--panel);color:var(--texto);border:1px solid var(--borde);border-radius:8px;padding:6px}
+#ajusteVoz input[type=range]{width:90px}
+#probar{width:auto;height:auto;border-radius:8px;font-size:12px;padding:6px 10px}
 label{font-size:12px;color:var(--suave);display:flex;gap:8px;align-items:center;margin-top:8px}
 </style>
 </head>
@@ -71,6 +75,9 @@ label{font-size:12px;color:var(--suave);display:flex;gap:8px;align-items:center;
 <section><h2>Servicios y bots</h2><div id="servicios">Cargando…</div></section>
 <section id="chat" aria-live="polite"></section>
 <label><input type="checkbox" id="siempre"> Siempre escuchando (di «Pacheco, …»)</label>
+<div id="ajusteVoz"><select id="voz" aria-label="Voz"></select>
+  <span>Tono</span><input type="range" id="tono" min="0.5" max="1.2" step="0.05" aria-label="Tono">
+  <button id="probar">Probar</button></div>
 <div id="barra">
   <input id="texto" placeholder="Escribe o pulsa el micro" autocomplete="off" maxlength="500">
   <button id="mic" title="Hablar">🎤</button>
@@ -159,18 +166,32 @@ async function preguntar(texto) {
   mostrar("el", resp); hablar(resp);
 }
 
-/* ---------- Voz: salida (gratis, del navegador) ---------- */
-let voz = null;
-function elegirVoz() {
-  const vs = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith("es"));
-  voz = vs.find(v => /es[-_](us|mx|419)/i.test(v.lang)) || vs[0] || null;
+/* ---------- Voz: salida (gratis, del navegador; voz y tono a tu gusto) ---------- */
+const MASCULINA = /jorge|diego|carlos|pablo|juan|miguel|enrique|andr[eé]s|manuel|antonio|alberto|male|masc|hombre|ray\b/i;
+const TONO_INICIAL = 0.75;                                          // grave = suena más masculina
+let voces = [];
+const guardado = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+function cargarVoces() {
+  voces = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith("es"));
+  const sel = $("voz"), previa = guardado("pacheco.voz");
+  sel.textContent = "";
+  voces.forEach((v, i) => sel.append(Object.assign(document.createElement("option"), {value: v.voiceURI, textContent: `${i + 1}. ${v.name} (${v.lang})`})));
+  const elegida = voces.find(v => v.voiceURI === previa) || voces.find(v => MASCULINA.test(v.name))
+    || voces.find(v => /es[-_](us|mx|419)/i.test(v.lang)) || voces[0];
+  if (elegida) sel.value = elegida.voiceURI;
 }
-if ("speechSynthesis" in window) { elegirVoz(); speechSynthesis.onvoiceschanged = elegirVoz; }
+function vozActual() { return voces.find(v => v.voiceURI === $("voz").value) || null; }
+if ("speechSynthesis" in window) { cargarVoces(); speechSynthesis.onvoiceschanged = cargarVoces; }
+$("tono").value = guardado("pacheco.tono") || TONO_INICIAL;
+$("voz").onchange = () => { guardar("pacheco.voz", $("voz").value); hablar("Hola, soy Pacheco. ¿Así te gusta mi voz?"); };
+$("tono").onchange = () => { guardar("pacheco.tono", $("tono").value); hablar("Hola, soy Pacheco. ¿Así te gusta mi voz?"); };
+$("probar").onclick = () => hablar("Hola, soy Pacheco. ¿Así te gusta mi voz?");
 function hablar(texto) {
   if (!("speechSynthesis" in window)) return poner("listo");
   detenerEscucha(); speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(texto.replace(/[*_`#]/g, ""));
-  u.lang = voz ? voz.lang : "es-US"; if (voz) u.voice = voz; u.rate = 1.03;
+  const u = new SpeechSynthesisUtterance(texto.replace(/[*_`#]/g, "")), v = vozActual();
+  u.lang = v ? v.lang : "es-US"; if (v) u.voice = v; u.rate = 1.0; u.pitch = Number($("tono").value) || TONO_INICIAL;
   u.onstart = () => poner("hablando");
   u.onend = u.onerror = () => { poner("listo"); if ($("siempre").checked) empezarEscucha(); };
   speechSynthesis.speak(u);
