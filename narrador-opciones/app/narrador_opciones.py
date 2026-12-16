@@ -709,21 +709,51 @@ def noticias(tk, n=3):
         db.close()
 
 
-def eventos_hoy():
+def eventos_rango(desde_ts, hasta_ts):
+    """Eventos de la agenda económica entre dos instantes (segundos UTC), en orden. quantiva-e1 v1"""
     x = ro(CONTEXTO_DB)
     if not x:
         return []
     try:
-        hoy0 = datetime.now(ET).replace(hour=0, minute=0, second=0, microsecond=0)
-        a, b = int(hoy0.timestamp()), int((hoy0 + timedelta(days=1)).timestamp())
         rows = x.execute("""SELECT ts_utc, nombre, impacto, previo, pronostico, real FROM eventos
-                            WHERE ts_utc>=? AND ts_utc<? ORDER BY ts_utc""", (a, b)).fetchall()
+                            WHERE ts_utc>=? AND ts_utc<? ORDER BY ts_utc""", (int(desde_ts), int(hasta_ts))).fetchall()
         return [{"t": t * 1000, "nombre": n, "impacto": i, "previo": p, "pronostico": pr, "real": r} for t, n, i, p, pr, r in rows]
     except Exception as e:
         error(f"eventos: {e}")
         return []
     finally:
         x.close()
+
+
+def eventos_hoy():
+    hoy0 = datetime.now(ET).replace(hour=0, minute=0, second=0, microsecond=0)
+    return eventos_rango(hoy0.timestamp(), (hoy0 + timedelta(days=1)).timestamp())
+
+
+def dias_agenda(valor, defecto=5):
+    """Días de agenda pedidos, entre 1 y 7. quantiva-e1 v1"""
+    try:
+        return max(1, min(7, int(valor)))
+    except (TypeError, ValueError):
+        return defecto
+
+
+def ruta_agenda(q):
+    hoy0 = datetime.now(ET).replace(hour=0, minute=0, second=0, microsecond=0)
+    dias = dias_agenda((q.get("dias") or [None])[0])
+    return 200, {"ts": int(time.time() * 1000), "dias": dias,
+                 "eventos": eventos_rango(hoy0.timestamp(), (hoy0 + timedelta(days=dias)).timestamp())}
+
+
+def ruta_noticias(q):
+    tk = ((q.get("tk") or ["MERCADO"])[0] or "MERCADO").upper()
+    if not tk.isalnum() or len(tk) > 8:
+        return 400, {"error": "ticker"}
+    try:
+        n = max(1, min(30, int((q.get("n") or ["15"])[0])))
+    except ValueError:
+        n = 15
+    return 200, {"tk": tk, "noticias": noticias(tk, n)}
 
 
 # ---------------------------------------------------------------- tareas
@@ -804,6 +834,9 @@ class H(BaseHTTPRequestHandler):
                         return self._enviar(200, r.read(), "application/json; charset=utf-8")
                 except Exception:  # noqa: BLE001
                     return self._json({"error": "sin trayectoria"}, 404)
+            if p in ("/api/agenda", "/api/noticias"):  # quantiva-e1 v1
+                codigo, d = (ruta_agenda if p == "/api/agenda" else ruta_noticias)(parse_qs(u.query))
+                return self._json(d, codigo)
             if p == "/api/contexto":
                 tk = (parse_qs(u.query).get("tk") or ["SPY"])[0].upper()
                 if not tk.isalnum() or len(tk) > 8:
