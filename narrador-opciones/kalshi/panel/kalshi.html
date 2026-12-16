@@ -73,7 +73,7 @@ pre{margin:0;font:12px/1.5 var(--mono);color:var(--mut);white-space:pre-wrap;max
 </section>
 <div class="row2">
   <section class="card"><h2>Ventana actual · Kalshi vs Polymarket</h2><div class="tw"><table id="cmp"></table></div>
-    <p class="note">El objetivo de Kalshi es el promedio del índice BRTI en el minuto antes de abrir; el de Polymarket es otro precio de referencia. Por eso la p puede diferir.</p></section>
+    <p class="note">Kalshi publica su objetivo oficial (promedio del índice BRTI del minuto antes de abrir). La columna del Narrador es su estimación del objetivo de Polymarket, que se corrige con el oficial unos segundos después de abrir; en la ventana de las 12:00 el oficial de Polymarket fue igual al de Kalshi.</p></section>
   <section class="card ctrl"><h2>Control</h2>
     <button class="btn stop" id="b-parar">⏸ PARAR (no abre operaciones nuevas)</button>
     <button class="btn go" id="b-seguir">▶ Reanudar (pide PIN)</button>
@@ -99,7 +99,7 @@ function pintar(d) {
   $('k-saldo').textContent = typeof E.saldo === 'number' ? '$' + f2(E.saldo) : modo === 'PAPEL' ? 'papel' : '—'; $('k-lat').textContent = viejo < 1e8 ? 'latido hace ' + Math.round(viejo) + ' s' : 'sin latido';
   $('k-p').textContent = E.p_up != null ? Math.round(E.p_up * 100) + '%' : '—'; $('k-tk').textContent = E.ticker || '—';
   const P = d.pm || {}, pm = P.pm || {};
-  $('cmp').innerHTML = '<tr><th class="l"></th><th>Kalshi</th><th>Polymarket</th></tr>'
+  $('cmp').innerHTML = '<tr><th class="l"></th><th>Kalshi (oficial)</th><th>Narrador (estimado)</th></tr>'
     + '<tr><td class="l">Objetivo</td><td class="num">' + f2(E.objetivo) + '</td><td class="num">' + f2(P.objetivo) + '</td></tr>'
     + '<tr><td class="l">Diferencia</td><td class="num" colspan="2">' + (E.objetivo && P.objetivo ? usd(E.objetivo - P.objetivo).replace('$', '$ ') : '—') + '</td></tr>'
     + '<tr><td class="l">p UP</td><td class="num">' + (E.p_up != null ? (E.p_up * 100).toFixed(1) + '%' : '—') + '</td><td class="num">' + (P.p_up != null ? (P.p_up * 100).toFixed(1) + '%' : '—') + '</td></tr>'
