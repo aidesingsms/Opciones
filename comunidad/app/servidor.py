@@ -186,6 +186,24 @@ def nopc(ruta):
         return json.loads(r.read())
 
 
+CLAVES_NOTICIAS = ("ts", "titulo", "sesgo")          # quantiva-e1 v1: solo titular en español, hora y sesgo
+CLAVES_AGENDA = ("t", "nombre", "impacto", "previo", "pronostico", "real")
+
+
+def _filtrar(lista, claves):
+    if not isinstance(lista, list):
+        return []
+    return [{k: x.get(k) for k in claves} for x in lista if isinstance(x, dict)]
+
+
+def filtrar_noticias(lista):
+    return _filtrar(lista, CLAVES_NOTICIAS)
+
+
+def filtrar_agenda(lista):
+    return _filtrar(lista, CLAVES_AGENDA)
+
+
 MARCA_CSS = ("<style>/* comunidad: marca CallPut Academy y sin el cuadro de contexto de las cuentas de Orlando */"
              "#ctxc{display:none!important}</style>")
 
@@ -469,6 +487,24 @@ class H(BaseHTTPRequestHandler):
                     return self._json(nopc("/api/kronos?tk=" + tk))
                 except Exception:  # noqa: BLE001
                     return self._json({"error": "sin trayectoria"}, 404)
+            if p == "/narrador/api/noticias":   # quantiva-e1 v1: titulares del Narrador, filtrados
+                tk = (urllib.parse.parse_qs(q).get("tk") or ["MERCADO"])[0].upper()
+                if not tk.isalnum() or len(tk) > 8:
+                    return self._json({"error": "ticker"}, 400)
+                try:
+                    d = nopc("/api/noticias?n=15&tk=" + tk)
+                except Exception:  # noqa: BLE001 — sin noticias, la página sigue
+                    return self._json({"tk": tk, "noticias": []})
+                return self._json({"tk": tk, "noticias": filtrar_noticias(d.get("noticias"))})
+            if p == "/narrador/api/agenda":   # quantiva-e1 v1: agenda económica de la semana, filtrada
+                dias = (urllib.parse.parse_qs(q).get("dias") or ["5"])[0]
+                if not dias.isdigit():
+                    return self._json({"error": "dias"}, 400)
+                try:
+                    d = nopc("/api/agenda?dias=" + dias)
+                except Exception:  # noqa: BLE001
+                    return self._json({"eventos": []})
+                return self._json({"ts": d.get("ts"), "eventos": filtrar_agenda(d.get("eventos"))})
             if p == "/narrador/api/estado":   # gatillos-motor v1: estado del motor (planes y gatillos), sin datos de opciones ni registro
                 return self._json(estado_motor())
             if p == "/narrador/api/radar":   # radar v1: rupturas de 3 min del servicio radar (solo lectura)
