@@ -50,6 +50,19 @@ CFG = leer_config()
 AG = {tk: Agregador(tk, CFG["umbral_grande_usd"].get(tk, CFG["umbral_grande_otros"]), CFG.get("lados")) for tk in CFG["tickers"]}
 ESTADO = {"ultimo_dato": {}, "error": None, "error_ts": None, "consultas": []}
 LOCK = threading.Lock()
+DESDE_SEGURO: dict[str, int] = {}   # por ticker: desde qué minuto lo grabado en memoria está completo
+ARRANQUE_EN_HORARIO = None
+
+
+def marcar_arranque(tk: str, ticks: list[dict], en_horario: bool) -> None:
+    """Si el servicio arrancó con el mercado abierto, el primer minuto leído está incompleto: no se guarda encima."""
+    if tk in DESDE_SEGURO:
+        return
+    if not en_horario or not ticks:
+        DESDE_SEGURO[tk] = 0
+        return
+    viejo = min(int(x["time"]) for x in ticks)
+    DESDE_SEGURO[tk] = viejo - viejo % 60000 + 60000
 
 
 def en_horario(ahora: datetime) -> bool:
@@ -120,6 +133,7 @@ def una_vuelta(leer=consultar) -> None:
     for tk in CFG["tickers"]:
         try:
             ticks = leer(tk)
+            marcar_arranque(tk, ticks, bool(ARRANQUE_EN_HORARIO))
             with LOCK:
                 ESTADO["consultas"].append(time.time())
                 if AG[tk].agregar(ticks):
@@ -132,12 +146,15 @@ def una_vuelta(leer=consultar) -> None:
 def persistir(db) -> None:
     desde = int((time.time() - 3 * 3600) * 1000)
     for tk, ag in AG.items():
+        seguro = max(desde, DESDE_SEGURO.get(tk, 0))
         with LOCK:
-            v, e = ag.velas(desde), ag.eventos(desde)
+            v, e = ag.velas(seguro), ag.eventos(seguro)
         guardar(db, tk, v, e)
 
 
 def ciclo() -> None:
+    global ARRANQUE_EN_HORARIO
+    ARRANQUE_EN_HORARIO = en_horario(datetime.now(ET))
     db = sqlite3.connect(DB_RUTA, timeout=30)
     db.execute("PRAGMA journal_mode=WAL")
     crear_tablas(db)

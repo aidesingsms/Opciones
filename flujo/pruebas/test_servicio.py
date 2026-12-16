@@ -46,6 +46,13 @@ class Servicio(unittest.TestCase):
         codigo, d = flujo.ruta(self.db, "/oficina/flujo/api/flujo", {"tk": ["spy"]})
         self.assertEqual((codigo, d["tk"], d["velas"]), (200, "SPY", []))
 
+    def test_arranque_en_horario_no_pisa_minutos(self):
+        flujo.DESDE_SEGURO.clear()
+        flujo.marcar_arranque("SPY", [{"time": str(1000 * 60000 + 30000)}], en_horario=True)
+        self.assertEqual(flujo.DESDE_SEGURO["SPY"], 1001 * 60000)
+        flujo.marcar_arranque("QQQ", [{"time": str(1000 * 60000 + 30000)}], en_horario=False)
+        self.assertEqual(flujo.DESDE_SEGURO["QQQ"], 0)
+
     def test_error_datos(self):
         def falla(tk):
             raise RuntimeError("datos caído")

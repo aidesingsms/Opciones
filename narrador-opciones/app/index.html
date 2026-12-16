@@ -2090,7 +2090,7 @@ if (typeof QE1 !== 'undefined') {   // los modos de la etapa 1 encienden tambié
   QE1.MODOS.niveles = { vp: 1, vwap: 1, ob: 1, hvn: 1, pocv: 1 };
 }
 const Q2S = { grabados: [], serv: { tk: null, velas: [], ev: [], at: 0 }, tk: null, ticks: [], vistos: new Set(), m5: { tk: null, bars: [], at: 0 } };
-const UMBRAL_GRANDE = { SPY: 1e6, QQQ: 1e6, IWM: 5e5 };
+const UMBRAL_GRANDE = { SPY: 2e6, QQQ: 1e6, IWM: 5e5 };
 function quantivaCapa(s, bars, cx, y, ms, xr, x0, top, bot, bw) {
   const ON = ['delta', 'grandes', 'evflujo', 'hvn', 'pocv', 'fprint'].filter((k) => IND[k]); if (!ON.length || !bars.length) return;
   const g = s.append('g').attr('class', 'qe2').attr('pointer-events', 'none'), t0 = bars[0].t, t1 = bars[bars.length - 1].t + ms;
@@ -2099,7 +2099,7 @@ function quantivaCapa(s, bars, cx, y, ms, xr, x0, top, bot, bw) {
   const datos = serv ? QE2.sumarVelas(Q2S.serv.velas, ms) : QE2.deltaDesdeTicks(Q2S.tk === S.tk ? Q2S.ticks : [], ms);
   const txt = (x, yy, t, col, sz = 10, anchor = 'start') => g.append('text').attr('x', x).attr('y', yy).attr('font-size', sz).attr('font-weight', 700).attr('font-family', 'var(--display)').attr('text-anchor', anchor).attr('fill', col).text(t);
   const flujoOn = IND.delta || IND.grandes || IND.evflujo || IND.fprint;
-  if (flujoOn) txt(x0 + 4, bot - 4, 'Flujo: ' + (fuente === 'servicio' ? (serv ? 'Webull' : 'Webull (cargando)') : fuente === 'pagina' ? 'desde que abriste la página' : 'estimado (Tradier)'), 'var(--muted)', 9.5);
+  if (flujoOn) txt(x0 + 4, top + 9, (IND.delta ? 'Delta · ' : '') + 'Flujo: ' + (fuente === 'servicio' ? (serv ? 'Webull' : 'Webull (cargando)') : fuente === 'pagina' ? 'desde que abriste la página' : 'estimado (Tradier)'), 'var(--muted)', 9.5);
   if (IND.hvn || IND.pocv) {
     const ref = S.bars[S.bars.length - 1], ps = ref ? QE2.paso(ref.c) : 0.1, dia = (t) => etDay(t), hoy = ref ? dia(ref.t) : '';
     if (IND.hvn) { const desde = Date.now() - 864e5, P = QE2.perfil(S.bars.filter((b) => b.t >= desde), ps);
@@ -2114,7 +2114,6 @@ function quantivaCapa(s, bars, cx, y, ms, xr, x0, top, bot, bw) {
   }
   if (IND.delta && datos.size) {
     const vis = bars.map((b) => datos.get(b.t)).filter(Boolean), mx = Math.max(1, ...vis.map((d) => Math.abs(d.delta))), base = top + 20;
-    txt(x0 + 4, top + 9, 'Delta', 'var(--muted)', 9);
     for (const b of bars) { const d = datos.get(b.t); if (!d || !d.delta) continue; const h = 16 * Math.abs(d.delta) / mx;
       g.append('rect').attr('x', cx(b) - bw * 0.35).attr('width', bw * 0.7).attr('y', d.delta > 0 ? base - h : base).attr('height', Math.max(1, h))
         .attr('fill', d.delta > 0 ? 'var(--up)' : 'var(--down)').attr('fill-opacity', d.hueco ? 0.25 : 0.75); }
