@@ -219,6 +219,8 @@ class Bot:
             return
         velas = [b for b in E.get("velas") or [] if b["t"] + 60000 <= ahora]
         m = self.m
+        if self.ultimo.startswith(("sin ", "estado del")):
+            self.ultimo = f"vigilando {m['ticker']}"
         self.p_up = modelo.prob_up(E["px"], m["objetivo"], velas, m["fin_ms"] - ahora)
         L = self.bloqueo.actualizar(m["ticker"], m["inicio_ms"], m["fin_ms"], self.p_up, modelo.impulso(velas)[2], ahora)
         if L and m["ticker"] not in self.hechas:
