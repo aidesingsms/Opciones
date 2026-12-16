@@ -38,14 +38,14 @@ def mercado_abierto(ahora=None):
     return ahora.weekday() < 5 and MERCADO_ABRE <= minutos < MERCADO_CIERRA
 
 
-def _normal(texto):
+def normalizar(texto):
     t = unicodedata.normalize("NFD", str(texto or "")).encode("ascii", "ignore").decode().lower()
     return re.sub(r"\s+", " ", t).strip()[:60]
 
 
 def resolver(nombre):
     """Devuelve (contenedor, error). Acepta el nombre exacto, un alias o una parte única del nombre."""
-    n = _normal(nombre)
+    n = normalizar(nombre)
     if not n:
         return None, "Falta el nombre del servicio."
     if n in INTOCABLES:

@@ -1,0 +1,18 @@
+﻿PACHECO EN TU PC (pacheco-pc v1)
+
+1. Descomprime este paquete, abre PowerShell en esa carpeta y corre:
+     powershell -ExecutionPolicy Bypass -File .\instalar.ps1
+2. Arranca con doble clic en %USERPROFILE%\PachecoPC\iniciar.bat. La primera vez muestra un CODIGO de 6 cifras.
+3. Abre Pacheco en el movil: te aparece la tarjeta "Tu PC pide emparejarse" con el mismo codigo. Si coincide, pulsa Aprobar.
+   No hay que pegar ningun token: se entrega una sola vez y se guarda en config.json (solo en este PC).
+
+Que puede hacer Pacheco en tu PC (y nada mas):
+  - Ver su estado: encendido, CPU, RAM, disco, GPU, ventana activa y los 5 programas que mas memoria usan.
+  - Tomar una captura de pantalla (te la muestra a ti, previa confirmacion).
+  - Abrir un programa o enlace de la lista "apps" de config.json (previa confirmacion).
+No cierra programas, no escribe, no borra, no apaga, no ejecuta comandos. El servidor solo manda un NOMBRE; la ruta real
+sale de config.json, asi que lo que no este en tu lista no se abre.
+
+Para anadir un programa edita config.json, seccion "apps":   "chrome": {"ruta": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "descripcion": "Chrome"}
+Para quitar a Pacheco: borra %USERPROFILE%\PachecoPC y el acceso "Pacheco PC" de la carpeta Inicio de Windows.
+Para revocar el acceso desde el servidor: vuelve a emparejar (el token anterior deja de funcionar).

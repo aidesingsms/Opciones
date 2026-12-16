@@ -9,6 +9,7 @@ import time
 import anthropic
 
 import acciones
+import pc
 
 MODELO = "claude-haiku-5-5"
 ESTADO = os.environ.get("ESTADO_JSON", "/datos/estado.json")
@@ -32,7 +33,12 @@ Si el servicio es ambiguo, pregunta cuál. Si Orlando pide algo que no sea inici
 servicio (editar archivos, comandos libres, borrar, órdenes de trading), di que no puedes hacerlo.
 BOTS REALES (Polymarket y Kalshi, en otro servidor, dinero real): solo puedes VER su estado con la
 herramienta bots_reales. No puedes iniciarlos, pararlos ni cambiarlos; si lo piden, di que eso lo hace
-Orlando a mano."""
+Orlando a mano.
+PC DE ORLANDO (Fase 3): puedes ver su estado con pc_estado (encendido, CPU, RAM, GPU, ventana activa) y
+PROPONER con proponer_accion_pc: abrir un programa de la lista permitida de su PC (pc_estado trae los
+nombres en programas_permitidos) o tomar una captura de pantalla. Igual que con los servicios: solo
+propones, él confirma, nunca digas que ya se hizo. No puedes cerrar programas, apagar el PC, escribir,
+borrar ni ejecutar comandos: di que no está en tu lista. Si el PC está apagado, dilo."""
 
 HERRAMIENTAS = [
     {"name": "estado_general",
@@ -47,6 +53,13 @@ HERRAMIENTAS = [
     {"name": "bots_reales",
      "description": "Estado de solo lectura de los bots reales de Polymarket y Kalshi (en otro servidor): si corren, si están detenidos con PARAR y por qué, saldo, resultado de hoy y última operación.",
      "input_schema": {"type": "object", "properties": {}}},
+    {"name": "pc_estado",
+     "description": "Estado del PC de Orlando: si está en línea, CPU, RAM, disco, GPU, ventana activa y la lista de programas que se pueden abrir.",
+     "input_schema": {"type": "object", "properties": {}}},
+    {"name": "proponer_accion_pc",
+     "description": "PROPONE una acción en el PC de Orlando: 'abrir' un programa de su lista permitida (nombre en programas_permitidos) o 'captura' de pantalla. No ejecuta nada hasta que Orlando confirme.",
+     "input_schema": {"type": "object", "properties": {"accion": {"type": "string", "enum": ["abrir", "captura"]},
+                                                        "nombre": {"type": "string"}}, "required": ["accion"]}},
     {"name": "proponer_accion",
      "description": "PROPONE iniciar, parar o reiniciar un servicio del VPS. No ejecuta nada: queda pendiente hasta que Orlando confirme en pantalla. El servicio puede ser el nombre del contenedor o un alias (vigía, panel, motor, lab...).",
      "input_schema": {"type": "object", "properties": {"accion": {"type": "string", "enum": ["iniciar", "parar", "reiniciar"]},
@@ -97,6 +110,10 @@ def _bots_reales(est):
 def ejecutar(nombre, args):
     if nombre == "proponer_accion":
         return acciones.proponer(args.get("accion"), args.get("servicio"))
+    if nombre == "proponer_accion_pc":
+        return acciones.proponer_pc(args.get("accion"), args.get("nombre"))
+    if nombre == "pc_estado":
+        return pc.estado_pc()
     est = leer_estado()
     if est is None:
         return {"error": "no hay estado disponible todavía (el recolector no ha corrido)"}
@@ -126,7 +143,7 @@ def preguntar(texto, historial):
             if b.type == "tool_use":
                 usadas.append(b.name)
                 resultado = ejecutar(b.name, b.input)
-                if b.name == "proponer_accion":
+                if b.name in ("proponer_accion", "proponer_accion_pc"):
                     propuesta = resultado if resultado.get("pendiente") else None
                 salida = json.dumps(resultado, ensure_ascii=False)[:MAX_RESULTADO]
                 resultados.append({"type": "tool_result", "tool_use_id": b.id, "content": salida})

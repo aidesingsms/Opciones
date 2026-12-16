@@ -55,6 +55,13 @@ button{border:0;border-radius:50%;width:46px;height:46px;background:var(--azul);
 #bots div{font-size:13px;display:flex;gap:8px;align-items:baseline;padding:2px 0;overflow-wrap:anywhere}
 #bots i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-top:3px}
 #bots i.aviso{background:var(--aviso)}#bots i.mal{background:var(--mal)}
+#pc{font-size:13px;overflow-wrap:anywhere}
+#pc a{color:var(--azul)}
+.msg img{display:block;max-width:100%;border-radius:8px;cursor:zoom-in}
+.pareja{background:#10243a;border:1px solid var(--azul);border-radius:12px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.pareja div{flex:1 1 100%}
+.pareja button{width:auto;height:auto;border-radius:8px;padding:9px 16px;font-size:14px;font-weight:600}
+.pareja .no{background:var(--panel);color:var(--texto);border:1px solid var(--borde)}
 #probar{width:auto;height:auto;border-radius:8px;font-size:12px;padding:6px 10px}
 label{font-size:12px;color:var(--suave);display:flex;gap:8px;align-items:center;margin-top:8px}
 </style>
@@ -83,12 +90,13 @@ label{font-size:12px;color:var(--suave);display:flex;gap:8px;align-items:center;
 <div id="host"></div>
 <section><h2>Servicios y bots</h2><div id="servicios">Cargando…</div></section>
 <section><h2>Bots reales · solo lectura</h2><div id="bots">Cargando…</div></section>
+<section><h2>Mi PC</h2><div id="pc">Cargando…</div></section>
 <section id="chat" aria-live="polite"></section>
 <label><input type="checkbox" id="siempre"> Siempre escuchando (di «Pacheco, …»)</label>
 <div id="ajusteVoz"><select id="voz" aria-label="Voz"></select>
   <span>Tono</span><input type="range" id="tono" min="0.5" max="1.2" step="0.05" aria-label="Tono">
   <button id="probar">Probar</button></div>
-<div id="pie"><div id="zonaAccion"></div>
+<div id="pie"><div id="zonaPC"></div><div id="zonaAccion"></div>
 <div id="barra">
   <input id="texto" placeholder="Escribe o pulsa el micro" autocomplete="off" maxlength="500">
   <button id="mic" title="Hablar">🎤</button>
@@ -173,7 +181,39 @@ function pintarBots(b) {
   if (!b || !b.alcanzable) { caja.textContent = "Sin conexión con el servidor del narrador"; return; }
   caja.replaceChildren(lineaBot("Polymarket", b.polymarket), lineaBot("Kalshi", b.kalshi));
 }
+function pintarPC(e) {
+  const caja = $("pc"); caja.textContent = "";
+  if (!e.emparejado) {
+    const a = Object.assign(document.createElement("a"), {href: BASE + "/pc/paquete.zip", textContent: "Descargar el paquete para instalarlo"});
+    caja.append("Sin emparejar. ", a); return;
+  }
+  if (!e.en_linea) { caja.textContent = "Apagado o sin conexión"; return; }
+  const partes = ["En línea"];
+  if (e.cpu_pct != null) partes.push("CPU " + Math.round(e.cpu_pct) + "%");
+  if (e.ram_pct != null) partes.push("RAM " + Math.round(e.ram_pct) + "%");
+  if (e.gpu && e.gpu.util_pct != null) partes.push("GPU " + Math.round(e.gpu.util_pct) + "%");
+  if (e.ventana) partes.push("ventana: " + e.ventana);
+  caja.textContent = partes.join(" · ");
+}
+function pintarEmparejando(p) {
+  const zona = $("zonaPC");
+  if (!p) { zona.textContent = ""; return; }
+  if (zona.dataset.codigo === p.codigo && zona.firstChild) return;        // ya está la tarjeta de este código
+  zona.dataset.codigo = p.codigo; zona.textContent = "";
+  const caja = document.createElement("div"); caja.className = "pareja";
+  const t = document.createElement("div"); t.textContent = `Tu PC «${p.nombre}» pide emparejarse. Código ${p.codigo}: apruébalo solo si es el mismo que ves en el PC.`;
+  const decidir = async ruta => { zona.textContent = ""; try { await enviarAccion(ruta, {codigo: p.codigo}); } catch (_) {} actualizarPC(); };
+  caja.append(t, boton("Aprobar", "", () => decidir("/api/pc/aprobar")), boton("Rechazar", "no", () => decidir("/api/pc/rechazar")));
+  zona.append(caja);
+}
+async function actualizarPC() {
+  try {
+    const r = await fetch(BASE + "/api/pc", {cache: "no-store"}); if (!r.ok) throw new Error(r.status);
+    const e = await r.json(); pintarPC(e); pintarEmparejando(e.emparejando);
+  } catch (_) { $("pc").textContent = "Sin conexión con el servidor"; }
+}
 actualizarEstado(); setInterval(actualizarEstado, 15000);
+actualizarPC(); setInterval(actualizarPC, 6000);
 
 /* ---------- Chat ---------- */
 function mostrar(quien, texto) {
@@ -217,10 +257,15 @@ async function enviarAccion(ruta, cuerpo) {
 async function confirmarAccion(via) {
   const p = accionPendiente; if (!p) return;
   limpiarAccion(); poner("pensando");
-  let msg;
-  try { const j = await enviarAccion("/api/confirmar", {id: p.id, via}); msg = j.mensaje || j.error || "Algo falló."; }
+  let msg, imagen = null;
+  try { const j = await enviarAccion("/api/confirmar", {id: p.id, via}); msg = j.mensaje || j.error || "Algo falló."; imagen = j.imagen || null; }
   catch (_) { msg = "No pude conectarme al servidor."; }
-  mostrar("el", msg); hablar(msg); setTimeout(actualizarEstado, 4000);
+  mostrar("el", msg); if (imagen) mostrarImagen(imagen); hablar(msg); setTimeout(actualizarEstado, 4000);
+}
+function mostrarImagen(ruta) {
+  const url = BASE + "/" + ruta, d = document.createElement("div"); d.className = "msg el";
+  const img = Object.assign(document.createElement("img"), {src: url, alt: "Captura de pantalla del PC", onclick: () => window.open(url, "_blank")});
+  d.append(img); $("chat").append(d); $("chat").scrollTop = 1e6;
 }
 async function cancelarAccion(callado) {
   const p = accionPendiente; if (!p) return;

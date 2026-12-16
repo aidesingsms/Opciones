@@ -5,11 +5,14 @@ Sirve la PWA en /pacheco/, el estado en /pacheco/api/estado y el chat en /pachec
 El login lo exige Caddy (forward_auth al panel). Aquí además: cabecera X-Pacheco obligatoria
 en POST (anti-CSRF), límites de uso y registro de auditoría de cada petición.
 """
+import io
 import json
 import os
 import re
 import threading
 import time
+import zipfile
+from urllib.parse import parse_qs, urlsplit
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -17,6 +20,7 @@ import anthropic
 
 import acciones
 import cerebro
+import pc
 
 PUERTO = int(os.environ.get("PUERTO", "8800"))
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -24,6 +28,11 @@ WEB = os.path.join(AQUI, "web")
 DATOS = os.environ.get("DATOS_DIR", "/datos")
 AUDITORIA = os.path.join(DATOS, "auditoria.jsonl")
 PREFIJO = "/pacheco"
+PREFIJO_PC = "/agente-pc"                      # ruta pública: la protege el token del PC, no el login del panel
+PAQUETE_PC = ("pacheco_pc.py", "instalar.ps1", "iniciar.bat", "LEEME.txt")
+MAX_JSON_UI = 8000
+MAX_JSON_LATIDO = 20_000
+MAX_JSON_RESULTADO = 3_700_000                 # una captura JPEG (hasta 2,5 MB) en base64
 ID_ACCION = re.compile(r"^[0-9a-f]{8}$")
 MAX_TEXTO = 500
 MAX_HISTORIAL = 6
@@ -103,8 +112,73 @@ class Manejador(BaseHTTPRequestHandler):
             return "/"
         return p[len(PREFIJO):] if p.startswith(PREFIJO + "/") else None
 
+    def _ruta_pc(self):
+        p = urlsplit(self.path)
+        return (p.path[len(PREFIJO_PC):], parse_qs(p.query)) if p.path.startswith(PREFIJO_PC + "/") else (None, {})
+
+    def _paquete_zip(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for n in PAQUETE_PC:
+                z.write(os.path.join(AQUI, "paquete_pc", n), n)
+        cuerpo = buf.getvalue()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/zip")
+        self.send_header("Content-Disposition", 'attachment; filename="pacheco-pc.zip"')
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(cuerpo)
+
+    def _pc_get(self, ruta, consulta):
+        """Rutas públicas del PC. Solo 'emparejar/estado' (id secreto) y 'tareas' (token) existen."""
+        if ruta == "/emparejar/estado":
+            return self._json(200, pc.estado_emparejado((consulta.get("id") or [""])[0]))
+        if ruta == "/tareas":
+            if not pc.autorizado(self.headers.get("Authorization")):
+                return self._json(401, {"error": "no autorizado"})
+            try:
+                espera = float((consulta.get("espera") or ["20"])[0])
+            except ValueError:
+                espera = 20
+            return self._json(200, {"tarea": pc.siguiente(espera)})
+        self._json(404, {"error": "no encontrado"})
+
+    def _pc_post(self, ruta):
+        if ruta == "/emparejar":
+            cuerpo = self._cuerpo_json(1000, exigir_cabecera=False)
+            if cuerpo is None:
+                return
+            e = pc.iniciar_emparejado(cuerpo.get("nombre"))
+            if e is None:
+                return self._json(429, {"error": "demasiados intentos, espera una hora"})
+            auditar({"pc": "emparejamiento pedido", "nombre": cuerpo.get("nombre")})
+            return self._json(200, e)
+        if ruta in ("/latido", "/resultado"):
+            if not pc.autorizado(self.headers.get("Authorization")):
+                return self._json(401, {"error": "no autorizado"})
+            cuerpo = self._cuerpo_json(MAX_JSON_LATIDO if ruta == "/latido" else MAX_JSON_RESULTADO, exigir_cabecera=False)
+            if cuerpo is None:
+                return
+            if ruta == "/latido":
+                pc.latido(cuerpo)
+                return self._json(200, {"ok": True})
+            ok = pc.resultado(cuerpo.get("id"), cuerpo.get("ok"), cuerpo.get("mensaje"), cuerpo.get("imagen"))
+            return self._json(200 if ok else 400, {"ok": ok})
+        self._json(404, {"error": "no encontrado"})
+
     def do_GET(self):
+        ruta_pc, consulta = self._ruta_pc()
+        if ruta_pc is not None:
+            return self._pc_get(ruta_pc, consulta)
         r = self._ruta()
+        if r == "/api/pc":
+            return self._json(200, {**pc.estado_pc(), "emparejando": pc.pendiente_para_ui()})
+        if r == "/pc/paquete.zip":
+            return self._paquete_zip()
+        if r and r.startswith("/pc/captura/"):
+            ruta = pc.ruta_captura(r[len("/pc/captura/"):])
+            return self._archivo(ruta, "image/jpeg", "private, max-age=600") if ruta else self._json(404, {"error": "no encontrado"})
         if r == "/salud":
             return self._json(200, {"ok": True})
         if r in ESTATICOS:
@@ -122,14 +196,14 @@ class Manejador(BaseHTTPRequestHandler):
             return self._json(200, est)
         self._json(404, {"error": "no encontrado"})
 
-    def _cuerpo_json(self):
+    def _cuerpo_json(self, maximo=MAX_JSON_UI, exigir_cabecera=True):
         """Lee el JSON del POST; devuelve None (y ya respondió) si algo está mal."""
-        if self.headers.get("X-Pacheco") != "1":
+        if exigir_cabecera and self.headers.get("X-Pacheco") != "1":
             self._json(403, {"error": "petición no permitida"})
             return None
         try:
             largo = int(self.headers.get("Content-Length", "0"))
-            if not 0 < largo <= 8000:
+            if not 0 < largo <= maximo:
                 raise ValueError
             cuerpo = json.loads(self.rfile.read(largo))
             if not isinstance(cuerpo, dict):
@@ -140,12 +214,20 @@ class Manejador(BaseHTTPRequestHandler):
             return None
 
     def do_POST(self):
+        ruta_pc, _ = self._ruta_pc()
+        if ruta_pc is not None:
+            return self._pc_post(ruta_pc)
         ruta = self._ruta()
-        if ruta not in ("/api/chat", "/api/confirmar", "/api/cancelar"):
+        if ruta not in ("/api/chat", "/api/confirmar", "/api/cancelar", "/api/pc/aprobar", "/api/pc/rechazar"):
             return self._json(404, {"error": "no encontrado"})
         cuerpo = self._cuerpo_json()
         if cuerpo is None:
             return
+        if ruta in ("/api/pc/aprobar", "/api/pc/rechazar"):
+            codigo = cuerpo.get("codigo")
+            ok = pc.aprobar(codigo) if ruta.endswith("aprobar") else pc.rechazar(codigo)
+            auditar({"pc": ruta[8:], "ok": ok})
+            return self._json(200, {"ok": ok})
         if ruta == "/api/chat":
             return self._chat(cuerpo)
         id_ = cuerpo.get("id")
