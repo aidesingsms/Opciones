@@ -244,7 +244,8 @@ class H(BaseHTTPRequestHandler):
         return self._enviar(404, b"no", "text/plain")
 
     def do_POST(self):  # noqa: N802
-        if self.path.split("?")[0] in ("/oficina/narrador/bot/api/parar", "/oficina/narrador/bot/api/reanudar"):  # panel-bot-oficina v1
+        if self.path.split("?")[0] in ("/oficina/narrador/bot/api/parar", "/oficina/narrador/bot/api/reanudar",
+                                       "/oficina/narrador/kalshi/api/parar", "/oficina/narrador/kalshi/api/reanudar"):  # panel-bot-oficina v1 · kalshi-panel v1
             return self._bot_post()
         # Única escritura de la oficina: deja tu aprobación/rechazo para que el lab la aplique.
         if self.path.split("?")[0] != "/oficina/lab/decidir":

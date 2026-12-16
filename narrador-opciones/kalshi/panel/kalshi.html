@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot Kalshi · BTC 15 min</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Orbitron:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* kalshi-panel v1 (estilos del panel del bot de Polymarket) */
+:root{color-scheme:dark;--bg:#061210;--p1:#0e2420;--p2:#0b1c18;--ink:#e8f5ef;--mut:#86a89c;--line:#1d3a33;--up:#3fe08f;--dn:#ff5f7e;--gold:#f2c14e;--acc:#4fd1c5;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+body{background:radial-gradient(900px 500px at 50% -10%,rgb(63 224 143/.10),transparent 60%),var(--bg)}
+main{max-width:1300px;margin:0 auto;padding:12px 12px 40px;display:grid;gap:10px}
+.card{background:linear-gradient(180deg,var(--p1),var(--p2));border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.gold{color:var(--gold)}.sm{font-size:12.5px}
+h1{margin:0;font:800 17px Orbitron,sans-serif;letter-spacing:.04em}h2{margin:0 0 8px;font-size:15px}
+a{color:var(--acc)}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:10px;align-items:center}.brand .sub{font:700 11px Orbitron,sans-serif;color:var(--up);letter-spacing:.08em}
+.state{font:800 20px Orbitron,sans-serif;letter-spacing:.05em;padding:6px 14px;border-radius:10px;border:1px solid var(--line)}
+.state.on{color:var(--up);border-color:var(--up);background:rgb(63 224 143/.10)}
+.state.stop{color:var(--gold);border-color:var(--gold);background:rgb(242 193 78/.10)}
+.state.off,.state.lim{color:var(--dn);border-color:var(--dn);background:rgb(255 95 126/.10)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi .l{font-size:12px;color:var(--mut)}.kpi b{display:block;font:700 22px var(--mono)}.kpi span{font-size:12px;color:var(--mut)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:10px;align-items:start}
+@media(max-width:900px){.row2{grid-template-columns:1fr}}
+.ctrl{display:grid;gap:8px}
+.btn{font:800 16px "IBM Plex Sans",sans-serif;padding:12px;border-radius:10px;border:1px solid;cursor:pointer;background:#0a1a16}
+.btn.stop{color:var(--dn);border-color:var(--dn)}.btn.stop:hover{background:rgb(255 95 126/.12)}
+.btn.go{color:var(--up);border-color:var(--up)}.btn.go:hover{background:rgb(63 224 143/.12)}
+.btn:disabled{opacity:.4;cursor:default}
+.cfg{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px}
+.cfg b{font-family:var(--mono);text-align:right}
+#fig svg{display:block;width:100%;height:auto}
+.brand svg{flex:none;width:38px;height:38px}
+.tw{overflow-x:auto}
+.sub{display:none}.sub td{text-align:left;padding-top:0;color:var(--mut);font-size:12px;white-space:normal}
+@media(max-width:700px){th.ncol,td.nota{display:none}.sub{display:table-row}.opst tr:not(.sub)>:is(:nth-child(2),:nth-child(6),:nth-child(7),:nth-child(8)){display:none}}   /* nota-movil v1 · v2 */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+th{color:var(--mut);font-weight:600}
+td.nota{text-align:left;white-space:normal;color:var(--mut);font-size:12px;min-width:180px}
+.chip{display:inline-block;border-radius:5px;padding:0 6px;font-weight:700;font-size:12px}
+.chip.W{background:rgb(63 224 143/.14);color:var(--up)}.chip.L{background:rgb(255 95 126/.14);color:var(--dn)}.chip.P{color:var(--gold);border:1px solid var(--line)}.chip.N{color:var(--mut);border:1px solid var(--line)}
+pre{margin:0;font:12px/1.5 var(--mono);color:var(--mut);white-space:pre-wrap;max-height:260px;overflow:auto}
+.note{font-size:12px;color:var(--mut);margin:6px 0 0}
+.err{color:var(--dn);font-size:13px}
+.note .num{white-space:normal;word-break:break-all}
+.msg{font-size:13px;min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+<header class="card top">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#0a1a16" stroke="#7fa8ff" stroke-width="2"/><path d="M11 25 L17 17 L22 21 L29 12" fill="none" stroke="#7fa8ff" stroke-width="3" stroke-linecap="round"/></svg>
+    <div><h1>BOT KALSHI · BTC 15 MIN</h1><div class="sub" style="display:block;color:#7fa8ff">MISMAS REGLAS QUE EL DE POLYMARKET · p CON EL OBJETIVO DE KALSHI</div></div></div>
+  <div class="state" id="st">—</div>
+  <div class="sm"><a href="../bot/">Bot de Polymarket →</a> · <a href="../">Narrador BTC →</a></div>
+</header>
+<section class="kpis">
+  <div class="card kpi"><div class="l">Modo</div><b id="k-modo">—</b><span id="k-stop">—</span></div>
+  <div class="card kpi"><div class="l">PnL hoy</div><b id="k-hoy">—</b><span id="k-juego">—</span></div>
+  <div class="card kpi"><div class="l">Llenadas · ganadas</div><b id="k-gan">—</b><span id="k-ac">—</span></div>
+  <div class="card kpi"><div class="l">PnL acumulado</div><b id="k-pnl">—</b><span>desde que arrancó</span></div>
+  <div class="card kpi"><div class="l">Saldo Kalshi</div><b id="k-saldo">—</b><span id="k-lat">—</span></div>
+  <div class="card kpi"><div class="l">p UP ahora</div><b id="k-p">—</b><span id="k-tk">—</span></div>
+</section>
+<div class="row2">
+  <section class="card"><h2>Ventana actual · Kalshi vs Polymarket</h2><div class="tw"><table id="cmp"></table></div>
+    <p class="note">El objetivo de Kalshi es el promedio del índice BRTI en el minuto antes de abrir; el de Polymarket es otro precio de referencia. Por eso la p puede diferir.</p></section>
+  <section class="card ctrl"><h2>Control</h2>
+    <button class="btn stop" id="b-parar">⏸ PARAR (no abre operaciones nuevas)</button>
+    <button class="btn go" id="b-seguir">▶ Reanudar (pide PIN)</button>
+    <div class="msg" id="msg"></div>
+    <p class="note">PARAR no vende lo abierto: el stop y la liquidación siguen funcionando.</p></section>
+</div>
+<section class="card"><h2>Operaciones</h2><div class="tw"><table class="opst" id="ops"></table></div></section>
+<section class="card"><h2>Registro del bot</h2><pre id="log"></pre></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const usd = (x) => (x == null || x === '' || isNaN(+x) ? '—' : (+x >= 0 ? '+' : '−') + '$' + Math.abs(+x).toFixed(2));
+const f2 = (x) => (x == null || x === '' || isNaN(+x) ? '—' : (+x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+function pintar(d) {
+  const E = d.estado || {}, F = E.freno || {}, modo = (E.modo || '—').toUpperCase(), viejo = E.ts ? (Date.now() - E.ts) / 1000 : 1e9;
+  const s = $('st'); s.textContent = viejo > 60 ? 'APAGADO' : d.parado ? 'PARADO' : modo === 'REAL' ? 'OPERANDO · REAL' : 'OPERANDO · PAPEL';
+  s.className = 'state ' + (viejo > 60 ? 'off' : d.parado ? 'stop' : 'on');
+  $('k-modo').textContent = modo; $('k-stop').textContent = 'stop ' + (E.stop_modo || '—');
+  $('k-hoy').textContent = usd(E.pnl_hoy); $('k-hoy').className = +E.pnl_hoy >= 0 ? 'up' : 'dn'; $('k-juego').textContent = 'en juego $' + f2(E.en_juego);
+  $('k-gan').textContent = (F.llenadas ?? 0) + ' · ' + (F.ganadas ?? 0); $('k-ac').textContent = F.acierto != null ? 'acierto ' + Math.round(F.acierto * 100) + '% de ' + F.con_resultado : 'sin resultados aún';
+  $('k-pnl').textContent = usd(F.pnl); $('k-pnl').className = +F.pnl >= 0 ? 'up' : 'dn';
+  $('k-saldo').textContent = typeof E.saldo === 'number' ? '$' + f2(E.saldo) : modo === 'PAPEL' ? 'papel' : '—'; $('k-lat').textContent = viejo < 1e8 ? 'latido hace ' + Math.round(viejo) + ' s' : 'sin latido';
+  $('k-p').textContent = E.p_up != null ? Math.round(E.p_up * 100) + '%' : '—'; $('k-tk').textContent = E.ticker || '—';
+  const P = d.pm || {}, pm = P.pm || {};
+  $('cmp').innerHTML = '<tr><th class="l"></th><th>Kalshi</th><th>Polymarket</th></tr>'
+    + '<tr><td class="l">Objetivo</td><td class="num">' + f2(E.objetivo) + '</td><td class="num">' + f2(P.objetivo) + '</td></tr>'
+    + '<tr><td class="l">Diferencia</td><td class="num" colspan="2">' + (E.objetivo && P.objetivo ? usd(E.objetivo - P.objetivo).replace('$', '$ ') : '—') + '</td></tr>'
+    + '<tr><td class="l">p UP</td><td class="num">' + (E.p_up != null ? (E.p_up * 100).toFixed(1) + '%' : '—') + '</td><td class="num">' + (P.p_up != null ? (P.p_up * 100).toFixed(1) + '%' : '—') + '</td></tr>'
+    + '<tr><td class="l">Precio UP (Polymarket)</td><td class="num">—</td><td class="num">' + (pm.ask != null ? f2(pm.ask) : '—') + '</td></tr>'
+    + '<tr><td class="l">BTC ahora</td><td class="num" colspan="2">' + f2(P.px) + '</td></tr>';
+  const O = (d.ops || []).slice().reverse();
+  $('ops').innerHTML = '<tr><th class="l">Hora</th><th>Modo</th><th>Lado</th><th>p</th><th>Precio</th><th>Cant.</th><th>Costo</th><th>Flujo SÍ / NO</th><th>Resultado</th><th class="ncol l">Nota</th></tr>'
+    + (O.length ? O.map((r) => { const ll = +r.llenado > 0, res = r.pnl !== '' ? (+r.pnl > 0 ? '<span class="chip W">' + usd(r.pnl) + '</span>' : '<span class="chip L">' + usd(r.pnl) + '</span>') : ll ? '<span class="chip P">abierta</span>' : '<span class="chip N">sin orden</span>';
+      return '<tr><td class="l num">' + esc(r.ts_et.slice(5, 16)) + '</td><td>' + esc(r.modo) + '</td><td class="' + (r.lado === 'UP' ? 'up' : 'dn') + '">' + (r.lado === 'UP' ? '↑ UP' : '↓ DOWN') + '</td><td class="num">' + (r.p_kalshi ? Math.round(+r.p_kalshi * 100) + '%' : '—') + '</td><td class="num">' + (ll ? f2(r.precio_prom) : r.ask ? f2(r.ask) : '—') + '</td><td class="num">' + (ll ? esc(r.llenado) : '—') + '</td><td class="num">' + (ll ? '$' + f2(r.costo) : '—') + '</td><td class="num">' + (r.flujo_si_usd !== '' ? '$' + Math.round(+r.flujo_si_usd).toLocaleString('en-US') + ' / $' + Math.round(+r.flujo_no_usd).toLocaleString('en-US') : '—') + '</td><td>' + res + '</td><td class="nota">' + esc(r.nota) + '</td></tr>'
+        + '<tr class="sub"><td colspan="10">' + esc(r.nota) + '</td></tr>'; }).join('') : '<tr><td colspan="10" class="l mut">Todavía no hay operaciones: el bot espera a que la p de Kalshi se bloquee.</td></tr>');
+  $('log').textContent = (d.log || []).slice().reverse().join('');
+}
+async function poll() { try { const r = await fetch('api', { cache: 'no-store', credentials: 'same-origin' }); if (r.ok) pintar(await r.json()); } catch (e) {} }
+async function control(que) {
+  const pin = que === 'reanudar' ? prompt('PIN para reanudar el bot de Kalshi') : '';
+  if (que === 'reanudar' && !pin) return;
+  if (que === 'parar' && !confirm('¿Parar el bot de Kalshi? No abre operaciones nuevas hasta reanudar.')) return;
+  try { const r = await fetch('api/' + que, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) });
+    const d = await r.json().catch(() => ({})); $('msg').textContent = r.ok ? (que === 'parar' ? 'Bot de Kalshi PARADO.' : 'Bot de Kalshi reanudado.') : (d.msg || 'No se pudo (' + r.status + ')'); poll();
+  } catch (e) { $('msg').textContent = 'Sin conexión'; }
+}
+$('b-parar').addEventListener('click', () => control('parar')); $('b-seguir').addEventListener('click', () => control('reanudar'));
+poll(); setInterval(poll, 3000);
+</script>
+</body>
+</html>
