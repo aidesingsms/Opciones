@@ -1,0 +1,31 @@
+# flujo v1 (proyecto aparte: docker compose -p flujo up -d): graba el flujo de órdenes de Webull (operaciones con lado)
+# de SPY, QQQ e IWM para el Narrador del panel. Solo lee del servicio datos. NO envía órdenes ni usa Telegram.
+services:
+  flujo:
+    image: python:3.12-slim
+    container_name: flujo
+    restart: unless-stopped
+    command: ["python", "-u", "/app/flujo.py"]
+    environment:
+      - TZ=America/New_York
+      - PUERTO=8770
+      - DATOS_URL=http://datos:8000/tool
+      - FLUJO_DB=/datos/flujo.db
+      - FLUJO_CONFIG=/datos/config.toml
+    volumes:
+      - ./app:/app:ro
+      - ./datos:/datos
+    cpus: "0.5"
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8770/salud', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    networks:
+      red:
+        aliases: [flujo]
+networks:
+  red:
+    external: true
+    name: opciones_default

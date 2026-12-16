@@ -41,7 +41,7 @@ class Agregador:
         self.umbral = umbral_grande_usd
         self.extra = extra_lados or {}
         self.k_rafaga, self.k_absorcion, self.k_deseq = k_rafaga, k_absorcion, k_deseq
-        self.vistos: dict[str, int] = {}
+        self.vistos: dict[str, list[int]] = {}   # clave -> [ms, veces vista en un mismo lote]
         self.min: dict[int, dict] = {}            # inicio del minuto -> datos
         self.ven: dict[int, list[int]] = {}       # inicio de la ventana de 10 s -> [compra, venta]
         self.ev: list[dict] = []
@@ -52,16 +52,18 @@ class Agregador:
 
     # ------------------------------------------------------------------ entrada
     def agregar(self, ticks: list[dict]) -> int:
-        nuevos = []
+        nuevos, en_lote = [], {}
         for x in ticks:
             try:
                 t, p, v, s = int(x["time"]), float(x["price"]), float(x["volume"]), str(x.get("side", "N"))
             except (KeyError, TypeError, ValueError):
                 continue
             k = f"{t}|{p}|{v}|{s}"
-            if k in self.vistos:
+            en_lote[k] = en_lote.get(k, 0) + 1           # operaciones idénticas (misma hora, precio, volumen y lado) cuentan aparte
+            visto = self.vistos.setdefault(k, [t, 0])
+            if en_lote[k] <= visto[1]:
                 continue
-            self.vistos[k] = t
+            visto[1] += 1
             nuevos.append((t, p, v, lado(s, self.extra)))
         if self.lotes and len(ticks) >= LOTE_LLENO and len(nuevos) == len(ticks):
             viejo = min(t for t, *_ in nuevos)
@@ -158,7 +160,7 @@ class Agregador:
     def _recortar(self) -> None:
         lim = self.ultimo - MEMORIA_VISTOS
         if len(self.vistos) > 20000:
-            self.vistos = {k: t for k, t in self.vistos.items() if t >= lim}
+            self.vistos = {k: tc for k, tc in self.vistos.items() if tc[0] >= lim}
         viejo = self.ultimo - DOS_DIAS
         for m in [x for x in self.min if x < viejo]:
             del self.min[m]

@@ -1,0 +1,14 @@
+# flujo v1 — copia en datos/config.toml (se lee al arrancar el servicio)
+tickers = ["SPY", "QQQ", "IWM"]
+intervalo_seg = 4            # una consulta get_stock_tick por ticker en cada vuelta
+dias_guardar = 10
+umbral_grande_otros = 250000
+
+[umbral_grande_usd]          # operación GRANDE: precio × acciones
+SPY = 1000000
+QQQ = 1000000
+IWM = 500000
+
+[lados]                      # G y L de Webull: neutro (0) hasta comprobarlos (estudios/lados_gl.py)
+G = 0
+L = 0

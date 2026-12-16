@@ -36,6 +36,14 @@ class Agregar(unittest.TestCase):
         self.assertEqual(ag.agregar(lote), 2)
         self.assertEqual(ag.agregar(lote), 0)
 
+    def test_iguales_en_el_lote(self):
+        ag = Agregador("SPY", 1e6)
+        lote = [tk(T0 + 1, 690, 100), tk(T0 + 1, 690, 100), tk(T0 + 2, 690, 5)]
+        self.assertEqual(ag.agregar(lote), 3)
+        self.assertEqual(ag.velas(0)[0]["compra"], 205)
+        self.assertEqual(ag.agregar(lote + [tk(T0 + 1, 690, 100)]), 1)   # tercera igual: nueva
+        self.assertEqual(ag.velas(0)[0]["compra"], 305)
+
     def test_velas_delta(self):
         ag = Agregador("SPY", 1e6)
         ag.agregar([tk(T0 + i, 690, 100) for i in range(3)] + [tk(T0 + 5, 690.1, 50, "S"), tk(T0 + 6, 690, 10, "N")])
