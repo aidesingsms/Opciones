@@ -135,7 +135,7 @@
     const B = conVivo(v.velas), n = B.length; ctx.font = '12px ' + MONO; ctx.fillStyle = COL.mu;
     if (!n) { ctx.fillText('Sin velas todavía', 20, 30); return; }
     const AX = 66, PB = 20, wP = W - AX, hP = H - PB;
-    if (!S.vista) { const iSel = S.sel ? B.findIndex((b) => b.t >= S.sel.t_ign) : -1, ancho = Math.min(n, W < 560 ? 60 : 110); S.vista = { fin: iSel >= 0 ? Math.min(n + 3, Math.max(iSel + ancho * 0.45, ancho)) : n + 3, ancho }; }
+    if (!S.vista) { const iSel = S.sel ? B.findIndex((b) => b.t >= S.sel.t_ign) : -1, ancho = Math.min(n, W < 560 ? 60 : 110); S.vista = { fin: iSel >= 0 && B[iSel].dia === B[n - 1].dia /* pre v1: señal de otro día → mostrar lo último */ ? Math.min(n + 3, Math.max(iSel + ancho * 0.45, ancho)) : n + 3, ancho }; }
     const vi = S.vista, ini = vi.fin - vi.ancho, bw = wP / vi.ancho, X = (i) => (i - ini + 0.5) * bw, enV = (i) => i >= ini - 1 && i <= vi.fin + 1;
     const vis = B.filter((_, i) => enV(i)); if (!vis.length) return;
     let mn = Math.min(...vis.map((b) => Math.min(b.l, b.bb ? b.bb[2] : b.l))), mx = Math.max(...vis.map((b) => Math.max(b.h, b.bb ? b.bb[1] : b.h)));
