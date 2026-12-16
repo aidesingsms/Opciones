@@ -47,3 +47,36 @@ test('vacios', () => {
   assert.equal(Q.textoVacio('noticias'), 'Sin noticias en las últimas 24 h.');
   assert.equal(Q.textoVacio('agenda'), 'Sin eventos esta semana.');
 });
+
+const IND0 = { bb: true, vwap: true, vol: true, vp: true, ob: true, ema9: false, ema21: false, ema50: false, sma200: false, vwapc: false, rsi: false, macd: false, atr: false };
+
+test('modos', () => {
+  const Q = cargar();
+  const r = Q.aplicarModo('niveles', IND0);
+  assert.deepEqual(Object.keys(r).filter((k) => r[k]).sort(), ['ob', 'vp', 'vwap']);
+  assert.equal(IND0.bb, true, 'no muta el objeto original');
+  assert.equal(Q.modoActual(r), 'niveles');
+});
+
+test('modoPersonal', () => {
+  const Q = cargar();
+  const r = Object.assign({}, Q.aplicarModo('niveles', IND0), { ema9: true });
+  assert.equal(Q.modoActual(r), 'personal');
+});
+
+test('medirValores', () => {
+  const Q = cargar();
+  const m = Q.medir(600, 603, 1.5);
+  assert.equal(m.dif, 3);
+  assert.ok(Math.abs(m.pct - 0.5) < 1e-9);
+  assert.equal(m.atr, 2);
+  assert.equal(Q.medir(600, 597, null).atr, null);
+});
+
+test('medirReinicio', () => {
+  const Q = cargar();
+  Q.MED.p1 = 600;
+  Q.medirReset();
+  assert.equal(Q.MED.p1, null);
+  assert.equal(Q.MED.p2, null);
+});

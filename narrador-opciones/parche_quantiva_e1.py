@@ -32,7 +32,18 @@ const QE1 = (() => {
     return [...dias.keys()].sort().map((dia) => ({ dia, eventos: dias.get(dia) }));
   }
   const textoVacio = (p) => VACIO[p] || '';
-  return { historialAgregar, agruparAgenda, textoVacio, diaET };
+  // Modos: vistas listas que encienden solo sus indicadores (el resto queda apagado)
+  const MODOS = { facil: { bb: 1, vwap: 1, vol: 1 }, flujo: { vol: 1, vp: 1, vwap: 1 }, niveles: { vp: 1, vwap: 1, ob: 1 } };
+  const aplicarModo = (nombre, ind) => Object.fromEntries(Object.keys(ind).map((k) => [k, !!(MODOS[nombre] || {})[k]]));
+  function modoActual(ind) {
+    for (const k of Object.keys(MODOS)) { const m = aplicarModo(k, ind); if (Object.keys(ind).every((x) => !!ind[x] === m[x])) return k; }
+    return 'personal';
+  }
+  // Medir distancia entre dos precios
+  const MED = { p1: null, p2: null, alBorrar: null };
+  function medir(p1, p2, atr5) { const dif = p2 - p1; return { dif, pct: dif / p1 * 100, atr: atr5 ? dif / atr5 : null }; }
+  function medirReset() { MED.p1 = null; MED.p2 = null; if (MED.alBorrar) MED.alBorrar(); }
+  return { historialAgregar, agruparAgenda, textoVacio, diaET, MODOS, aplicarModo, modoActual, MED, medir, medirReset };
 })();
 if (typeof document !== 'undefined') (() => {
   const PEST = [['tecuento', 'Te cuento'], ['avisos', 'Avisos'], ['noticias', 'Noticias'], ['agenda', 'Agenda']];
@@ -91,6 +102,70 @@ if (typeof document !== 'undefined') (() => {
     if (S.narr && S.narr.key === key && antes !== key) { st.hist = QE1.historialAgregar(st.hist, { at: Date.now(), title, text, key }); if (st.tab === 'tecuento') pintar(); }
   };
   pintar(); cargar(); setInterval(cargar, 3000);
+})();
+if (typeof document !== 'undefined') (() => {   // Modos, Medir y miedo y codicia
+  const NOM = { facil: ['Fácil', 'Velas, Bollinger, VWAP y volumen'], flujo: ['Flujo', 'Volumen, perfil de volumen y VWAP'],
+    niveles: ['Niveles', 'Perfil de volumen, VWAP y order blocks'], personal: ['Personal', 'Lo que elegiste en Indicadores'] };
+  const css = document.createElement('style');
+  css.textContent = '#modm button{display:grid;text-align:left;min-height:0;padding:5px 8px;gap:1px}#modm button small{color:var(--muted);font-size:11px}'
+    + '#modm button[aria-pressed=true]{border-color:var(--accent)}#medb[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}'
+    + '#qmed{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#qfg{margin-left:auto;font-size:12px;color:var(--muted)}#qfg b{color:var(--ink)}';
+  document.head.append(css);
+  // menú Modos
+  const w = el('span', 'indw'), b = el('button'), m = el('div', 'indm'); m.id = 'modm'; m.hidden = true; b.setAttribute('aria-expanded', 'false'); w.append(b, m);
+  $('indb').parentNode.before(w);
+  const etiqueta = () => { b.textContent = 'Modo: ' + NOM[QE1.modoActual(IND)][0] + ' ▾'; };
+  function pintarModos() {
+    const act = QE1.modoActual(IND); m.replaceChildren();
+    for (const k of Object.keys(QE1.MODOS)) {
+      const o = el('button'); o.setAttribute('aria-pressed', String(k === act)); o.append(el('b', null, NOM[k][0]), el('small', null, NOM[k][1]));
+      o.addEventListener('click', () => { Object.assign(IND, QE1.aplicarModo(k, IND)); guardarInd(); m.hidden = true; b.setAttribute('aria-expanded', 'false'); etiqueta(); render(); });
+      m.append(o);
+    }
+    if (act === 'personal') m.append(el('div', 'note', NOM.personal[1] + '.'));
+  }
+  b.addEventListener('click', (e) => { e.stopPropagation(); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); if (!m.hidden) pintarModos(); });
+  document.addEventListener('click', (e) => { if (!w.contains(e.target)) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
+  // Medir
+  const mb = el('button', null, '📏 Medir'); mb.id = 'medb'; mb.setAttribute('aria-pressed', 'false'); mb.title = 'Toca dos precios en el gráfico'; w.after(mb);
+  const NS = 'http://www.w3.org/2000/svg', capa = document.createElementNS(NS, 'svg'); capa.id = 'qmed'; capa.setAttribute('aria-hidden', 'true'); $('fig').append(capa);
+  let activo = false, vista = '';
+  QE1.MED.alBorrar = () => { capa.replaceChildren(); };
+  const atr5 = () => { const B = agg(S.bars, 5); const a = atrArr(B); return a.length ? a[a.length - 1] : null; };
+  function dibujar() {
+    const C = S.chart; capa.replaceChildren(); if (!C || QE1.MED.p1 == null) return;
+    const d3s = d3.select(capa).attr('viewBox', `0 0 ${C.W} ${C.H}`), col = '#f2c14e', y1 = C.y(QE1.MED.p1);
+    d3s.append('line').attr('x1', C.x0).attr('x2', C.xa).attr('y1', y1).attr('y2', y1).attr('stroke', col).attr('stroke-dasharray', '2 3');
+    if (QE1.MED.p2 == null) return;
+    const y2 = C.y(QE1.MED.p2), r = QE1.medir(QE1.MED.p1, QE1.MED.p2, atr5()), sg = r.dif >= 0 ? '+' : '−';
+    d3s.append('line').attr('x1', C.x0).attr('x2', C.xa).attr('y1', y2).attr('y2', y2).attr('stroke', col).attr('stroke-dasharray', '2 3');
+    const xm = C.xa - 70; d3s.append('line').attr('x1', xm).attr('x2', xm).attr('y1', y1).attr('y2', y2).attr('stroke', col).attr('stroke-width', 2);
+    const txt = sg + '$' + f2(Math.abs(r.dif)) + ' · ' + sg + Math.abs(r.pct).toFixed(2) + ' %' + (r.atr != null ? ' · ' + Math.abs(r.atr).toFixed(1) + ' ATR 5m' : '');
+    d3s.append('text').attr('x', xm - 6).attr('y', (y1 + y2) / 2 + 4).attr('text-anchor', 'end').attr('font-size', 12).attr('font-weight', 700).attr('font-family', 'var(--display)').attr('fill', col).text(txt);
+  }
+  const apagar = () => { activo = false; mb.setAttribute('aria-pressed', 'false'); };
+  mb.addEventListener('click', () => { if (activo) { apagar(); QE1.medirReset(); return; } QE1.medirReset(); activo = true; mb.setAttribute('aria-pressed', 'true'); });
+  $('fig').addEventListener('click', (e) => {
+    const C = S.chart; if (!activo || !C) return;
+    const r = $('fig').getBoundingClientRect(), py = (e.clientY - r.top) * (C.H / r.height); if (py < C.top || py > C.bot) return;
+    const p = C.y.invert(py);
+    if (QE1.MED.p1 == null || QE1.MED.p2 != null) { QE1.MED.p1 = p; QE1.MED.p2 = null; } else { QE1.MED.p2 = p; apagar(); }
+    dibujar();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (activo || QE1.MED.p1 != null)) { apagar(); QE1.medirReset(); } });
+  // miedo y codicia (índice de Webull: solo en el panel)
+  const fg = el('span'); fg.id = 'qfg'; fg.hidden = true; $('vivost').after(fg);
+  const GRADO = { 'extreme fear': 'miedo extremo', fear: 'miedo', neutral: 'neutral', greed: 'codicia', 'extreme greed': 'codicia extrema' };
+  function miedo() {
+    const s = S.ctx && S.ctx.sentimiento; if (window.ACADEMIA || !s || s.indice == null) { fg.hidden = true; return; }
+    fg.hidden = false; fg.replaceChildren('Miedo y codicia ', el('b', null, String(Math.round(+s.indice))), ' · ' + (GRADO[String(s.grado || '').toLowerCase()] || String(s.grado || '').toLowerCase()));
+  }
+  setInterval(() => {
+    const v = S.tk + '|' + S.tf; if (v !== vista) { if (vista) { apagar(); QE1.medirReset(); } vista = v; }
+    if (QE1.MED.p1 != null) dibujar();
+    etiqueta(); miedo();
+  }, 700);
+  etiqueta(); miedo();
 })();
 """ + FIN + "\n"
 
