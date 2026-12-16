@@ -206,6 +206,8 @@ class H(BaseHTTPRequestHandler):
         ruta = self.path.split("?")[0]
         if ruta == "/oficina/longshort" or ruta.startswith("/oficina/longshort/"):  # longshort v1
             return self._longshort()
+        if ruta.startswith("/oficina/flujo/"):  # flujo-ruta v1
+            return self._flujo()
         if ruta == "/oficina/radar" or ruta.startswith("/oficina/radar/"):  # radar v1
             return self._radar()
         if ruta == "/oficina/kronos" or ruta.startswith("/oficina/kronos/"):  # kronos-pagina v1
@@ -400,6 +402,17 @@ class H(BaseHTTPRequestHandler):
         except Exception as ex:  # noqa: BLE001
             return self._enviar(502, json.dumps({"error": f"Long Short BTC sin respuesta: {ex}"}).encode(),
                                 "application/json")
+
+    def _flujo(self):
+        """Pasa la API del servicio flujo (operaciones con lado de Webull, solo lectura). flujo-ruta v1"""
+        url = os.environ.get("FLUJO_URL", "http://flujo:8770") + self.path
+        try:
+            with urllib.request.urlopen(url, timeout=10) as r:
+                return self._enviar(r.status, r.read(), r.headers.get("Content-Type", "application/json"))
+        except urllib.error.HTTPError as e:
+            return self._enviar(e.code, e.read(), "application/json")
+        except Exception:  # noqa: BLE001
+            return self._enviar(502, json.dumps({"error": "flujo sin respuesta"}).encode(), "application/json")
 
     def _radar(self):
         """Pasa la página y la API del Radar de rupturas de 3 min (servicio 'radar', solo lectura). radar v1"""
