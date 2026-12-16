@@ -87,3 +87,17 @@ test('agendaSoloImportantes', () => {
   assert.deepEqual(Array.from(Q.soloImportantes(ev), (e) => e.nombre), ['a', 'c']);
   assert.equal(Q.soloImportantes(null).length, 0);
 });
+
+test('traducirEvento', () => {
+  const Q = cargar();
+  assert.equal(Q.traducirEvento('Core CPI MM, SA'), 'IPC subyacente m/m, SA');
+  assert.equal(Q.traducirEvento('Non-Farm Payrolls'), 'Nóminas no agrícolas');
+  assert.equal(Q.traducirEvento('Initial Jobless Clm'), 'Solicitudes iniciales de desempleo');
+  assert.equal(Q.traducirEvento('Retail Sales Ex-Autos MM'), 'Ventas minoristas sin autos m/m');
+  assert.equal(Q.traducirEvento('FOMC Decision Fed Funds Tgt Rate'), 'Fed (FOMC): decisión de tasas');
+  assert.equal(Q.traducirEvento("US Federal Reserve's Federal Open Market Committee (FOMC) starts its two-day meeting on interest rates."), 'Fed (FOMC): empieza la reunión de tasas');
+  assert.equal(Q.traducirEvento('Federal Reserve Chair Kevin Warsh holds a news conference.'), 'Fed: conferencia de prensa de Kevin Warsh');
+  assert.equal(Q.traducirEvento('Federal Reserve Vice Chair for Supervision Michelle Bowman testifies before the Senate Committee on Banking, Housing'), 'Fed: Michelle Bowman testifica ante el Congreso');
+  assert.equal(Q.traducirEvento('Federal Reserve Board Governor Lisa Cook speaks on "Continuous Improvement"'), 'Fed: habla Lisa Cook');
+  assert.equal(Q.traducirEvento('Algo raro sin regla'), 'Algo raro sin regla');
+});

@@ -32,6 +32,29 @@ const QE1 = (() => {
     return [...dias.keys()].sort().map((dia) => ({ dia, eventos: dias.get(dia) }));
   }
   const textoVacio = (p) => VACIO[p] || '';
+  // agenda en español: reglas fijas para los eventos más comunes (sin IA, costo $0); lo desconocido queda igual
+  const PERSONA = /(?:Chair(?:person)?|Vice Chair(?: for Supervision)?|Governor|President)\s+([A-Z][a-z]+(?:\s+[A-Z]\.)?\s+[A-Z][a-z]+)/;
+  const PALABRAS = [[/Core CPI/g, 'IPC subyacente'], [/Cleveland Fed CPI/g, 'IPC Fed Cleveland'], [/\bCPI\b/g, 'IPC'], [/Core PCE/g, 'PCE subyacente'], [/\bPPI\b/g, 'IPP'],
+    [/Non-Farm Payrolls/g, 'Nóminas no agrícolas'], [/Unemployment Rate/g, 'Tasa de desempleo'], [/Initial Jobless Clm/g, 'Solicitudes iniciales de desempleo'],
+    [/ADP National Employment/g, 'Empleo ADP'], [/ADP Weekly NER Pulse/g, 'ADP semanal (empleo)'], [/EIA Wkly Crude Stk/g, 'Inventarios de crudo EIA'],
+    [/Retail Sales/g, 'Ventas minoristas'], [/Ex-Autos/g, 'sin autos'], [/ISM Manufacturing PMI/g, 'PMI manufacturero ISM'], [/ISM N-Mfg PMI/g, 'PMI de servicios ISM'],
+    [/JOLTS Job Openings/g, 'Vacantes JOLTS'], [/\bGDP\b/g, 'PIB'], [/Consumer Confidence/g, 'Confianza del consumidor'], [/U Mich Sentiment/g, 'Sentimiento U. Michigan'],
+    [/Existing Home Sales/g, 'Venta de viviendas usadas'], [/New Home Sales/g, 'Venta de viviendas nuevas'], [/Durable Goods/g, 'Bienes duraderos'],
+    [/Philly Fed/g, 'Fed Filadelfia'], [/Average Earnings/g, 'Salario promedio'], [/Price Index/g, 'índice de precios'], [/\bPrelim\b/g, 'preliminar'],
+    [/\bF(?:i)?nal\b/g, 'final'], [/\bMM\b/g, 'm/m'], [/\bYY\b/g, 'a/a']];
+  function traducirEvento(n) {
+    const t = String(n || '');
+    if (/FOMC/.test(t) && /starts/i.test(t)) return 'Fed (FOMC): empieza la reunión de tasas';
+    if (/FOMC/.test(t) && /(announces|Decision)/i.test(t)) return 'Fed (FOMC): decisión de tasas';
+    if (/^(\(.*?\)\s*)?(U\.?S\.? )?Federal Reserve/.test(t)) {
+      const p = (t.match(PERSONA) || [])[1];
+      if (/news conference/i.test(t)) return 'Fed: conferencia de prensa' + (p ? ' de ' + p : ' del presidente');
+      if (p && /testifies/i.test(t)) return 'Fed: ' + p + ' testifica ante el Congreso';
+      if (p) return 'Fed: habla ' + p;
+      return t;
+    }
+    return PALABRAS.reduce((x, [re, es]) => x.replace(re, es), t);
+  }
   const soloImportantes = (ev) => (ev || []).filter((e) => /^(alto|medio)$/i.test(e.impacto || ''));   // agenda: sin impacto bajo
   // Modos: vistas listas que encienden solo sus indicadores (el resto queda apagado)
   const MODOS = { facil: { bb: 1, vwap: 1, vol: 1 }, flujo: { vol: 1, vp: 1, vwap: 1 }, niveles: { vp: 1, vwap: 1, ob: 1 } };
@@ -44,7 +67,7 @@ const QE1 = (() => {
   const MED = { p1: null, p2: null, alBorrar: null };
   function medir(p1, p2, atr5) { const dif = p2 - p1; return { dif, pct: dif / p1 * 100, atr: atr5 ? dif / atr5 : null }; }
   function medirReset() { MED.p1 = null; MED.p2 = null; if (MED.alBorrar) MED.alBorrar(); }
-  return { historialAgregar, agruparAgenda, textoVacio, diaET, soloImportantes, MODOS, aplicarModo, modoActual, MED, medir, medirReset };
+  return { historialAgregar, agruparAgenda, textoVacio, diaET, soloImportantes, traducirEvento, MODOS, aplicarModo, modoActual, MED, medir, medirReset };
 })();
 if (typeof document !== 'undefined') (() => {
   const PEST = [['tecuento', 'Te cuento'], ['avisos', 'Avisos'], ['noticias', 'Noticias'], ['agenda', 'Agenda']];
@@ -83,7 +106,7 @@ if (typeof document !== 'undefined') (() => {
     const nomDia = (d) => d === hoy ? 'HOY' : new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z')).toUpperCase();
     for (const d of g) {
       out.push(el('div', 'qdia', nomDia(d.dia)));
-      out.push(lista(d.eventos.map((e) => fila(hora(e.t), e.nombre, [e.previo != null && e.previo !== '' ? 'previo ' + e.previo : '', e.pronostico ? 'pronóstico ' + e.pronostico : '', e.real ? 'real ' + e.real : ''].filter(Boolean).join(' · '), /alto/i.test(e.impacto || '') ? 'alto' : null)), ''));
+      out.push(lista(d.eventos.map((e) => fila(hora(e.t), QE1.traducirEvento(e.nombre), [e.previo != null && e.previo !== '' ? 'previo ' + e.previo : '', e.pronostico ? 'pronóstico ' + e.pronostico : '', e.real ? 'real ' + e.real : ''].filter(Boolean).join(' · '), /alto/i.test(e.impacto || '') ? 'alto' : null)), ''));
     }
     pan.replaceChildren(...(out.length ? out : [lista([], QE1.textoVacio('agenda'))]));
   }
