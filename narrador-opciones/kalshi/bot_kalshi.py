@@ -470,11 +470,15 @@ def main():
         log.info("Saldo en Kalshi: $%.2f", d.get("balance", 0) / 100)
     b = Bot(api=api)
     log.info("Bot Kalshi iniciado · modo %s · $%s/op · stop %s · precio %.2f–%.2f", C["modo"].upper(), C["usd_por_op"], C["stop_modo"], C["precio_min"], C["precio_max"])
+    avisado = False
     while True:
         try:
             C = cfg()
-            if C["modo"] == "real" and api is None:
-                log.warning("modo real pedido en caliente: reinicia con correr.sh para cargar la clave"); C["modo"] = "papel"
+            if C["modo"] == "real" and api is None:   # sigue en papel hasta reiniciar con la clave (avisa una sola vez)
+                if not avisado:
+                    log.warning("modo real pedido: reinicia con correr.sh bot_kalshi.py para cargar la clave; mientras tanto sigue en papel")
+                    avisado = True
+                C["modo"] = "papel"
             b.vuelta(C)
             b.latido(C)
         except Exception as e:  # noqa: BLE001
