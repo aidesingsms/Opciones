@@ -7,6 +7,7 @@ en POST (anti-CSRF), límites de uso y registro de auditoría de cada petición.
 """
 import json
 import os
+import re
 import threading
 import time
 from datetime import date
@@ -14,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import anthropic
 
+import acciones
 import cerebro
 
 PUERTO = int(os.environ.get("PUERTO", "8800"))
@@ -22,6 +24,7 @@ WEB = os.path.join(AQUI, "web")
 DATOS = os.environ.get("DATOS_DIR", "/datos")
 AUDITORIA = os.path.join(DATOS, "auditoria.jsonl")
 PREFIJO = "/pacheco"
+ID_ACCION = re.compile(r"^[0-9a-f]{8}$")
 MAX_TEXTO = 500
 MAX_HISTORIAL = 6
 TOPE_DIARIO = int(os.environ.get("PACHECO_TOPE_DIARIO", "300"))
@@ -119,30 +122,58 @@ class Manejador(BaseHTTPRequestHandler):
             return self._json(200, est)
         self._json(404, {"error": "no encontrado"})
 
-    def do_POST(self):
-        if self._ruta() != "/api/chat":
-            return self._json(404, {"error": "no encontrado"})
+    def _cuerpo_json(self):
+        """Lee el JSON del POST; devuelve None (y ya respondió) si algo está mal."""
         if self.headers.get("X-Pacheco") != "1":
-            return self._json(403, {"error": "petición no permitida"})
+            self._json(403, {"error": "petición no permitida"})
+            return None
         try:
             largo = int(self.headers.get("Content-Length", "0"))
             if not 0 < largo <= 8000:
                 raise ValueError
             cuerpo = json.loads(self.rfile.read(largo))
-            texto = cuerpo["texto"].strip()[:MAX_TEXTO]
-            if not texto:
+            if not isinstance(cuerpo, dict):
                 raise ValueError
-        except (ValueError, KeyError, TypeError, AttributeError):
+            return cuerpo
+        except (ValueError, TypeError):
+            self._json(400, {"error": "petición inválida"})
+            return None
+
+    def do_POST(self):
+        ruta = self._ruta()
+        if ruta not in ("/api/chat", "/api/confirmar", "/api/cancelar"):
+            return self._json(404, {"error": "no encontrado"})
+        cuerpo = self._cuerpo_json()
+        if cuerpo is None:
+            return
+        if ruta == "/api/chat":
+            return self._chat(cuerpo)
+        id_ = cuerpo.get("id")
+        if not isinstance(id_, str) or not ID_ACCION.match(id_):
+            return self._json(400, {"error": "id inválido"})
+        if ruta == "/api/cancelar":
+            auditar({"cancelada": id_})
+            return self._json(200, {"ok": acciones.cancelar(id_)})
+        via = cuerpo.get("via")
+        resultado = acciones.confirmar(id_, via)
+        auditar({"confirmacion": id_, "via": via, "resultado": resultado})
+        self._json(200, resultado)
+
+    def _chat(self, cuerpo):
+        texto = cuerpo.get("texto")
+        if not isinstance(texto, str) or not texto.strip():
             return self._json(400, {"error": "texto inválido"})
+        texto = texto.strip()[:MAX_TEXTO]
         if not hay_cupo():
             return self._json(429, {"error": "demasiadas preguntas, espera un momento"})
         try:
-            respuesta, usadas = cerebro.preguntar(texto, historial_valido(cuerpo.get("historial")))
+            respuesta, usadas, propuesta = cerebro.preguntar(texto, historial_valido(cuerpo.get("historial")))
         except anthropic.APIError as e:
             auditar({"texto": texto, "error": type(e).__name__})
             return self._json(502, {"error": "no pude consultar al cerebro ahora"})
-        auditar({"texto": texto, "herramientas": usadas, "respuesta": respuesta[:300]})
-        self._json(200, {"respuesta": respuesta})
+        auditar({"texto": texto, "herramientas": usadas, "respuesta": respuesta[:300],
+                 "propuesta": propuesta and {k: propuesta[k] for k in ("id", "accion", "servicio", "nivel")}})
+        self._json(200, {"respuesta": respuesta, "pendiente": propuesta})
 
 
 if __name__ == "__main__":
