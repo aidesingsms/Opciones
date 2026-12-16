@@ -1876,7 +1876,7 @@ const QE1 = (() => {
     [/Retail Sales/g, 'Ventas minoristas'], [/Ex-Autos/g, 'sin autos'], [/ISM Manufacturing PMI/g, 'PMI manufacturero ISM'], [/ISM N-Mfg PMI/g, 'PMI de servicios ISM'],
     [/JOLTS Job Openings/g, 'Vacantes JOLTS'], [/\bGDP\b/g, 'PIB'], [/Consumer Confidence/g, 'Confianza del consumidor'], [/U Mich Sentiment/g, 'Sentimiento U. Michigan'],
     [/Existing Home Sales/g, 'Venta de viviendas usadas'], [/New Home Sales/g, 'Venta de viviendas nuevas'], [/Durable Goods/g, 'Bienes duraderos'],
-    [/Philly Fed/g, 'Fed Filadelfia'], [/Average Earnings/g, 'Salario promedio'], [/Price Index/g, 'índice de precios'], [/\bPrelim\b/g, 'preliminar'],
+    [/Final Demand/g, 'demanda final'], [/ex ?Food\/Energy\/Tr/g, 'sin alimentos/energía/comercio'], [/ex ?Food\/Energy/g, 'sin alimentos/energía'], [/Philly Fed/g, 'Fed Filadelfia'], [/Average Earnings/g, 'Salario promedio'], [/Price Index/g, 'índice de precios'], [/\bPrelim\b/g, 'preliminar'],
     [/\bF(?:i)?nal\b/g, 'final'], [/\bMM\b/g, 'm/m'], [/\bYY\b/g, 'a/a']];
   function traducirEvento(n) {
     const t = String(n || '');

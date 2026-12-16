@@ -99,5 +99,7 @@ test('traducirEvento', () => {
   assert.equal(Q.traducirEvento('Federal Reserve Chair Kevin Warsh holds a news conference.'), 'Fed: conferencia de prensa de Kevin Warsh');
   assert.equal(Q.traducirEvento('Federal Reserve Vice Chair for Supervision Michelle Bowman testifies before the Senate Committee on Banking, Housing'), 'Fed: Michelle Bowman testifica ante el Congreso');
   assert.equal(Q.traducirEvento('Federal Reserve Board Governor Lisa Cook speaks on "Continuous Improvement"'), 'Fed: habla Lisa Cook');
+  assert.equal(Q.traducirEvento('PPI Final Demand MM'), 'IPP demanda final m/m');
+  assert.equal(Q.traducirEvento('PPI exFood/Energy YY'), 'IPP sin alimentos/energía a/a');
   assert.equal(Q.traducirEvento('Algo raro sin regla'), 'Algo raro sin regla');
 });
