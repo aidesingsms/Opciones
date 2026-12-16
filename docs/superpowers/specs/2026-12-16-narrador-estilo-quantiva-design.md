@@ -1,6 +1,6 @@
 # Narrador estilo Quantiva (Academy + panel) — diseño
 
-Fecha: 2026-12-16 · Pedido de Orlando · Estado: borrador para aprobar
+Fecha: 2026-12-16 · Pedido de Orlando · Estado: aprobado por Orlando (16-dic)
 
 ## Intención
 
@@ -108,9 +108,9 @@ Se elige 2: es como `radar` y `simulador` (servicio aparte, lectura, sin tocar m
   públicos: se pueden mostrar en Academy.
 - Ticker "BTC" en el Narrador (panel y Academy) con esas capas.
 - **Juego ¿sube o baja?**: rondas fijas (p. ej. 9:30 y 13:00 ET, cierre 1 h después) para
-  SPY y BTC. El usuario elige; se compara con el Narrador, con "el mono" (moneda al aire
-  con las mismas reglas) y, si se quiere, con 1–3 IAs consultadas por API con tope
-  diario de costo. Ranking por usuario de Discord en Academy. Base en `flujo/datos`.
+  SPY y BTC. El usuario elige; se compara con el Narrador y con "el mono" (moneda al aire
+  con las mismas reglas). **Sin IAs** (decisión de Orlando, 16-dic: costo $0).
+  Ranking por usuario de Discord en Academy. Base en `flujo/datos`.
 
 ## Restricciones
 
