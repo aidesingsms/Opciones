@@ -178,38 +178,55 @@ function hablar(texto) {
 
 /* ---------- Voz: entrada (reconocimiento del navegador) ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, escuchando = false;
+const SILENCIO_MS = 1500;                         // sin voz nueva durante este tiempo = frase terminada
+let rec = null, escuchando = false, pendiente = "", temporizador = null;
+const ERRORES_MIC = {"not-allowed": "No tengo permiso del micrófono. En Chrome toca el candado junto a la dirección, Permisos, Micrófono, Permitir.",
+  "service-not-allowed": "Chrome no deja usar el reconocimiento de voz aquí. Revisa los permisos del micrófono.",
+  "audio-capture": "No encuentro un micrófono.", "network": "El reconocimiento de voz necesita internet."};
+function entregar() {                             // manda lo escuchado, una sola vez
+  clearTimeout(temporizador);
+  const txt = pendiente.trim(); pendiente = "";
+  if (txt) alTerminarFrase(txt);
+}
 function empezarEscucha() {
   if (!SR || escuchando) return;
   rec = new SR(); rec.lang = "es-US"; rec.interimResults = true; rec.continuous = $("siempre").checked;
   rec.onstart = () => { escuchando = true; $("mic").classList.add("activo"); poner("escuchando"); };
   rec.onresult = ev => {
     const res = ev.results[ev.results.length - 1], txt = res[0].transcript.trim();
-    $("texto").value = txt;
-    if (res.isFinal) alTerminarFrase(txt);
+    pendiente = txt; $("texto").value = txt;
+    clearTimeout(temporizador);
+    if (res.isFinal) entregar(); else temporizador = setTimeout(entregar, SILENCIO_MS);
   };
   rec.onend = () => {
     escuchando = false; $("mic").classList.remove("activo");
+    entregar();                                   // Android a veces corta sin marcar "final"
     if (modo === "escuchando") poner("listo");
     if ($("siempre").checked && modo === "listo") setTimeout(empezarEscucha, 400);
   };
-  rec.onerror = () => {};
+  rec.onerror = e => {
+    if (ERRORES_MIC[e.error]) { $("siempre").checked = false; mostrar("el", ERRORES_MIC[e.error]); }
+    else if (e.error !== "no-speech" && e.error !== "aborted") mostrar("el", "Error del micrófono: " + e.error);
+  };
   try { rec.start(); } catch (_) {}
 }
-function detenerEscucha() { if (rec && escuchando) { rec.onend = null; rec.abort(); escuchando = false; $("mic").classList.remove("activo"); } }
+function detenerEscucha() {
+  clearTimeout(temporizador); pendiente = "";
+  if (rec && escuchando) { rec.onend = null; rec.abort(); escuchando = false; $("mic").classList.remove("activo"); }
+}
 function alTerminarFrase(txt) {
   let consulta = txt;
-  if ($("siempre").checked) {                    // modo manos libres: solo responde si dices «Pacheco»
+  if ($("siempre").checked) {                    // manos libres: solo responde si dices «Pacheco»
     const i = txt.toLowerCase().indexOf("pacheco");
-    if (i < 0) return;
+    if (i < 0) { $("texto").value = ""; return; }
     consulta = txt.slice(i + 7).replace(/^[\s,.:;¡!¿?]+/, "");
-    if (!consulta) { $("texto").value = ""; return hablar("Dime."); }
+    if (!consulta) { $("texto").value = ""; detenerEscucha(); return hablar("Dime."); }
   }
   $("texto").value = ""; detenerEscucha(); preguntar(consulta);
 }
 $("mic").onclick = () => {
   if (!SR) return mostrar("el", "Este navegador no tiene reconocimiento de voz. Usa Chrome en Android.");
-  escuchando ? detenerEscucha() : empezarEscucha(); if (!escuchando) poner("listo");
+  if (escuchando) { entregar(); detenerEscucha(); poner("listo"); } else empezarEscucha();
   pedirPantalla();
 };
 $("siempre").onchange = () => { detenerEscucha(); if ($("siempre").checked) empezarEscucha(); };
