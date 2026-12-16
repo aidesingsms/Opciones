@@ -132,6 +132,8 @@ class Manejador(BaseHTTPRequestHandler):
 
     def _pc_get(self, ruta, consulta):
         """Rutas públicas del PC. Solo 'emparejar/estado' (id secreto) y 'tareas' (token) existen."""
+        if ruta == "/paquete.zip":                    # solo código del agente (sin claves): sirve para instalar desde PowerShell sin sesión
+            return self._paquete_zip()
         if ruta == "/emparejar/estado":
             return self._json(200, pc.estado_emparejado((consulta.get("id") or [""])[0]))
         if ruta == "/tareas":

@@ -184,7 +184,7 @@ function pintarBots(b) {
 function pintarPC(e) {
   const caja = $("pc"); caja.textContent = "";
   if (!e.emparejado) {
-    const a = Object.assign(document.createElement("a"), {href: BASE + "/pc/paquete.zip", textContent: "Descargar el paquete para instalarlo"});
+    const a = Object.assign(document.createElement("a"), {href: "/agente-pc/paquete.zip", textContent: "Descargar el paquete para instalarlo"});
     caja.append("Sin emparejar. ", a); return;
   }
   if (!e.en_linea) { caja.textContent = "Apagado o sin conexión"; return; }
