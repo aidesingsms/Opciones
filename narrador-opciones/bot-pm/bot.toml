@@ -1,0 +1,35 @@
+# bot-pm v1 · se relee cada segundo: los cambios aplican sin reiniciar
+modo = "real"                 # "real" envía órdenes · "preview" solo las arma
+activos = ["BTC"]
+ventanas = [15]               # v5: solo 15m (en 5m el margen desaparece al pagar para llenar)
+usd_por_op = 2.0              # 14-dic: bajado de 5 a 2 tras 2 pérdidas seguidas (pedido de Orlando)
+perdida_max_dia = 10.0        # 14-dic: 15 -> 10, contando desde perdida_desde (pedido de Orlando)
+perdida_desde = "2026-12-17 16:34:17"   # 17-dic (Orlando): reinicio de contadores; antes 2026-12-16 18:52:51
+precio_max = 0.93             # v5: arriba de 0.93 no queda margen
+ventaja_min = 0.0             # prob. calibrada - (ask × (1 + comisión))
+deslizamiento = 0.02          # v5: +0.02 sobre el ask para que la IOC sí se llene
+seg_min_restantes = 30        # 12-dic: bajado de 60 (el filtro de impulso deja llamadas en el último minuto)
+
+# --- calibración v1: compara el precio contra el acierto REAL de la sombra (cota baja conservadora) ---
+usar_calibracion = true       # false = usar la probabilidad de Narrador como antes
+calib_min_llamadas = 40       # mínimo de llamadas de la sombra para confiar en el acierto
+calib_z = 1.28                # 1.28 ≈ cota baja al 90% (más alto = más conservador)
+horas_bloqueadas = []           # 16-dic (Orlando): sin horas bloqueadas; antes [6, 15, 23] (estudio: en esas horas 11/11 y 16/16 habrían ganado)
+precio_min = 0.85             # v5: por debajo, el precio del libro casi siempre es viejo (selección adversa)
+calib_modo = "precio"         # v5: acierto de la sombra a este precio de Polymarket
+calib_banda = 0.025           # v5: ± alrededor del ask
+comision_pct = 0.015          # v5: comisión estimada
+freno_n = 20                  # v5: llenadas antes de evaluar el freno
+freno_acierto = 0.0           # 17-dic (Orlando): sin freno por acierto, solo topes de dinero (igual que Kalshi); antes 0.90
+freno_perdida = 20.0          # 13-dic: 10 -> 20 (justo bajo el saldo de ~$20.7)
+freno_desde = "2026-12-17 16:34:17" # 17-dic (Orlando): reinicio de contadores; antes 2026-12-16 18:52:51
+reintento_seg = 5             # v6: cada cuántos s vuelve a mirar el libro de una ventana bloqueada
+max_ordenes_ventana = 3       # v6: IOC sin llenar permitidas por ventana (una sola posición)
+
+# --- bot-pm v7 (14-dic, aprobado por Orlando): stop real ---
+stop_modo = "real"            # 16-dic (Orlando): vuelve el stop real (estuvo en sombra 10:30–11:31) · "real" vende · "sombra" solo anota · "off" nada (se aplica al reiniciar con v7)
+stop_pct = 0.30               # vende si la pérdida sobre lo invertido llega a 30 %
+stop_p = 0.50                 # o si la p del Narrador para nuestro lado baja de 0.50
+stop_desliz = 0.03            # precio límite de la venta: bid - 0.03
+stop_seg_cierre = 15          # no intenta vender con menos de 15 s para el cierre
+stop_pct_sin_ultimos_seg = 180  # v12 (15-dic): la regla de pérdida no vende en los últimos 3 min; la del Narrador sí
