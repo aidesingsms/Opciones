@@ -75,6 +75,10 @@ pre{margin:0;font:12px/1.5 var(--mono);color:var(--mut);white-space:pre-wrap;max
     <div class="card kpi"><div class="l">Límite del día</div><b id="k_lim">—</b><span id="k_lim2"></span></div>
   </section>
 
+  <section class="card"><h2>Ventana actual · Polymarket vs Kalshi <span class="sm mut" id="vfin"></span></h2>
+    <div class="tw"><table class="opst" id="vent"></table></div>
+    <p class="note">Polymarket usa el objetivo estimado del Narrador (se corrige con el oficial unos segundos después de abrir). Kalshi publica su objetivo oficial. La p es la del modelo con cada objetivo.</p></section>
+
   <section class="row2">
     <div class="card"><h2>Resultado por día</h2><div class="tw"><table class="opst"><thead><tr><th class="l">Día</th><th>Operaciones</th><th>Ganadas</th><th>Perdidas</th><th>Acierto</th><th>Ganancia</th><th id="dpct">% sobre $10</th></tr></thead><tbody id="dias"></tbody></table></div>
       <p class="note">Cuenta nueva cada día a las 12 de la noche (hora de Nueva York). Cada operación cuenta en el día en que entró.</p></div>
@@ -182,7 +186,36 @@ async function accion(que) {
 }
 $('bParar').addEventListener('click', () => accion('parar'));
 $('bSeguir').addEventListener('click', () => accion('reanudar'));
+// Ventana actual: datos de solo lectura que ya publica el panel de Kalshi (Narrador + bot de Kalshi)
+const f2v = (x) => (x == null || x === '' || !isFinite(x) ? '—' : (+x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const pp = (x) => (x == null || !isFinite(x) ? '—' : (x * 100).toFixed(1) + '%');
+function finVentana(slug) {   // cpc-btc-updown-15m-AAAA-MM-DD-HHMMz = inicio en UTC; la ventana dura 15 min
+  const m = /(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})z$/.exec(slug || '');
+  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) + 15 * 60000 : null;
+}
+let V = null;
+function pintarVentana() {
+  if (!V) return;
+  const P = V.pm || {}, B = P.pm || {}, K = V.estado || {}, L = P.lock || null, fin = finVentana(P.slug);
+  const resta = fin ? Math.max(0, Math.round((fin - Date.now()) / 1000)) : null;
+  $('vfin').textContent = resta != null ? '· termina ' + new Date(fin).toLocaleTimeString('es', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }) + ' ET · faltan ' + Math.floor(resta / 60) + ':' + String(resta % 60).padStart(2, '0') : '';
+  const dif = P.objetivo != null && K.objetivo != null ? P.objetivo - K.objetivo : null;
+  const lado = (p) => (p == null ? '' : p >= 0.5 ? 'up' : 'dn');
+  $('vent').innerHTML = '<thead><tr><th class="l"></th><th>Polymarket (Narrador)</th><th>Kalshi (oficial)</th></tr></thead><tbody>'
+    + `<tr><td class="l">Objetivo</td><td class="num">${f2v(P.objetivo)}</td><td class="num">${f2v(K.objetivo)}</td></tr>`
+    + `<tr><td class="l">Diferencia</td><td class="num" colspan="2">${dif == null ? '—' : (dif >= 0 ? '+' : '−') + '$' + Math.abs(dif).toFixed(2)}</td></tr>`
+    + `<tr><td class="l">p UP</td><td class="num ${lado(P.p_up)}">${pp(P.p_up)}</td><td class="num ${lado(K.p_up)}">${pp(K.p_up)}</td></tr>`
+    + `<tr><td class="l">Precio UP (compra / venta)</td><td class="num">${B.ask != null ? f2v(B.ask) : '—'} / ${B.bid != null ? f2v(B.bid) : '—'}</td><td class="num">—</td></tr>`
+    + `<tr><td class="l">Bloqueo del Narrador</td><td class="num ${L ? (L.lado === 'UP' ? 'up' : 'dn') : ''}" colspan="2">${L ? (L.lado === 'UP' ? '↑ UP' : '↓ DOWN') + ' ' + pp(L.p) : 'sin bloqueo todavía'}</td></tr>`
+    + `<tr><td class="l">BTC ahora</td><td class="num" colspan="2">${f2v(P.px)}</td></tr>`
+    + `<tr><td class="l">Mercado</td><td class="num">${esc(P.slug || '—')}</td><td class="num">${esc(K.ticker || '—')}</td></tr></tbody>`;
+}
+async function pollVentana() {
+  try { const r = await fetch('/oficina/narrador/kalshi/api', { cache: 'no-store', credentials: 'same-origin' });
+    if ((r.headers.get('content-type') || '').includes('json')) { V = await r.json(); pintarVentana(); } } catch (e) { /* la tarjeta queda con lo último */ }
+}
 poll(); setInterval(poll, 3000);
+pollVentana(); setInterval(pollVentana, 3000); setInterval(pintarVentana, 1000);
 }
 </script>
 </body>
