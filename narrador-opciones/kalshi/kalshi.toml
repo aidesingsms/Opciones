@@ -1,7 +1,7 @@
 # kalshi v1 — bot de Kalshi BTC 15 min · se relee cada segundo (modo real necesita reiniciar con correr.sh)
 modo = "real"                 # 16-dic: Orlando lo pasó a real · "papel" simula contra el libro real · "real" envía órdenes (aprobado por Orlando 16-dic)
-usd_por_op = 2.0              # mismas condiciones que bot.toml de Polymarket (16-dic)
-perdida_max_dia = 10.0
+usd_por_op = 20.0             # 17-dic (Orlando): de 2 a 20 USD por operación
+perdida_max_dia = 50.0        # 17-dic (Orlando, x5 al subir a 20 USD): antes 10
 perdida_desde = ""
 precio_min = 0.85
 precio_max = 0.93
@@ -16,8 +16,8 @@ comision_pct = 0.015
 horas_bloqueadas = [7, 8, 9, 10]   # 17-dic (Orlando): sin entradas de 7:00 a 10:59 ET (sombra 12–17 dic: 82 % y −3.71 vs 95.5 % y +10.42 el resto); antes []
 freno_n = 20
 freno_acierto = 0.0                # 17-dic 07:2x (Orlando): sin freno por acierto en Kalshi (antes 0.90); quedan el tope de pérdida diaria y freno_perdida
-freno_perdida = 20.0
-freno_desde = ""
+freno_perdida = 50.0           # 17-dic (Orlando, x5): pérdida acumulada desde freno_desde; antes 20
+freno_desde = "2026-12-17 16:15:03"   # 17-dic (Orlando): cuenta de nuevo al pasar a 20 USD; antes vacío
 reintento_seg = 5
 max_ordenes_ventana = 3
 stop_modo = "real"            # "real" vende (en papel, simula la venta) · "sombra" solo anota · "off"
@@ -27,4 +27,4 @@ stop_desliz = 0.03
 stop_seg_cierre = 15
 stop_pct_sin_ultimos_seg = 180
 cobrar_px = 0.0                # 17-dic 14:00 (Orlando): apagado; estudio 400 ventanas: se revierte 0.5 % < 1 % de empate. Antes 0.995 (cobra si el lado ya se vende a ≥ 0.995) · 0 = apagado
-capital = 10.0                 # 17-dic (Orlando): capital para el % diario del panel y de datos/kalshi_diario.csv
+capital = 100.0                # 17-dic: % diario sobre el saldo (~100 USD) al pasar a 20 USD por operación; antes 10
