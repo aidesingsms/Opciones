@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin Polymarket · Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Orbitron:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* panel-bot v1 */
+:root{color-scheme:dark;--bg:#061210;--p1:#0e2420;--p2:#0b1c18;--ink:#e8f5ef;--mut:#86a89c;--line:#1d3a33;--up:#3fe08f;--dn:#ff5f7e;--gold:#f2c14e;--acc:#4fd1c5;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+body{background:radial-gradient(900px 500px at 50% -10%,rgb(63 224 143/.10),transparent 60%),var(--bg)}
+main{max-width:1300px;margin:0 auto;padding:12px 12px 40px;display:grid;gap:10px}
+.card{background:linear-gradient(180deg,var(--p1),var(--p2));border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.gold{color:var(--gold)}.sm{font-size:12.5px}
+h1{margin:0;font:800 17px Orbitron,sans-serif;letter-spacing:.04em}h2{margin:0 0 8px;font-size:15px}
+a{color:var(--acc)}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:10px;align-items:center}.brand .sub{font:700 11px Orbitron,sans-serif;color:var(--up);letter-spacing:.08em}
+.state{font:800 20px Orbitron,sans-serif;letter-spacing:.05em;padding:6px 14px;border-radius:10px;border:1px solid var(--line)}
+.state.on{color:var(--up);border-color:var(--up);background:rgb(63 224 143/.10)}
+.state.stop{color:var(--gold);border-color:var(--gold);background:rgb(242 193 78/.10)}
+.state.off,.state.lim{color:var(--dn);border-color:var(--dn);background:rgb(255 95 126/.10)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi .l{font-size:12px;color:var(--mut)}.kpi b{display:block;font:700 22px var(--mono)}.kpi span{font-size:12px;color:var(--mut)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:10px;align-items:start}
+@media(max-width:900px){.row2{grid-template-columns:1fr}}
+.ctrl{display:grid;gap:8px}
+.btn{font:800 16px "IBM Plex Sans",sans-serif;padding:12px;border-radius:10px;border:1px solid;cursor:pointer;background:#0a1a16}
+.btn.stop{color:var(--dn);border-color:var(--dn)}.btn.stop:hover{background:rgb(255 95 126/.12)}
+.btn.go{color:var(--up);border-color:var(--up)}.btn.go:hover{background:rgb(63 224 143/.12)}
+.btn:disabled{opacity:.4;cursor:default}
+.cfg{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px}
+.cfg b{font-family:var(--mono);text-align:right}
+#fig svg{display:block;width:100%;height:auto}
+.brand svg{flex:none;width:38px;height:38px}
+.tw{overflow-x:auto}
+.sub{display:none}.sub td{text-align:left;padding-top:0;color:var(--mut);font-size:12px;white-space:normal}
+@media(max-width:700px){th.ncol,td.nota{display:none}.sub{display:table-row}.opst tr:not(.sub)>:is(:nth-child(2),:nth-child(6),:nth-child(7),:nth-child(8)){display:none}}   /* nota-movil v1 · v2 */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+th{color:var(--mut);font-weight:600}
+td.nota{text-align:left;white-space:normal;color:var(--mut);font-size:12px;min-width:180px}
+.chip{display:inline-block;border-radius:5px;padding:0 6px;font-weight:700;font-size:12px}
+.chip.W{background:rgb(63 224 143/.14);color:var(--up)}.chip.L{background:rgb(255 95 126/.14);color:var(--dn)}.chip.P{color:var(--gold);border:1px solid var(--line)}.chip.N{color:var(--mut);border:1px solid var(--line)}
+pre{margin:0;font:12px/1.5 var(--mono);color:var(--mut);white-space:pre-wrap;max-height:260px;overflow:auto}
+.note{font-size:12px;color:var(--mut);margin:6px 0 0}
+.err{color:var(--dn);font-size:13px}
+.note .num{white-space:normal;word-break:break-all}
+.msg{font-size:13px;min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+  <header class="card top">
+    <div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#0a1a16" stroke="#3fe08f" stroke-width="2"/><path d="M11 25 L17 17 L22 21 L29 12" fill="none" stroke="#3fe08f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="12" r="2.6" fill="#f2c14e"/></svg>
+      <div><h1>BITCOIN POLYMARKET · BOT</h1><div class="sub">POLYMARKET US · ÓRDENES REALES</div></div></div>
+    <div class="state" id="state">—</div>
+    <div class="sm" style="text-align:right"><a href="/oficina/narrador/">← Bitcoin Polymarket</a><br><span class="mut" id="upd">conectando…</span></div>
+  </header>
+  <div class="err" id="err" hidden></div>
+
+  <section class="kpis">
+    <div class="card kpi"><div class="l">Saldo en Polymarket</div><b id="k_saldo">—</b><span id="k_saldo2"></span></div>
+    <div class="card kpi"><div class="l">Ganancia hoy</div><b id="k_hoy">—</b><span id="k_hoy2"></span></div>
+    <div class="card kpi"><div class="l">Operaciones hoy · ganadas</div><b id="k_tot">—</b><span id="k_tot2"></span></div>
+    <div class="card kpi"><div class="l">Acierto hoy</div><b id="k_ac">—</b><span id="k_ac2"></span></div>
+    <div class="card kpi"><div class="l">En juego</div><b id="k_jg">—</b><span id="k_jg2"></span></div>
+    <div class="card kpi"><div class="l">Límite del día</div><b id="k_lim">—</b><span id="k_lim2"></span></div>
+  </section>
+
+  <section class="row2">
+    <div class="card"><h2>Resultado por día</h2><div class="tw"><table class="opst"><thead><tr><th class="l">Día</th><th>Operaciones</th><th>Ganadas</th><th>Perdidas</th><th>Acierto</th><th>Ganancia</th><th id="dpct">% sobre $10</th></tr></thead><tbody id="dias"></tbody></table></div>
+      <p class="note">Cuenta nueva cada día a las 12 de la noche (hora de Nueva York). Cada operación cuenta en el día en que entró.</p></div>
+    <div class="card ctrl">
+      <h2>Control</h2>
+      <button class="btn stop" id="bParar">■ PARAR EL BOT</button>
+      <button class="btn go" id="bSeguir">▶ REANUDAR (pide PIN)</button>
+      <div class="msg" id="msg"></div>
+      <p class="note"><b>Parar</b> corta las operaciones nuevas al instante. Lo que ya está abierto se liquida solo al cerrar la ventana. <b>Reanudar</b> pide el PIN del Lab. Si el bot sale <b>APAGADO</b>, se arranca desde SSH: <span class="num">tmux new -s bot '/opt/polymarket/correr.sh bot/bot_pm.py'</span></p>
+      <h2 style="margin-top:6px">Reglas activas</h2>
+      <div class="cfg" id="cfg"></div>
+      <p class="note">Se cambian en <span class="num">/opt/polymarket/bot/bot.toml</span> y se aplican sin reiniciar.</p>
+    </div>
+  </section>
+
+  <section class="card"><h2>Operaciones <span class="sm mut" id="opsn"></span></h2>
+    <div class="tw"><table class="opst"><thead><tr><th class="l">Hora ET</th><th class="l">Ventana</th><th class="l">Lado</th><th>Narrador</th><th>Precio</th><th>Contratos</th><th>Costo</th><th>Resultado</th><th>Ganancia</th><th class="l ncol">Nota</th></tr></thead><tbody id="ops"></tbody></table></div>
+  </section>
+
+  <section class="card"><h2>Registro del bot</h2><pre id="log">—</pre></section>
+</main>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const usd = (x, sgn) => (x == null || x === '' || !isFinite(x) ? '—' : (sgn && +x > 0 ? '+' : +x < 0 ? '−' : '') + '$' + Math.abs(+x).toFixed(2));
+const cls = (x) => (x == null || x === '' ? '' : +x > 0 ? 'up' : +x < 0 ? 'dn' : '');
+let D = null;
+const CAPITAL = 10;   // 17-dic (Orlando): % del día sobre $10, igual que Kalshi
+const pct = (x) => (x == null || !isFinite(x) ? '—' : (+x > 0 ? '+' : +x < 0 ? '−' : '') + Math.abs(+x).toFixed(1) + '%');
+// Resultado por día ET a partir de la curva (ganancia acumulada por operación liquidada, en orden)
+function porDia(P) {
+  const M = new Map(); let prev = 0;
+  for (const p of P) {
+    const g = Math.round((p.pnl - prev) * 100) / 100; prev = p.pnl;
+    const d = M.get(p.t.slice(0, 10)) || { dia: p.t.slice(0, 10), operaciones: 0, ganadas: 0, perdidas: 0, pnl: 0 };
+    d.operaciones++; if (g > 0) d.ganadas++; else d.perdidas++; d.pnl = Math.round((d.pnl + g) * 100) / 100; M.set(d.dia, d);
+  }
+  return [...M.values()];
+}
+
+function paint() {
+  const L = D.latido || {}, R = D.resumen || {}, C = L.cfg || {};
+  const st = $('state');
+  if (!D.vivo) { st.textContent = 'APAGADO'; st.className = 'state off'; }
+  else if (D.parado) { st.textContent = 'PARADO'; st.className = 'state stop'; }
+  else if (L.limite_alcanzado) { st.textContent = 'LÍMITE DEL DÍA'; st.className = 'state lim'; }
+  else { st.textContent = (L.modo === 'real' ? 'EN MARCHA' : 'EN MARCHA · PREVIEW'); st.className = 'state on'; }
+  $('bParar').disabled = D.parado; $('bSeguir').disabled = !D.parado;
+  const sal = L.saldo || {};
+  $('k_saldo').textContent = sal.cash != null ? usd(sal.cash) : '—';
+  $('k_saldo2').textContent = sal.error ? 'error: ' + sal.error : sal.poder != null ? 'poder de compra ' + usd(sal.poder) : D.vivo ? '' : 'se lee con el bot encendido';
+  const DD = porDia(D.curva || []), hoyET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const H = DD.find((x) => x.dia === hoyET) || { dia: hoyET, operaciones: 0, ganadas: 0, perdidas: 0, pnl: 0 };
+  $('k_hoy').textContent = usd(R.pnl_hoy, 1); $('k_hoy').className = cls(R.pnl_hoy); $('k_hoy2').textContent = pct(R.pnl_hoy / CAPITAL * 100) + ' sobre ' + usd(CAPITAL) + ' · corte 12 de la noche';
+  $('k_tot').textContent = H.operaciones + ' · ' + H.ganadas; $('k_tot2').textContent = H.perdidas + ' perdidas · ' + (R.ops_hoy || 0) + ' llenadas hoy';
+  $('k_ac').textContent = H.operaciones ? Math.round(H.ganadas / H.operaciones * 100) + '%' : '—'; $('k_ac2').textContent = H.ganadas + ' de ' + H.operaciones + ' liquidadas hoy';
+  $('dpct').textContent = '% sobre ' + usd(CAPITAL);
+  $('dias').innerHTML = DD.length ? DD.slice().reverse().map((x) => `<tr><td class="l num">${esc(x.dia)}</td><td class="num">${x.operaciones}</td><td class="num">${x.ganadas}</td><td class="num">${x.perdidas}</td>
+      <td class="num">${Math.round(x.ganadas / x.operaciones * 100)}%</td><td class="num ${cls(x.pnl)}">${usd(x.pnl, 1)}</td><td class="num ${cls(x.pnl)}">${pct(x.pnl / CAPITAL * 100)}</td></tr>`).join('')
+    : '<tr><td colspan="7" class="mut l">Sin operaciones liquidadas todavía.</td></tr>';
+  $('k_jg').textContent = usd(L.en_juego); $('k_jg2').textContent = (R.pendientes || 0) + ' sin liquidar';
+  const lim = C.perdida_max_dia, usado = L.pnl_hoy != null ? -(L.pnl_hoy - (L.en_juego || 0)) : null;
+  $('k_lim').textContent = lim != null ? '−' + usd(lim) : '—'; $('k_lim2').textContent = usado != null && lim ? 'usado ' + usd(Math.max(0, usado)) + ' de ' + usd(lim) : '';
+  $('cfg').innerHTML = C.activos ? [
+    ['Modo', L.modo === 'real' ? 'REAL' : 'PREVIEW'], ['Mercados', C.activos.join(', ') + ' · ' + C.ventanas.map((w) => w + 'm').join(', ')],
+    ['Por operación', 'hasta ' + usd(C.usd_por_op)], ['Pérdida máx. del día', usd(C.perdida_max_dia)], ['Precio máx. por contrato', usd(C.precio_max)],
+    ['Ventaja mínima', (C.ventaja_min * 100).toFixed(1) + ' pts'], ['No entra si quedan menos de', C.seg_min_restantes + ' s'],
+    ['Probabilidad usada', C.usar_calibracion ? 'acierto real (calibrada, mín. ' + C.calib_min_llamadas + ' llamadas)' : 'la de Narrador'],
+    ['Horas bloqueadas ET', (C.horas_bloqueadas || []).length ? C.horas_bloqueadas.map((h) => String(h).padStart(2, '0') + ':00').join(', ') : 'ninguna'],
+    ...Object.entries(L.calibracion || {}).map(([w, x]) => ['Sombra ' + w, x.n ? x.n + ' llamadas · acierto ' + (x.acierto * 100).toFixed(1) + '% · conservador ' + (x.conservadora * 100).toFixed(1) + '%' : 'sin datos']),
+  ].map(([a, b]) => `<span class="mut">${esc(a)}</span><b>${esc(b)}</b>`).join('') : '<span class="mut">Sin datos del bot (¿apagado?)</span><b></b>';
+  const ops = D.operaciones || [];
+  $('opsn').textContent = '· ' + ops.length + ' registros recientes';
+  $('ops').innerHTML = ops.length ? ops.map((r) => {
+    const fill = +r.llenado > 0, res = r.pnl !== '' ? (+r.pnl > 0 ? ['W', 'Ganada'] : ['L', 'Perdida']) : fill ? ['P', 'En juego'] : ['N', r.orden_id ? 'Sin llenar' : 'No operó'];
+    return `<tr><td class="l num">${esc(r.ts_et.slice(5, 16))}</td><td class="l">${esc(r.activo)} ${esc(r.ventana)}</td><td class="l ${r.lado === 'UP' ? 'up' : 'dn'}">${r.lado === 'UP' ? '↑ UP' : '↓ DOWN'}</td>
+      <td class="num">${r.p_llamada ? (r.p_llamada * 100).toFixed(1) + '%' : '—'}</td><td class="num">${r.precio_prom ? usd(r.precio_prom) : r.precio_lim ? usd(r.precio_lim) : '—'}</td>
+      <td class="num">${fill ? (+r.llenado).toFixed(0) : '—'}</td><td class="num">${r.costo ? usd(r.costo) : '—'}</td><td><span class="chip ${res[0]}">${res[1]}</span></td>
+      <td class="num ${cls(r.pnl)}">${r.pnl !== '' ? usd(r.pnl, 1) : '—'}</td><td class="nota">${esc(r.nota)}</td></tr>
+      <tr class="sub"><td colspan="9"><span class="chip ${res[0]}">${res[1]}</span> ${esc(r.nota)}</td></tr>`; }).join('')
+    : '<tr><td colspan="10" class="mut l">Todavía no hay operaciones. El bot espera que BTC 15m se bloquee.</td></tr>';
+  $('log').textContent = (D.log || []).join('\n') || '—';
+}
+async function poll() {
+  try {
+    const r = await fetch('/oficina/narrador/bot/api', { cache: 'no-store', credentials: 'same-origin' });
+    if (!(r.headers.get('content-type') || '').includes('json')) throw new Error(r.status === 401 || r.redirected ? 'sesión cerrada: entra de nuevo' : 'respuesta ' + r.status);
+    D = await r.json(); $('err').hidden = true; $('upd').textContent = 'actualizado ' + new Date().toLocaleTimeString('es', { timeZone: 'America/New_York', hour12: false }) + ' ET';
+    paint();
+  } catch (e) { $('err').hidden = false; $('err').textContent = 'Sin datos del bot: ' + e.message; }
+}
+async function accion(que) {
+  let pin = '';
+  if (que === 'reanudar') { pin = prompt('PIN del Lab para reanudar el bot:') || ''; if (!pin) return; }
+  else if (!confirm('¿Parar el bot? No abrirá operaciones nuevas hasta que lo reanudes.')) return;
+  $('msg').textContent = 'Enviando…'; $('msg').className = 'msg mut';
+  try {
+    const r = await fetch('/oficina/narrador/bot/api/' + que, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.msg || 'error ' + r.status);
+    $('msg').textContent = que === 'parar' ? 'Bot parado.' : 'Bot reanudado.'; $('msg').className = 'msg ' + (que === 'parar' ? 'gold' : 'up');
+  } catch (e) { $('msg').textContent = 'No se pudo: ' + e.message; $('msg').className = 'msg dn'; }
+  poll();
+}
+$('bParar').addEventListener('click', () => accion('parar'));
+$('bSeguir').addEventListener('click', () => accion('reanudar'));
+poll(); setInterval(poll, 3000);
+}
+</script>
+</body>
+</html>
