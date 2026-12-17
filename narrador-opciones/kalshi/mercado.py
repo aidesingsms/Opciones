@@ -88,6 +88,14 @@ def orden_venta(lado: str, L: dict, desliz: float):
     return None if b is None else ("bid", round(min(0.99, 1 - b + desliz), 4), b)
 
 
+def orden_cobro(lado: str, L: dict, px_min: float):
+    """(side, precio_en_SÍ, precio_del_lado) para cobrar ya si el comprador paga ≥ px_min; límite = px_min (nunca menos)."""
+    b = L.get("yes_bid" if lado == "UP" else "no_bid")
+    if b is None or b < px_min - 1e-9:
+        return None
+    return ("ask", round(px_min, 4), b) if lado == "UP" else ("bid", round(1 - px_min, 4), b)
+
+
 def cantidad(usd: float, px_lado: float) -> int:
     return max(1, math.floor(usd / px_lado + 1e-9))
 

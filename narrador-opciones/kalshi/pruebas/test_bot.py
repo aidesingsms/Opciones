@@ -38,6 +38,22 @@ class Reglas(unittest.TestCase):
         self.assertIn("p 0.45", B.decidir_stop(C, q=2, costo=1.76, px_lado=0.80, p_lado=0.45, quedan_s=100))
         self.assertIsNone(B.decidir_stop(C, q=2, costo=1.76, px_lado=0.80, p_lado=0.45, quedan_s=10))     # < 15 s: no intenta
 
+    def test_decidir_cobro(self):
+        K = dict(C, cobrar_px=0.995)
+        self.assertIn("cobro", B.decidir_cobro(K, px_lado=0.995, quedan_s=200))
+        self.assertIn("cobro", B.decidir_cobro(K, px_lado=0.998, quedan_s=5))      # cobra aunque falten segundos
+        self.assertIsNone(B.decidir_cobro(K, px_lado=0.99, quedan_s=200))
+        self.assertIsNone(B.decidir_cobro(K, px_lado=None, quedan_s=200))
+        self.assertIsNone(B.decidir_cobro(K, px_lado=0.995, quedan_s=0))
+        self.assertIsNone(B.decidir_cobro(C, px_lado=0.999, quedan_s=200))         # cobrar_px 0 = apagado
+
+    def test_orden_cobro(self):
+        L = {"yes_bid": 0.996, "no_bid": 0.997}
+        self.assertEqual(B.mercado.orden_cobro("UP", L, 0.995), ("ask", 0.995, 0.996))    # vende SÍ, nunca por debajo de 0.995
+        self.assertEqual(B.mercado.orden_cobro("DOWN", L, 0.995), ("bid", 0.005, 0.997))  # vende NO: precio en SÍ = 1 − 0.995
+        self.assertIsNone(B.mercado.orden_cobro("UP", {"yes_bid": 0.99}, 0.995))
+        self.assertIsNone(B.mercado.orden_cobro("DOWN", {"no_bid": None}, 0.995))
+
     def test_retoma_abiertas(self):
         F = [fila("2026-12-16 09:00:00", pnl="0.2"), fila("2026-12-16 10:00:00"), fila("2026-12-16 10:05:00", llenado="0"),
              fila("2026-12-16 10:10:00", modo="real")]

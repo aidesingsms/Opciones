@@ -41,7 +41,7 @@ DEFECTO = {"modo": "papel", "usd_por_op": 2.0, "perdida_max_dia": 10.0, "perdida
            "calib_z": 1.28, "calib_banda": 0.025, "comision_pct": 0.015, "horas_bloqueadas": [6, 15, 23], "freno_n": 20,
            "freno_acierto": 0.90, "freno_perdida": 20.0, "freno_desde": "", "reintento_seg": 5, "max_ordenes_ventana": 3,
            "stop_modo": "real", "stop_pct": 0.30, "stop_p": 0.50, "stop_desliz": 0.03, "stop_seg_cierre": 15,
-           "stop_pct_sin_ultimos_seg": 180, "stop_cada_seg": 3}
+           "stop_pct_sin_ultimos_seg": 180, "stop_cada_seg": 3, "cobrar_px": 0.0}
 log = logging.getLogger("kalshi")
 
 
@@ -170,6 +170,15 @@ def decidir_stop(C: dict, q: float, costo: float, px_lado, p_lado, quedan_s: flo
             return f"pérdida {perdida * 100:.0f}% ≥ {C['stop_pct'] * 100:.0f}%"
     if p_lado is not None and p_lado < C["stop_p"]:
         return f"p {p_lado:.2f} < {C['stop_p']:.2f}"
+    return None
+
+
+def decidir_cobro(C: dict, px_lado, quedan_s: float):
+    """Motivo para cobrar ya (el comprador paga ≥ cobrar_px) o None. cobrar_px 0 = apagado."""
+    if C["cobrar_px"] <= 0 or px_lado is None or quedan_s <= 0:
+        return None
+    if px_lado >= C["cobrar_px"] - 1e-9:
+        return f"cobro {px_lado:.3f} ≥ {C['cobrar_px']:.3f}"
     return None
 
 
@@ -382,9 +391,13 @@ class Bot:
             if px is not None and (st["min_px"] is None or px < st["min_px"]):
                 st["min_px"], st["min_ts"] = px, datetime.now(ET).strftime("%H:%M:%S")
             motivo = decidir_stop(C, q, costo, px, p_lado, quedan)
+            oc = mercado.orden_cobro(r["lado"], lb, C["cobrar_px"]) if C["cobrar_px"] > 0 else None
+            cobro = decidir_cobro(C, oc[2] if oc else None, quedan)
+            if cobro:
+                motivo, ov = cobro, oc
             if motivo and "motivo" not in st:
                 st["motivo"], st["motivo_ts"], st["motivo_px"] = motivo, datetime.now(ET).strftime("%H:%M:%S"), px
-                log.info("STOP %s %s %s: %s · se vende a %s", "REAL" if C["stop_modo"] == "real" else "SOMBRA", r["ticker"], r["lado"], motivo, px)
+                log.info("%s %s %s %s: %s · se vende a %s", "COBRO" if motivo.startswith("cobro") else "STOP", "REAL" if C["stop_modo"] == "real" else "SOMBRA", r["ticker"], r["lado"], motivo, px)
                 cambio = True
             if motivo and C["stop_modo"] == "real" and ov:
                 cambio |= self.vender(C, r, st, q, ov, lb, motivo, filas)
@@ -395,6 +408,7 @@ class Bot:
 
     def vender(self, C, r, st, q, ov, lb, motivo, filas) -> bool:
         side, lim, px = ov
+        etq = "COBRO" if motivo.startswith("cobro") else "STOP"
         if C["modo"] != "real":
             hay = lb.get("yes_bid_n" if r["lado"] == "UP" else "no_bid_n") or 0
             vq, vpx = (q, px) if hay >= q else (0.0, None)
@@ -410,10 +424,10 @@ class Bot:
             for x in filas:
                 if x["ts_et"] == r["ts_et"] and x["ticker"] == r["ticker"] and x.get("orden_id") == r.get("orden_id"):
                     x["venta_q"], x["venta_ingreso"] = v["vendidas"], v["ingreso"]
-                    x["nota"] = f'{x["nota"]} · STOP vendió {v["vendidas"]:g} por {v["ingreso"]:.2f} ({motivo})'
+                    x["nota"] = f'{x["nota"]} · {etq} vendió {v["vendidas"]:g} por {v["ingreso"]:.2f} ({motivo})'
             guardar_ops(filas)
-            log.info("VENDIDA POR STOP %s %s: %g a %.2f (%s)", r["ticker"], r["lado"], vq, vpx, motivo)
-            self.ultimo = f"VENDIDA POR STOP {r['lado']} {vq:g} a {vpx:.2f}"
+            log.info("VENDIDA POR %s %s %s: %g a %.3f (%s)", etq, r["ticker"], r["lado"], vq, vpx, motivo)
+            self.ultimo = f"VENDIDA POR {etq} {r['lado']} {vq:g} a {vpx:.3f}"
         return True
 
     # -------- liquidación
