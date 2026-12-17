@@ -28,6 +28,7 @@ BASE = os.environ.get("KALSHI_BASE", "/opt/polymarket/kalshi")
 DATOS = os.path.join(BASE, "datos")
 OPS = os.path.join(DATOS, "kalshi_operaciones.csv")
 STOP_F = os.path.join(DATOS, "kalshi_stop.json")
+DIARIO = os.path.join(DATOS, "kalshi_diario.csv")   # resultado por día ET (corte 12 de la noche)
 LATIDO = os.path.join(DATOS, "kalshi_estado.json")
 PARAR = os.path.join(BASE, "PARAR")
 CFG_F = os.path.join(BASE, "kalshi.toml")
@@ -41,7 +42,7 @@ DEFECTO = {"modo": "papel", "usd_por_op": 2.0, "perdida_max_dia": 10.0, "perdida
            "calib_z": 1.28, "calib_banda": 0.025, "comision_pct": 0.015, "horas_bloqueadas": [6, 15, 23], "freno_n": 20,
            "freno_acierto": 0.90, "freno_perdida": 20.0, "freno_desde": "", "reintento_seg": 5, "max_ordenes_ventana": 3,
            "stop_modo": "real", "stop_pct": 0.30, "stop_p": 0.50, "stop_desliz": 0.03, "stop_seg_cierre": 15,
-           "stop_pct_sin_ultimos_seg": 180, "stop_cada_seg": 3, "cobrar_px": 0.0}
+           "stop_pct_sin_ultimos_seg": 180, "stop_cada_seg": 3, "cobrar_px": 0.0, "capital": 10.0}
 log = logging.getLogger("kalshi")
 
 
@@ -141,6 +142,34 @@ def pnl_dia(filas: list, modo: str, dia: str, desde: str) -> tuple:
         elif (num(r.get("llenado")) or 0) > 0:
             abierto += num(r.get("costo")) or 0
     return round(real, 2), round(abierto, 2)
+
+
+def resumen_dias(filas: list, modo: str, capital: float) -> list:
+    """Resultado por día ET (corte a las 12 de la noche): solo operaciones llenadas y con resultado."""
+    D = {}
+    for r in filas:
+        if r.get("modo") != modo or (num(r.get("llenado")) or 0) <= 0 or r.get("pnl") in ("", None):
+            continue
+        d = D.setdefault(r["ts_et"][:10], {"operaciones": 0, "ganadas": 0, "pnl": 0.0})
+        d["operaciones"] += 1
+        d["ganadas"] += float(r["pnl"]) > 0
+        d["pnl"] += float(r["pnl"])
+    out = []
+    for dia in sorted(D):
+        d = D[dia]
+        pnl = round(d["pnl"], 2)
+        out.append({"dia": dia, "operaciones": d["operaciones"], "ganadas": d["ganadas"], "perdidas": d["operaciones"] - d["ganadas"],
+                    "acierto": round(d["ganadas"] / d["operaciones"], 3), "pnl": pnl,
+                    "pct": round(pnl / capital * 100, 1) if capital > 0 else None})
+    return out
+
+
+def guardar_diario(dias: list, ruta: str) -> None:
+    with open(ruta + ".tmp", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["dia", "operaciones", "ganadas", "perdidas", "acierto", "pnl", "pct"])
+        w.writeheader()
+        w.writerows(dias)
+    os.replace(ruta + ".tmp", ruta)
 
 
 def resumen_freno(filas: list, modo: str, desde: str) -> dict:
@@ -464,6 +493,13 @@ class Bot:
         d = {"ts": ahora_ms(), "inicio": int(self.inicio * 1000), "modo": C["modo"], "stop_modo": C["stop_modo"], "parado": os.path.exists(PARAR),
              "ticker": (self.m or {}).get("ticker"), "objetivo": (self.m or {}).get("objetivo"), "p_up": round(self.p_up, 4) if self.p_up is not None else None,
              "pnl_hoy": real, "en_juego": abierto, "saldo": self.saldo, "ultimo": self.ultimo, "freno": resumen_freno(filas, C["modo"], C["freno_desde"])}
+        dias = resumen_dias(filas, C["modo"], C["capital"])
+        hoy = hoy_et()
+        d["hoy"] = next((x for x in dias if x["dia"] == hoy), {"dia": hoy, "operaciones": 0, "ganadas": 0, "perdidas": 0, "acierto": None, "pnl": 0.0, "pct": 0.0})
+        d["dias"], d["capital"] = dias[-60:], C["capital"]
+        if dias != getattr(self, "_dias", None):
+            guardar_diario(dias, DIARIO)
+            self._dias = dias
         with open(LATIDO + ".tmp", "w") as f:
             json.dump(d, f)
         os.replace(LATIDO + ".tmp", LATIDO)

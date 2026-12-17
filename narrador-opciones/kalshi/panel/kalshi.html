@@ -65,9 +65,9 @@ pre{margin:0;font:12px/1.5 var(--mono);color:var(--mut);white-space:pre-wrap;max
 </header>
 <section class="kpis">
   <div class="card kpi"><div class="l">Modo</div><b id="k-modo">—</b><span id="k-stop">—</span></div>
-  <div class="card kpi"><div class="l">PnL hoy</div><b id="k-hoy">—</b><span id="k-juego">—</span></div>
-  <div class="card kpi"><div class="l">Llenadas · ganadas</div><b id="k-gan">—</b><span id="k-ac">—</span></div>
-  <div class="card kpi"><div class="l">PnL acumulado</div><b id="k-pnl">—</b><span>desde que arrancó</span></div>
+  <div class="card kpi"><div class="l">PnL hoy</div><b id="k-hoy">—</b><span id="k-pct">—</span></div>
+  <div class="card kpi"><div class="l">Operaciones hoy · ganadas</div><b id="k-gan">—</b><span id="k-ac">—</span></div>
+  <div class="card kpi"><div class="l">En juego</div><b id="k-juego">—</b><span>cuenta nueva cada día a las 12 de la noche (ET)</span></div>
   <div class="card kpi"><div class="l">Saldo Kalshi</div><b id="k-saldo">—</b><span id="k-lat">—</span></div>
   <div class="card kpi"><div class="l">p UP ahora</div><b id="k-p">—</b><span id="k-tk">—</span></div>
 </section>
@@ -80,6 +80,8 @@ pre{margin:0;font:12px/1.5 var(--mono);color:var(--mut);white-space:pre-wrap;max
     <div class="msg" id="msg"></div>
     <p class="note">PARAR no vende lo abierto: el stop y la liquidación siguen funcionando.</p></section>
 </div>
+<section class="card"><h2>Resultado por día</h2><div class="tw"><table id="dias"></table></div>
+  <p class="note">Corte a las 12 de la noche (hora de Nueva York). Cada operación cuenta en el día en que entró. Se guarda en datos/kalshi_diario.csv.</p></section>
 <section class="card"><h2>Operaciones</h2><div class="tw"><table class="opst" id="ops"></table></div></section>
 <section class="card"><h2>Registro del bot</h2><pre id="log"></pre></section>
 </main>
@@ -87,15 +89,24 @@ pre{margin:0;font:12px/1.5 var(--mono);color:var(--mut);white-space:pre-wrap;max
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const usd = (x) => (x == null || x === '' || isNaN(+x) ? '—' : (+x >= 0 ? '+' : '−') + '$' + Math.abs(+x).toFixed(2));
+const pct = (x) => (x == null || isNaN(+x) ? '—' : (+x >= 0 ? '+' : '−') + Math.abs(+x).toFixed(1) + '%');
 const f2 = (x) => (x == null || x === '' || isNaN(+x) ? '—' : (+x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 function pintar(d) {
   const E = d.estado || {}, F = E.freno || {}, modo = (E.modo || '—').toUpperCase(), viejo = E.ts ? (Date.now() - E.ts) / 1000 : 1e9;
   const s = $('st'); s.textContent = viejo > 60 ? 'APAGADO' : d.parado ? 'PARADO' : modo === 'REAL' ? 'OPERANDO · REAL' : 'OPERANDO · PAPEL';
   s.className = 'state ' + (viejo > 60 ? 'off' : d.parado ? 'stop' : 'on');
   $('k-modo').textContent = modo; $('k-stop').textContent = 'stop ' + (E.stop_modo || '—');
-  $('k-hoy').textContent = usd(E.pnl_hoy); $('k-hoy').className = +E.pnl_hoy >= 0 ? 'up' : 'dn'; $('k-juego').textContent = 'en juego $' + f2(E.en_juego);
-  $('k-gan').textContent = (F.llenadas ?? 0) + ' · ' + (F.ganadas ?? 0); $('k-ac').textContent = F.acierto != null ? 'acierto ' + Math.round(F.acierto * 100) + '% de ' + F.con_resultado : 'sin resultados aún';
-  $('k-pnl').textContent = usd(F.pnl); $('k-pnl').className = +F.pnl >= 0 ? 'up' : 'dn';
+  const H = E.hoy || null, cap = E.capital || 10;
+  $('k-hoy').textContent = usd(E.pnl_hoy); $('k-hoy').className = +E.pnl_hoy >= 0 ? 'up' : 'dn';
+  $('k-pct').textContent = E.pnl_hoy != null ? pct(E.pnl_hoy / cap * 100) + ' sobre $' + f2(cap) : '—';
+  $('k-juego').textContent = '$' + f2(E.en_juego);
+  $('k-gan').textContent = H ? H.operaciones + ' · ' + H.ganadas : '—';
+  $('k-ac').textContent = H ? (H.acierto != null ? 'acierto ' + Math.round(H.acierto * 100) + '%' : 'sin resultados hoy') : 'se activa al reiniciar el bot';
+  const DD = (E.dias || []).slice().reverse();
+  $('dias').innerHTML = '<tr><th class="l">Día</th><th>Operaciones</th><th>Ganadas</th><th>Perdidas</th><th>Acierto</th><th>PnL</th><th>% sobre $' + f2(cap) + '</th></tr>'
+    + (DD.length ? DD.map((x) => '<tr><td class="l num">' + esc(x.dia) + '</td><td class="num">' + x.operaciones + '</td><td class="num">' + x.ganadas + '</td><td class="num">' + x.perdidas
+      + '</td><td class="num">' + Math.round(x.acierto * 100) + '%</td><td class="num ' + (x.pnl >= 0 ? 'up' : 'dn') + '">' + usd(x.pnl) + '</td><td class="num ' + (x.pnl >= 0 ? 'up' : 'dn') + '">' + pct(x.pct) + '</td></tr>').join('')
+      : '<tr><td colspan="7" class="l mut">Se llena cuando el bot se reinicie con la versión nueva.</td></tr>');
   $('k-saldo').textContent = typeof E.saldo === 'number' ? '$' + f2(E.saldo) : modo === 'PAPEL' ? 'papel' : '—'; $('k-lat').textContent = viejo < 1e8 ? 'latido hace ' + Math.round(viejo) + ' s' : 'sin latido';
   $('k-p').textContent = E.p_up != null ? Math.round(E.p_up * 100) + '%' : '—'; $('k-tk').textContent = E.ticker || '—';
   const P = d.pm || {}, pm = P.pm || {};

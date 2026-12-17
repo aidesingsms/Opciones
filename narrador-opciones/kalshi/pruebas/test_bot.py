@@ -54,6 +54,15 @@ class Reglas(unittest.TestCase):
         self.assertIsNone(B.mercado.orden_cobro("UP", {"yes_bid": 0.99}, 0.995))
         self.assertIsNone(B.mercado.orden_cobro("DOWN", {"no_bid": None}, 0.995))
 
+    def test_resumen_dias(self):
+        F = [fila("2026-12-16 13:00:00", pnl="0.24", modo="real"), fila("2026-12-16 23:55:00", pnl="-1.29", modo="real"),
+             fila("2026-12-17 00:20:00", pnl="0.24", modo="real"), fila("2026-12-17 00:50:00", modo="real"),        # abierta: no cuenta
+             fila("2026-12-17 01:00:00", llenado="0", modo="real"), fila("2026-12-17 02:00:00", pnl="5", modo="papel")]
+        D = B.resumen_dias(F, "real", capital=10.0)
+        self.assertEqual([d["dia"] for d in D], ["2026-12-16", "2026-12-17"])
+        self.assertEqual((D[0]["operaciones"], D[0]["ganadas"], D[0]["perdidas"], D[0]["pnl"], D[0]["pct"]), (2, 1, 1, -1.05, -10.5))
+        self.assertEqual((D[1]["operaciones"], D[1]["ganadas"], D[1]["pnl"], D[1]["pct"], D[1]["acierto"]), (1, 1, 0.24, 2.4, 1.0))
+
     def test_retoma_abiertas(self):
         F = [fila("2026-12-16 09:00:00", pnl="0.2"), fila("2026-12-16 10:00:00"), fila("2026-12-16 10:05:00", llenado="0"),
              fila("2026-12-16 10:10:00", modo="real")]

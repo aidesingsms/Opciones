@@ -27,3 +27,4 @@ stop_desliz = 0.03
 stop_seg_cierre = 15
 stop_pct_sin_ultimos_seg = 180
 cobrar_px = 0.995              # 17-dic (Orlando): si el lado ya se puede vender a ≥ 0.995, cobra en ese momento (límite 0.995) y no espera el cierre · 0 = apagado
+capital = 10.0                 # 17-dic (Orlando): capital para el % diario del panel y de datos/kalshi_diario.csv
