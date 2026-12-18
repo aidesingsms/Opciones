@@ -44,7 +44,8 @@ DEFECTO = {"modo": "papel", "usd_por_op": 2.0, "perdida_max_dia": 10.0, "perdida
            "calib_z": 1.28, "calib_banda": 0.025, "comision_pct": 0.015, "horas_bloqueadas": [6, 15, 23], "freno_n": 20,
            "freno_acierto": 0.90, "freno_perdida": 20.0, "freno_desde": "", "reintento_seg": 5, "max_ordenes_ventana": 3,
            "stop_modo": "real", "stop_pct": 0.30, "stop_p": 0.50, "stop_desliz": 0.03, "stop_seg_cierre": 15,
-           "stop_pct_sin_ultimos_seg": 180, "stop_cada_seg": 3, "cobrar_px": 0.0, "capital": 10.0}
+           "stop_pct_sin_ultimos_seg": 180, "stop_cada_seg": 3, "cobrar_px": 0.0, "capital": 10.0,
+           "zigzag_modo": "off", "zigzag_seg": 180, "zigzag_cada_seg": 5}   # zigzag v1
 log = logging.getLogger("kalshi")
 
 
@@ -166,6 +167,29 @@ def resumen_dias(filas: list, modo: str, capital: float) -> list:
     return out
 
 
+def registrar_cruce(z: dict, t: float, px: float, objetivo: float, cada_s: float) -> None:
+    """zigzag v1: una muestra cada `cada_s` s de qué lado del objetivo está BTC; guarda la hora de cada cruce."""
+    if z.get("t") is not None and t - z["t"] < cada_s:
+        return
+    arriba = px > objetivo
+    if z.get("arriba") is not None and arriba != z["arriba"]:
+        z.setdefault("cruces", []).append(t)
+    z["t"], z["arriba"] = t, arriba
+
+
+def cruces_recientes(z: dict, t: float, seg: float) -> int:
+    return sum(1 for c in z.get("cruces", []) if c >= t - seg)
+
+
+def decidir_zigzag(C: dict, n: int) -> tuple:
+    """(bloquear, texto para la nota). Modo sombra: no bloquea, solo anota."""
+    if C["zigzag_modo"] not in ("sombra", "real") or n <= 0:
+        return False, ""
+    if C["zigzag_modo"] == "real":
+        return True, f"zigzag: {n} cruces del objetivo en {C['zigzag_seg']:g} s"
+    return False, f"zigzag sombra: {n} cruces del objetivo en {C['zigzag_seg']:g} s (la habría filtrado)"
+
+
 def anotar_camino(r: dict, quedan: float, p_lado, lb: dict, q: float, ruta: str = CAMINO) -> None:
     """camino v1: una fila por revisión del stop (cada ~3 s) mientras la posición está abierta. Solo registra."""
     lado_si = r["lado"] == "UP"
@@ -248,6 +272,7 @@ class Bot:
         self.seg, self.hechas = {}, set()
         self.m, self.m_t = None, 0
         self.p_up, self.t_stop, self.t_liq, self.t_saldo = None, 0, 0, 0
+        self.zz = {}   # zigzag v1: ticker -> muestras y cruces del objetivo
         self.ultimo, self.saldo, self.inicio = "", None, time.time()
 
     # -------- vuelta principal
@@ -275,6 +300,9 @@ class Bot:
         if self.ultimo.startswith(("sin ", "estado del")):
             self.ultimo = f"vigilando {m['ticker']}"
         self.p_up = modelo.prob_up(E["px"], m["objetivo"], velas, m["fin_ms"] - ahora)
+        if m["ticker"] not in self.zz:   # zigzag v1: solo se recuerda la ventana actual
+            self.zz = {m["ticker"]: {}}
+        registrar_cruce(self.zz[m["ticker"]], ahora / 1000, E["px"], m["objetivo"], C["zigzag_cada_seg"])
         L = self.bloqueo.actualizar(m["ticker"], m["inicio_ms"], m["fin_ms"], self.p_up, modelo.impulso(velas)[2], ahora)
         if L and m["ticker"] not in self.hechas:
             self.entrar(C, m, L, E)
@@ -360,6 +388,9 @@ class Bot:
         ventaja = pc - ask * (1 + C["comision_pct"])
         if ventaja < C["ventaja_min"]:
             return f"ventaja {ventaja * 100:+.1f} pts (calibrada {pc * 100:.1f}% vs {ask:.2f})"
+        bloquear, zz = decidir_zigzag(C, cruces_recientes(self.zz.get(t, {}), time.time(), C["zigzag_seg"]))   # zigzag v1
+        if bloquear:
+            return zz
         q = mercado.cantidad(C["usd_por_op"], ask)
         try:
             fl = mercado.flujo(t, m["inicio_ms"])
@@ -372,7 +403,7 @@ class Bot:
         if llenado > 0:
             com = comision(llenado, prom)
             costo = round(llenado * prom + com, 4)
-            self.terminar(t, S["fila"], f"llenada {llenado:g} a {prom:.2f} · calibrada {pc * 100:.1f}% (n={n}) vs {ask:.2f}",
+            self.terminar(t, S["fila"], f"llenada {llenado:g} a {prom:.2f} · calibrada {pc * 100:.1f}% (n={n}) vs {ask:.2f}" + (f" · {zz}" if zz else ""),
                           orden_id=oid, llenado=llenado, precio_prom=prom, costo=costo, comision=com, **base)
             return None
         nota = f"IOC sin llenar a {lim:.2f} (precio del lado {ask:.2f})"

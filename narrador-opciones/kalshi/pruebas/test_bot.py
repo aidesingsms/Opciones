@@ -86,6 +86,22 @@ class Reglas(unittest.TestCase):
         self.assertEqual(st["venta"]["intentos"], 1)
         self.assertEqual(st["venta"]["sin_llenar"][0]["limite"], 0.29)
 
+    def test_zigzag_cuenta_cruces(self):
+        z = {}
+        for t, px in ((0, 101), (2, 99), (5, 99), (10, 101), (15, 101), (20, 99), (300, 99)):
+            B.registrar_cruce(z, t, px, objetivo=100.0, cada_s=5)
+        self.assertEqual(z["cruces"], [5, 10, 20])               # la muestra de t=2 se ignora (menos de 5 s)
+        self.assertEqual(B.cruces_recientes(z, 30, 180), 3)
+        self.assertEqual(B.cruces_recientes(z, 300, 180), 0)     # ya pasaron más de 180 s
+        self.assertEqual(B.cruces_recientes({}, 30, 180), 0)
+
+    def test_zigzag_modos(self):
+        self.assertEqual(B.decidir_zigzag(dict(C, zigzag_modo="sombra", zigzag_seg=180), 2), (False, "zigzag sombra: 2 cruces del objetivo en 180 s (la habría filtrado)"))
+        self.assertEqual(B.decidir_zigzag(dict(C, zigzag_modo="real", zigzag_seg=180), 1), (True, "zigzag: 1 cruces del objetivo en 180 s"))
+        self.assertEqual(B.decidir_zigzag(dict(C, zigzag_modo="sombra", zigzag_seg=180), 0), (False, ""))
+        self.assertEqual(B.decidir_zigzag(dict(C, zigzag_modo="off", zigzag_seg=180), 5), (False, ""))
+        self.assertEqual(C["zigzag_modo"], "off")                # sin toml: apagado
+
     def test_retoma_abiertas(self):
         F = [fila("2026-12-16 09:00:00", pnl="0.2"), fila("2026-12-16 10:00:00"), fila("2026-12-16 10:05:00", llenado="0"),
              fila("2026-12-16 10:10:00", modo="real")]

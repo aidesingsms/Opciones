@@ -5,6 +5,7 @@ Marca cada operación real llenada que cumpla alguna de estas situaciones y dice
   B) stop dentro del último minuto (17-dic 15:14: vendió a 0.999 una ganadora por un tirón del precio; Kalshi liquida con promedio de 60 s)
   C) stop que vendió una ventana que al final ganaba (stop cortó ganadora)
   D) entrada con menos de 2 min para el cierre (señal tardía, precio zigzagueando cerca del objetivo)
+  E) zigzag en modo sombra (desde el 17-dic): entradas que la regla "cruzó el objetivo en los últimos 3 min" habría filtrado
 """
 import csv, json
 from datetime import datetime, timedelta
@@ -23,7 +24,7 @@ def fin_ventana(r):
     return fin + timedelta(days=1) if fin < t else fin
 
 
-casos = {"A": [], "B": [], "C": [], "D": []}
+casos = {"A": [], "B": [], "C": [], "D": [], "E": []}
 for r in F:
     fin = fin_ventana(r)
     gano_lado = (float(r["settlement"]) == 1.0) == (r["lado"] == "UP")
@@ -42,11 +43,18 @@ for r in F:
         casos["C"].append(f'{linea} · {st.get("motivo", "")}')
     if (fin - datetime.strptime(r["ts_et"], "%Y-%m-%d %H:%M:%S")).total_seconds() / 60 < TARDE_MIN:
         casos["D"].append(linea)
+    if "zigzag sombra" in (r.get("nota") or ""):
+        casos["E"].append(linea)
 
 titulos = {"A": f"Llenadas por debajo de {PRECIO_MIN}", "B": "Stops en el último minuto",
-           "C": "Stops que vendieron una ganadora", "D": f"Entradas con menos de {TARDE_MIN:g} min al cierre"}
+           "C": "Stops que vendieron una ganadora", "D": f"Entradas con menos de {TARDE_MIN:g} min al cierre",
+           "E": "Zigzag (sombra): las habría filtrado"}
 print(f"Operaciones reales revisadas: {len(F)} (del {F[0]['ts_et'][:16]} al {F[-1]['ts_et'][:16]})")
 for k, L in casos.items():
-    print(f"\n{k}) {titulos[k]}: {len(L)}")
+    extra = ""
+    if k == "E" and L:
+        pn = [float(x.split("PnL ")[-1].split()[0]) for x in L]
+        extra = f" · resultado de esas entradas {sum(pn):+.2f} (si es negativo, el filtro habría ahorrado eso)"
+    print(f"\n{k}) {titulos[k]}: {len(L)}{extra}")
     for x in L:
         print("   ", x)

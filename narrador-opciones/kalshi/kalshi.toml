@@ -28,3 +28,6 @@ stop_seg_cierre = 15
 stop_pct_sin_ultimos_seg = 180
 cobrar_px = 0.0                # 17-dic 14:00 (Orlando): apagado; estudio 400 ventanas: se revierte 0.5 % < 1 % de empate. Antes 0.995 (cobra si el lado ya se vende a ≥ 0.995) · 0 = apagado
 capital = 100.0                # 17-dic: % diario sobre el saldo (~100 USD) al pasar a 20 USD por operación; antes 10
+zigzag_modo = "sombra"         # 17-dic (Orlando): no entrar si BTC cruzó el objetivo en los últimos zigzag_seg s · "sombra" solo anota en la nota · "real" bloquea · "off"
+zigzag_seg = 180
+zigzag_cada_seg = 5            # una muestra del lado del objetivo cada 5 s (como el estudio zigzag.py)
