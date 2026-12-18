@@ -65,6 +65,16 @@ def estado_bot():
     }
 
 
+def tope_kalshi(K):
+    """limite-kalshi v2: perdida_max_dia de kalshi.toml (el bot la relee cada segundo); 10 si no se puede leer."""
+    try:
+        import tomllib
+        with open(f"{K}/kalshi.toml", "rb") as f:
+            return abs(float(tomllib.load(f).get("perdida_max_dia", 10)))
+    except (OSError, ValueError, ImportError):
+        return 10.0
+
+
 def estado_kalshi():
     """kalshi v1: bot de Kalshi (papel o real) — latido, límites y operaciones llenadas."""
     K = f"{BASE}/kalshi"
@@ -81,7 +91,7 @@ def estado_kalshi():
     res = [r for r in llenas if r.get("pnl") not in ("", None)]
     return {"instalado": True, "procesos": int(procs or 0), "latido_seg": round(time.time() - lat["ts"] / 1000), "modo": lat.get("modo"),
             "parar": os.path.exists(f"{K}/PARAR"), "pnl_hoy": lat.get("pnl_hoy"), "saldo": lat.get("saldo"),
-            "limite_dia": (lat.get("pnl_hoy") or 0) - (lat.get("en_juego") or 0) <= -10,
+            "limite_dia": (lat.get("pnl_hoy") or 0) - (lat.get("en_juego") or 0) <= -tope_kalshi(K),   # limite-kalshi v2: tope real del toml
             "llenadas_n": len(llenas), "con_resultado": len(res), "ganadas": sum(1 for r in res if float(r["pnl"]) > 0),
             "pnl": round(sum(float(r["pnl"]) for r in res), 2),
             "sin_orden": len([r for r in ops if r.get("modo") == lat.get("modo") and not r.get("orden_id")]),
