@@ -29,6 +29,8 @@ DATOS = os.path.join(BASE, "datos")
 OPS = os.path.join(DATOS, "kalshi_operaciones.csv")
 STOP_F = os.path.join(DATOS, "kalshi_stop.json")
 DIARIO = os.path.join(DATOS, "kalshi_diario.csv")   # resultado por día ET (corte 12 de la noche)
+CAMINO = os.path.join(DATOS, "kalshi_camino.csv")   # camino v1: p y precio del lado cada revisión del stop mientras hay posición
+COLS_CAMINO = ["ts_et", "ticker", "lado", "quedan_s", "p_lado", "bid_lado", "bid_n", "q_abierta"]
 LATIDO = os.path.join(DATOS, "kalshi_estado.json")
 PARAR = os.path.join(BASE, "PARAR")
 CFG_F = os.path.join(BASE, "kalshi.toml")
@@ -162,6 +164,19 @@ def resumen_dias(filas: list, modo: str, capital: float) -> list:
                     "acierto": round(d["ganadas"] / d["operaciones"], 3), "pnl": pnl,
                     "pct": round(pnl / capital * 100, 1) if capital > 0 else None})
     return out
+
+
+def anotar_camino(r: dict, quedan: float, p_lado, lb: dict, q: float, ruta: str = CAMINO) -> None:
+    """camino v1: una fila por revisión del stop (cada ~3 s) mientras la posición está abierta. Solo registra."""
+    lado_si = r["lado"] == "UP"
+    bid, n = lb.get("yes_bid" if lado_si else "no_bid"), lb.get("yes_bid_n" if lado_si else "no_bid_n")
+    nuevo = not os.path.exists(ruta)
+    with open(ruta, "a", newline="") as f:
+        w = csv.writer(f)
+        if nuevo:
+            w.writerow(COLS_CAMINO)
+        w.writerow([datetime.now(ET).strftime("%Y-%m-%d %H:%M:%S"), r["ticker"], r["lado"], round(quedan, 1),
+                    "" if p_lado is None else round(p_lado, 4), "" if bid is None else bid, "" if n is None else n, q])
 
 
 def guardar_diario(dias: list, ruta: str) -> None:
@@ -417,6 +432,10 @@ class Bot:
             ov = mercado.orden_venta(r["lado"], lb, C["stop_desliz"])
             px = ov[2] if ov else None
             p_lado = self.p_up if r["lado"] == "UP" else 1 - self.p_up
+            try:
+                anotar_camino(r, quedan, p_lado, lb, q)
+            except OSError as e:
+                log.warning("no pude anotar el camino: %s", e)
             if px is not None and (st["min_px"] is None or px < st["min_px"]):
                 st["min_px"], st["min_ts"] = px, datetime.now(ET).strftime("%H:%M:%S")
             motivo = decidir_stop(C, q, costo, px, p_lado, quedan)
@@ -457,6 +476,10 @@ class Bot:
             guardar_ops(filas)
             log.info("VENDIDA POR %s %s %s: %g a %.3f (%s)", etq, r["ticker"], r["lado"], vq, vpx, motivo)
             self.ultimo = f"VENDIDA POR {etq} {r['lado']} {vq:g} a {vpx:.3f}"
+        else:   # camino v1: el intento que no se llena también queda registrado
+            v.setdefault("sin_llenar", []).append({"ts": datetime.now(ET).strftime("%H:%M:%S"), "limite": lim, "visto": px, "q": q})
+            log.info("%s SIN LLENAR %s %s: 0 de %g (límite %.3f en SÍ, precio visto del lado %s) · %s",
+                     etq, r["ticker"], r["lado"], q, lim, px, motivo)
         return True
 
     # -------- liquidación

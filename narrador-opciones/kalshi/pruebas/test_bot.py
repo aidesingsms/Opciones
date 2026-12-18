@@ -1,5 +1,5 @@
 """kalshi v1 — reglas del bot: riesgo, freno, stop, retoma de abiertas y mercados ausentes."""
-import os, sys, tempfile, unittest
+import csv, os, sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ["KALSHI_BASE"] = tempfile.mkdtemp()
@@ -62,6 +62,29 @@ class Reglas(unittest.TestCase):
         self.assertEqual([d["dia"] for d in D], ["2026-12-16", "2026-12-17"])
         self.assertEqual((D[0]["operaciones"], D[0]["ganadas"], D[0]["perdidas"], D[0]["pnl"], D[0]["pct"]), (2, 1, 1, -1.05, -10.5))
         self.assertEqual((D[1]["operaciones"], D[1]["ganadas"], D[1]["pnl"], D[1]["pct"], D[1]["acierto"]), (1, 1, 0.24, 2.4, 1.0))
+
+    def test_camino_registra_filas(self):
+        ruta = os.path.join(os.environ["KALSHI_BASE"], "camino_prueba.csv")
+        B.anotar_camino({"ticker": "KXBTC15M-26DEC172045-45", "lado": "UP"}, quedan=24.4, p_lado=0.3412, lb={"yes_bid": 0.32, "yes_bid_n": 40.0},
+                        q=23.0, ruta=ruta)
+        B.anotar_camino({"ticker": "KXBTC15M-26DEC172045-45", "lado": "DOWN"}, quedan=10.0, p_lado=None, lb={"no_bid": None}, q=23.0, ruta=ruta)
+        filas = list(csv.DictReader(open(ruta)))
+        self.assertEqual(len(filas), 2)
+        self.assertEqual((filas[0]["lado"], filas[0]["quedan_s"], filas[0]["p_lado"], filas[0]["bid_lado"], filas[0]["bid_n"]), ("UP", "24.4", "0.3412", "0.32", "40.0"))
+        self.assertEqual((filas[1]["p_lado"], filas[1]["bid_lado"]), ("", ""))
+
+    def test_venta_sin_llenar_queda_anotada(self):
+        class ApiVacia:
+            def pedir(self, metodo, ruta, cuerpo=None):
+                return 201, {"fill_count": "0", "order_id": "x1"}
+        b = B.Bot(api=ApiVacia(), leer_estado=lambda: {}, leer_mercado=lambda a: None)
+        r = fila("2026-12-17 20:41:00", llenado="23", costo="19.78", modo="real", lado="UP")
+        st = {}
+        with self.assertLogs("kalshi", level="INFO") as L:
+            b.vender(dict(C, modo="real"), r, st, 23.0, ("ask", 0.29, 0.32), {"yes_bid": 0.32}, "p 0.34 < 0.40", [r])
+        self.assertTrue(any("SIN LLENAR" in x for x in L.output))
+        self.assertEqual(st["venta"]["intentos"], 1)
+        self.assertEqual(st["venta"]["sin_llenar"][0]["limite"], 0.29)
 
     def test_retoma_abiertas(self):
         F = [fila("2026-12-16 09:00:00", pnl="0.2"), fila("2026-12-16 10:00:00"), fila("2026-12-16 10:05:00", llenado="0"),
