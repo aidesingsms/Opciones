@@ -57,12 +57,24 @@ def estado_bot():
         "saldo": num((lat.get("saldo") or {}).get("cash")),
         "pnl_hoy": lat.get("pnl_hoy"),
         "limite_dia": lat.get("limite_alcanzado"),
+        "cfg": {k: leer_toml(f"{BASE}/bot/bot.toml").get(k) for k in ("usd_por_op", "freno_acierto", "freno_n", "freno_perdida", "perdida_max_dia")},   # reporte v2
+        "desde_reinicio": lat.get("v5"),   # reporte v2: contadores desde freno_desde
         "v6": {"llamadas": len(ops), "enviadas": len(enviadas), "llenadas": len(llenas), "con_resultado": len(con_res),
                "ganadas": sum(1 for r in con_res if float(r["pnl"]) > 0),
                "pnl": round(sum(float(r["pnl"]) for r in con_res), 2), "con_reintento": reintentos},
         "llenadas": [{"ts": r["ts_et"], "lado": r["lado"], "precio": num(r["precio_prom"]), "costo": num(r["costo"]),
                       "pnl": num(r["pnl"]), "slug": r["slug"], "stop": "STOP vendió" in (r.get("nota") or "")} for r in llenas][-30:],
     }
+
+
+def leer_toml(ruta):
+    """reporte v2: configuración real de un bot (los dos releen su toml en vivo)."""
+    try:
+        import tomllib
+        with open(ruta, "rb") as f:
+            return tomllib.load(f)
+    except (OSError, ValueError, ImportError):
+        return {}
 
 
 def tope_kalshi(K):
@@ -91,6 +103,8 @@ def estado_kalshi():
     res = [r for r in llenas if r.get("pnl") not in ("", None)]
     return {"instalado": True, "procesos": int(procs or 0), "latido_seg": round(time.time() - lat["ts"] / 1000), "modo": lat.get("modo"),
             "parar": os.path.exists(f"{K}/PARAR"), "pnl_hoy": lat.get("pnl_hoy"), "saldo": lat.get("saldo"),
+            "cfg": {k: leer_toml(f"{K}/kalshi.toml").get(k) for k in ("usd_por_op", "freno_acierto", "freno_perdida", "perdida_max_dia", "capital")},   # reporte v2
+            "hoy": lat.get("hoy"), "desde_cambio": lat.get("freno"),
             "limite_dia": (lat.get("pnl_hoy") or 0) - (lat.get("en_juego") or 0) <= -tope_kalshi(K),   # limite-kalshi v2: tope real del toml
             "llenadas_n": len(llenas), "con_resultado": len(res), "ganadas": sum(1 for r in res if float(r["pnl"]) > 0),
             "pnl": round(sum(float(r["pnl"]) for r in res), 2),

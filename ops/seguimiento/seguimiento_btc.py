@@ -117,13 +117,14 @@ def alertas(d, E):
         v = B["v6"]
         etiqueta = "🟠 VENDIDA POR STOP" if x.get("stop") else ("🟢 GANADA" if x["pnl"] > 0 else "🔴 PERDIDA")
         msgs.append(f"{etiqueta} BTC 15m {'↑' if x['lado'] == 'UP' else '↓'} a {x['precio']:.2f} · "
-                    f"{x['pnl']:+.2f} USD\nBot v6: {v['ganadas']}/{v['con_resultado']} ganadas · {v['pnl']:+.2f} USD · saldo {usd(B['saldo'])}")
+                    f"{x['pnl']:+.2f} USD\nPolymarket hoy {B['pnl_hoy']:+.2f} USD · saldo {usd(B['saldo'])}")   # reporte v2
     K = d.get("kalshi") or {}   # kalshi v1
     nk = [x for x in K.get("llenadas", []) if x["pnl"] is not None and "k:" + x["ticker"] not in E["liquidadas"]]
     for x in nk:
         etiqueta = "🟠 VENDIDA POR STOP" if x.get("stop") else ("🟢 GANADA" if x["pnl"] > 0 else "🔴 PERDIDA")
         msgs.append(f"{etiqueta} KALSHI{' (papel)' if K.get('modo') != 'real' else ''} BTC 15m {'↑' if x['lado'] == 'UP' else '↓'} a {x['precio']:.2f} · "
-                    f"{x['pnl']:+.2f} USD\nKalshi: {K['ganadas']}/{K['con_resultado']} ganadas · {K['pnl']:+.2f} USD")
+                    f"{x['pnl']:+.2f} USD\nKalshi hoy {(K.get('hoy') or {}).get('pnl', K.get('pnl_hoy') or 0):+.2f} USD"
+                    + (f" · saldo {usd(K['saldo'])}" if isinstance(K.get("saldo"), (int, float)) else ""))   # reporte v2
     nuevas = nuevas + [{"slug": "k:" + x["ticker"]} for x in nk]
     liq = E["liquidadas"] + [x["slug"] for x in nuevas]
     return msgs, {**E, "alertas": sorted(P), "liquidadas": liq[-200:]}
@@ -141,18 +142,33 @@ def reporte(d):
     if "v6" in B:
         v = B["v6"]
         acierto = f"{100 * v['ganadas'] / v['con_resultado']:.0f}%" if v["con_resultado"] else "—"
-        L += ["", "🤖 Bot (v6, $5 por operación)",
-              f"Llenadas {v['llenadas']} de {v['enviadas']} órdenes · {v['ganadas']}/{v['con_resultado']} ganadas ({acierto})",
-              f"PnL v6 {v['pnl']:+.2f} USD · hoy {B['pnl_hoy']:+.2f} · saldo {usd(B['saldo'])}",
-              f"Entradas por reintento: {v['con_reintento']} de {v['llenadas']}",
-              f"Para no perder a ~0.86 hay que acertar ≥ 87%. Evaluación a las {FRENO_N} llenadas: van {v['llenadas']}."]
+        c, R = B.get("cfg") or {}, B.get("desde_reinicio") or {}   # reporte v2: valores reales de bot.toml
+        monto = f"${c['usd_por_op']:g} por operación" if c.get("usd_por_op") else "monto desconocido"
+        L += ["", f"🤖 Bot Polymarket ({monto})",
+              f"Hoy {B['pnl_hoy']:+.2f} USD · saldo {usd(B['saldo'])}"]
+        if R.get("desde"):
+            ar = f"{100 * R['ganadas'] / R['con_resultado']:.0f}%" if R.get("con_resultado") else "—"
+            L.append(f"Desde {R['desde'][5:16]}: {R.get('ganadas', 0)}/{R.get('con_resultado', 0)} ganadas ({ar}) · {R.get('pnl', 0):+.2f} USD")
+        L += [f"Histórico desde v6: {v['ganadas']}/{v['con_resultado']} ganadas ({acierto}) · {v['pnl']:+.2f} USD · llenadas {v['llenadas']} de {v['enviadas']} órdenes",
+              ("Freno: solo por pérdida de dinero" if not c.get("freno_acierto") else
+               f"Freno por acierto: {100 * c['freno_acierto']:.0f}% a las {c.get('freno_n') or FRENO_N} llenadas")
+              + (f" · tope día −${c['perdida_max_dia']:g} · acumulado −${c['freno_perdida']:g}" if c.get("perdida_max_dia") and c.get("freno_perdida") else "")]
     K = d.get("kalshi") or {}   # kalshi v1
     if K.get("instalado"):
         ac = f"{100 * K['ganadas'] / K['con_resultado']:.0f}%" if K["con_resultado"] else "—"
-        L += ["", f"🟦 Bot Kalshi ({'REAL' if K['modo'] == 'real' else 'papel'}, $2 por operación)",
-              f"Llenadas {K['llenadas_n']} · {K['ganadas']}/{K['con_resultado']} ganadas ({ac}) · PnL {K['pnl']:+.2f} · hoy {K['pnl_hoy']:+.2f}"
-              + (f" · saldo {usd(K['saldo'])}" if isinstance(K.get("saldo"), (int, float)) else ""),
-              f"Ventanas sin orden: {K['sin_orden']}"]
+        c, H, R = K.get("cfg") or {}, K.get("hoy") or {}, K.get("desde_cambio") or {}   # reporte v2: valores reales de kalshi.toml
+        monto = f"${c['usd_por_op']:g} por operación" if c.get("usd_por_op") else "monto desconocido"
+        L += ["", f"🟦 Bot Kalshi ({'REAL' if K['modo'] == 'real' else 'papel'}, {monto})"]
+        if H:
+            L.append(f"Hoy {H.get('ganadas', 0)}/{H.get('operaciones', 0)} ganadas · {H.get('pnl', 0):+.2f} USD"
+                     + (f" ({H['pct']:+.1f}% sobre ${c['capital']:g})" if H.get("pct") is not None and c.get("capital") else "")
+                     + (f" · saldo {usd(K['saldo'])}" if isinstance(K.get("saldo"), (int, float)) else ""))
+        if R.get("desde"):
+            ar = f"{100 * R['ganadas'] / R['con_resultado']:.0f}%" if R.get("con_resultado") else "—"
+            L.append(f"Desde {R['desde'][5:16]}: {R.get('ganadas', 0)}/{R.get('con_resultado', 0)} ganadas ({ar}) · {R.get('pnl', 0):+.2f} USD")
+        L += [f"Histórico: {K['ganadas']}/{K['con_resultado']} ganadas ({ac}) · {K['pnl']:+.2f} USD (mezcla $2 y $20) · ventanas sin orden {K['sin_orden']}",
+              ("Freno: solo por pérdida de dinero" if not c.get("freno_acierto") else f"Freno por acierto: {100 * c['freno_acierto']:.0f}%")
+              + (f" · tope día −${c['perdida_max_dia']:g} · acumulado −${c['freno_perdida']:g}" if c.get("perdida_max_dia") and c.get("freno_perdida") else "")]
     for w in ("5m", "15m"):
         s = S.get(w)
         if not s:
