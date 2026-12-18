@@ -23,7 +23,7 @@ max_ordenes_ventana = 3
 stop_modo = "real"            # "real" vende (en papel, simula la venta) · "sombra" solo anota · "off"
 stop_pct = 2.0                 # 16-dic (Orlando, opción 2): sin regla de pérdida %; antes 0.30
 stop_p = 0.40                 # 16-dic (Orlando, opción 2): solo p del lado < 0.40; antes 0.50
-stop_desliz = 0.03
+stop_desliz = 0.30            # 18-dic (Orlando): el stop acepta hasta 30 centavos peor para salir sí o sí (con 0.03 no llenaba en caídas rápidas: PM 00:58 y Kalshi 20:44); antes 0.03
 stop_seg_cierre = 15
 stop_pct_sin_ultimos_seg = 180
 cobrar_px = 0.0                # 17-dic 14:00 (Orlando): apagado; estudio 400 ventanas: se revierte 0.5 % < 1 % de empate. Antes 0.995 (cobra si el lado ya se vende a ≥ 0.995) · 0 = apagado
