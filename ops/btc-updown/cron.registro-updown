@@ -1,0 +1,2 @@
+# registro-updown v1 (18-dic-2026, pedido de Orlando): libros BTC sube/baja de Gemini, Kalshi y Polymarket, solo lectura pública
+* * * * * root /usr/bin/python3 /opt/opciones/ops/btc-updown/registro_updown.py >> /var/log/registro-updown.log 2>&1
