@@ -38,6 +38,8 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import btc   # callput-btc v1: Narrador BTC para miembros (sin nada de los bots)
+
 VERSION = "comunidad v4"
 PUERTO = int(os.environ.get("PUERTO", "8700"))
 PREFIJO = "/comunidad"
@@ -46,6 +48,7 @@ NARRADOR_HTML = os.environ.get("NARRADOR_HTML", "/fuentes/narrador/index.html")
 SIM_URL = os.environ.get("SIM_URL", "http://simulador:8750")   # simulador v1
 NOPC_URL = os.environ.get("NOPC_URL", "http://narrador-opciones:8650")
 RADAR_URL = os.environ.get("RADAR_URL", "http://radar:8760")   # radar v1
+NARRADOR_BTC_URL = os.environ.get("NARRADOR_BTC_URL", "http://2.25.89.216:8500/oficina/narrador")   # callput-btc v1
 HOST_PANEL = os.environ.get("HOST_PANEL", "opciones.aidesing.com")    # ahí entra el login del panel (Caddy)
 TRADIER = {"produccion": "https://api.tradier.com", "sandbox": "https://sandbox.tradier.com"}
 if os.environ.get("TRADIER_PRUEBA"):  # solo para pruebas con un Tradier simulado
@@ -222,6 +225,22 @@ def pagina_narrador():
                          ("'Webull: ' + S.err", "'Tradier: ' + S.err"), ("</head>", MARCA_CSS + "</head>")):
         t = t.replace(viejo, nuevo, 1)
     return t.encode("utf-8")
+
+
+# ---------------------------------------------------------------- Narrador BTC (callput-btc v1)
+_btc_cache = btc.Cache()
+BTC_TTL = {"estado": 1.0, "velas": 30.0, "pagina": 60.0}
+
+
+def narrador_btc(ruta):
+    """GET al Narrador BTC (solo lectura). Lanza excepción si no responde bien."""
+    with urllib.request.urlopen(NARRADOR_BTC_URL + ruta, timeout=8) as r:
+        return r.read()
+
+
+def pagina_btc():
+    html = _btc_cache.get("pagina", BTC_TTL["pagina"], lambda: narrador_btc("/"))
+    return btc.transformar_pagina(html.decode("utf-8")).encode("utf-8")
 
 
 # ---------------------------------------------------------------- motor (gatillos-motor v1)
@@ -456,11 +475,19 @@ class H(BaseHTTPRequestHandler):
                 return self._ir("./?bienvenida=1", [("Set-Cookie", f"cp_pago={pago}; Path=/; Max-Age={30 * 86400}; HttpOnly; Secure; SameSite=Lax")])
             if p == "/salir":
                 return self._ir("./", [self._set_cookie("", 0)])
+            if p.startswith("/btc/") and p[5:] in btc.ESTATICOS:   # callput-btc v1: archivos de la app, públicos
+                return self._archivo("btc/" + p[5:], btc.ESTATICOS[p[5:]])
             # todo lo demás necesita sesión
             if not self._sesion():
+                if p.startswith("/btc/api/"):   # callput-btc v1
+                    return self._json({"error": "Inicia sesión con Discord"}, 401)
+                if p == "/btc" or p.startswith("/btc/"):
+                    return self._ir(("../" if p.startswith("/btc/") else "./") + "?entrar=1")
                 if p.startswith("/narrador/api/"):
                     return self._json({"error": "Inicia sesión con Discord"}, 401)
                 return self._ir(("../" if p.startswith("/narrador/") else "./") + "?entrar=1")
+            if p == "/btc" or p.startswith("/btc/"):   # callput-btc v1
+                return self._btc(p, q)
             if p == "/narrador":
                 return self._ir("narrador/")
             if p in ("/narrador/", "/narrador/index.html"):
@@ -530,6 +557,23 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             log("GET", p, type(e).__name__, e)
             return self._json({"error": "error interno"}, 500)
+
+    def _btc(self, p, q):
+        """Narrador BTC para miembros: la página (sin el enlace al bot) y 2 lecturas del Narrador. callput-btc v1"""
+        if p == "/btc":
+            return self._ir("btc/")
+        try:
+            if p in ("/btc/", "/btc/index.html"):
+                return self._enviar(200, pagina_btc(), "text/html; charset=utf-8")
+            ruta = btc.ruta_api(p, urllib.parse.parse_qs(q))
+            if ruta is None:
+                return self._json({"error": "no existe"}, 404)
+            tipo = "estado" if p.endswith("/estado") else "velas"
+            cuerpo = _btc_cache.get(ruta, BTC_TTL[tipo], lambda: narrador_btc(ruta))
+            return self._enviar(200, cuerpo, "application/json; charset=utf-8")
+        except Exception as e:  # noqa: BLE001 — Narrador caído o lento: la página reintenta sola
+            log("btc", type(e).__name__)
+            return self._json({"error": "Narrador sin respuesta"}, 502)
 
     def _whop_entrar(self):
         if not WHOP_LISTO:
