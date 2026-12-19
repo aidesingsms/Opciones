@@ -38,3 +38,15 @@ test('ventana nueva reinicia', () => { const r = pasos([[1, 0.80], [1, 0.25], [2
 test('zona media no cambia el lado fuerte', () => assert.deepEqual(pasos([0.80, 0.50, 0.80]).lados, [null, null, null]));
 test('pUp nulo no hace nada', () => { const r = pasos([0.80, null, 0.25]); assert.deepEqual(r.lados, [null, null, 'd']); });
 test('sin aviso al cargar: entrar a mitad de ventana con lado fuerte no da rayo', () => assert.deepEqual(pasos([0.20, 0.22]).lados, [null, null]));
+
+// ---------- Task 3: entradas grandes ----------
+const tk = (t, p, v, s) => ({ t, p, v, s });
+test('suma por lado y tramo', () => {
+  const r = cargarExtras().ballenas([tk(10000, 45000, 1.2, 1), tk(12000, 45010, 0.9, 1)], 2, 5000);
+  assert.equal(r.length, 1); assert.equal(r[0].lado, 'u'); assert.ok(Math.abs(r[0].btc - 2.1) < 1e-9);
+  assert.ok(Math.abs(r[0].usd - (45000 * 1.2 + 45010 * 0.9)) < 1e-6); assert.equal(r[0].k, 'u|10000');
+});
+test('debajo del umbral no avisa', () => assert.equal(cargarExtras().ballenas([tk(10000, 45000, 1.9, 1)], 2, 5000).length, 0));
+test('lados no se mezclan', () => assert.equal(cargarExtras().ballenas([tk(10000, 45000, 1.5, 1), tk(11000, 45000, 1.5, -1)], 2, 5000).length, 0));
+test('sin duplicados', () => assert.equal(cargarExtras().ballenas([tk(10000, 45000, 1.5, 1), tk(10000, 45000, 1.5, 1)], 2, 5000).length, 0));
+test('venta grande es lado d', () => { const r = cargarExtras().ballenas([tk(20000, 45000, 3, -1)], 2, 5000); assert.equal(r[0].lado, 'd'); assert.equal(r[0].k, 'd|20000'); });

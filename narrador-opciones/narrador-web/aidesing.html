@@ -250,6 +250,17 @@ function giro(estado, ventana, pUp, umbral) {
   e.hechos.push(lado);
   return { estado: e, lado };
 }
+// Entradas grandes: suma por lado (1 compra, −1 venta) en tramos de tramoMs; sin contar dos veces la misma operación.
+function ballenas(ticks, umbralBtc, tramoMs) {
+  const vistos = new Set(), T = new Map();
+  for (const x of ticks || []) {
+    const id = x.t + '|' + x.p + '|' + x.v + '|' + x.s; if (vistos.has(id) || !(x.v > 0)) continue; vistos.add(id);
+    const lado = x.s > 0 ? 'u' : 'd', ini = Math.floor(x.t / tramoMs) * tramoMs, k = lado + '|' + ini;
+    const a = T.get(k) || { k, t: ini, lado, btc: 0, usd: 0, ult: 0, precio: x.p };
+    a.btc += x.v; a.usd += x.p * x.v; if (x.t >= a.ult) { a.ult = x.t; a.precio = x.p; } T.set(k, a);
+  }
+  return [...T.values()].filter((a) => a.btc >= umbralBtc).map(({ ult, ...a }) => a).sort((a, b) => a.t - b.t);
+}
 /* extras v1 fin */
 
 // ---------- ventanas (vienen del servidor) ----------
@@ -523,6 +534,11 @@ function draw() {
       : sv(svg, 'path', { d: up ? 'M0,-5 L5,4 L-5,4 Z' : 'M0,5 L5,-4 L-5,-4 Z', transform: `translate(${cx(i)},${yy})`, fill: col(e.side) });
     sv(mk, 'title', {}, etFmt.format(new Date(e.at)) + ' ET · ' + e.text + ' ' + f2(e.price)); anchor.set(e.k, [cx(i), yy]);
   }
+  if (S.tf <= 15) for (const e of S.extra) {   // extras v1: 🐋 en la vela de cada entrada grande
+    if (e.tipo !== 'ballena') continue; const i = idx.get(Math.floor(e.bt / ms) * ms); if (i == null) continue; const b = bars[i], u = e.side === 'u';
+    const tx = sv(svg, 'text', { x: cx(i), y: u ? y(b.l) + 22 : y(b.h) - 12, 'text-anchor': 'middle', 'font-size': narrow ? 13 : 16 }, '\ud83d\udc0b');
+    sv(tx, 'title', {}, etFmt.format(new Date(e.at)) + ' ET · ' + (u ? 'compra' : 'venta') + ' grande ' + f2(e.btc) + ' BTC · ' + money(e.usd));
+  }
   const act = E.ev.filter((e) => { const t = S.seen.get(e.k); return t && Date.now() - t < LIFE; }).slice(-4), cw = lane - 8, lx = xl + 5, fs = narrow ? 10.5 : 12, cpl = Math.max(8, Math.floor((cw - 12) / (fs * 0.62)));
   const wrap = (t) => { if (t.length <= cpl) return [t]; const a = []; let cur = ''; for (const w of t.split(' ')) { if (cur && (cur + ' ' + w).length > cpl) { a.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } if (cur) a.push(cur); return a; };
   const bx = act.map((e) => { const L = wrap(e.text), h = L.length * (fs + 4) + 10; return { e, L, h, y: Math.max(m.t, Math.min(H - m.b - h, y(e.price) - h / 2)) }; }).sort((a, b) => a.y - b.y);
@@ -615,15 +631,26 @@ function selectActivo(a) {
   if (a === S.activo) return;
   S.activo = a; S.gen++; try { localStorage.setItem('am-activo', a); } catch (e) {}
   S.wsT = 0; Object.assign(S, { bars: [], ticks: [], seen: new Map(), seeded: false, init: false, last: { p: null, t: 0 }, cur: { 5: null, 15: null }, mom: [], rowsSeen: null, lastTk: 0, narr: { key: '', at: 0 },
-    extra: [], giro: { ventana: null, fuerte: null, hechos: [] }, giroListo: false });
+    extra: [], giro: { ventana: null, fuerte: null, hechos: [] }, giroListo: false, balVistas: new Set(), balListo: false });
   $('px').textContent = '—'; $('chg').textContent = ''; labels(); $('nt').textContent = 'VIGILANCIA DEL MERCADO'; $('nx').textContent = 'Cambiando a ' + (NOMBRE[a] || a) + '…';
   render(); poll();
 }
 function labels() { $('tkname').textContent = (NOMBRE[S.activo] || S.activo) + ' · dólares'; $('chtitle').textContent = 'Velas de ' + S.activo; document.title = 'Aidesing Bitcoin Predictions · ' + S.activo + ' 5m · 15m'; }
 // extras v1: eventos extra del día (giros, entradas grandes) que se muestran en el feed junto a los de las velas
-S.extra = []; S.giro = { ventana: null, fuerte: null, hechos: [] }; S.giroListo = false;
+S.extra = []; S.giro = { ventana: null, fuerte: null, hechos: [] }; S.giroListo = false; S.balVistas = new Set(); S.balListo = false;
+function ballenasTick() {
+  const nuevas = ballenas(S.ticks, EXTRAS.ballenaBtc, EXTRAS.ballenaMs).filter((b) => !S.balVistas.has(b.k));
+  for (const b of nuevas) S.balVistas.add(b.k);
+  if (!S.balListo) { S.balListo = true; return; }   // lo que ya había al cargar no se avisa
+  for (const b of nuevas) {
+    const u = b.lado === 'u', t = '\ud83d\udc0b ' + (u ? 'COMPRA GRANDE' : 'VENTA GRANDE');
+    say(t, f2(b.btc) + ' BTC · ' + money(b.usd) + ' · empuje ' + (u ? 'alcista' : 'bajista') + '.', 'bal' + b.k);
+    S.extra.push({ k: 'bal|' + b.k, tipo: 'ballena', at: b.t, bt: Math.floor(b.t / 60000) * 60000, side: b.lado, text: t + ' ' + f2(b.btc) + ' BTC', price: b.precio, btc: b.btc, usd: b.usd });
+  }
+}
 function rayo(lado) { const r = $('rayo'); if (!r) return; r.className = lado; void r.offsetWidth; r.className = lado + ' on'; }
 function extrasTick() {
+  ballenasTick();
   const C = S.cur[15]; if (!C || S.last.p == null) return;
   const r = giro(S.giro, C.st, C.p, EXTRAS.giroUmbral); S.giro = r.estado;
   if (!S.giroListo) { S.giroListo = true; return; }   // al cargar o cambiar de activo solo se recuerda el lado
