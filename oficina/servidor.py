@@ -33,6 +33,11 @@ except Exception:  # imagen sin tzdata
     ET = None
 
 _cache = {"t": 0.0, "d": None}
+BOTS_ARCHIVOS = {  # bots-app v1: lo único que sirve /oficina/bots/
+    "index.html": "text/html; charset=utf-8", "datos.js": "application/javascript; charset=utf-8",
+    "manifest.webmanifest": "application/manifest+json", "sw.js": "application/javascript; charset=utf-8",
+    "icono-192.png": "image/png", "icono-512.png": "image/png",
+}
 _bloqueo = {}
 PIN_F = os.environ.get("LAB_PIN_FILE", os.path.join(AQUI, ".lab_pin"))
 RESP_F = os.environ.get("LAB_RESP_FILE", os.path.join(AQUI, "lab_respuestas.jsonl"))
@@ -222,6 +227,8 @@ class H(BaseHTTPRequestHandler):
             return self._noticias()
         if ruta == "/oficina/contexto" or ruta.startswith("/oficina/contexto/"):  # contexto-pagina v1
             return self._contexto()
+        if ruta == "/oficina/bots" or ruta.startswith("/oficina/bots/"):  # bots-app v1
+            return self._bots(ruta)
         if ruta == "/oficina/nav.js":  # nav-js v1
             with open(os.path.join(AQUI, "nav.js"), "rb") as f:
                 return self._enviar(200, f.read(), "application/javascript; charset=utf-8")
@@ -467,6 +474,30 @@ class H(BaseHTTPRequestHandler):
         except Exception as ex:  # noqa: BLE001
             return self._enviar(502, json.dumps({"error": f"Narrador sin respuesta: {ex}"}).encode(),
                                 "application/json")
+
+    def _bots(self, ruta):
+        """App Bots BTC (solo lectura): archivos de oficina/bots/ de una lista fija, leídos en cada petición. bots-app v1"""
+        if ruta == "/oficina/bots":
+            self.send_response(302)
+            self.send_header("Location", "/oficina/bots/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        nombre = ruta[len("/oficina/bots/"):] or "index.html"
+        tipo = BOTS_ARCHIVOS.get(nombre)
+        if tipo is None:
+            return self._enviar(404, b'{"error":"no existe"}', "application/json")
+        with open(os.path.join(AQUI, "bots", nombre), "rb") as f:
+            cuerpo = f.read()
+        if nombre != "sw.js":
+            return self._enviar(200, cuerpo, tipo)
+        self.send_response(200)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Service-Worker-Allowed", "/oficina/bots/")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.end_headers()
+        self.wfile.write(cuerpo)
 
     def _json(self, codigo, d):
         return self._enviar(codigo, json.dumps(d, ensure_ascii=False).encode(), "application/json; charset=utf-8")
