@@ -1,0 +1,140 @@
+<!doctype html>
+<!-- app Bots BTC v1 (19-dic-2026): solo lectura; lee las API de los paneles con la sesión de la oficina -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1318">
+<title>Bots BTC</title>
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<style>
+  :root { --fondo:#0f1318; --caja:#1a2028; --linea:#2a323d; --texto:#e8edf3; --suave:#9aa6b4;
+          --verde:#3ddc84; --rojo:#ff6b6b; --ambar:#ffb547; --azul:#6fb3ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:16px/1.35 system-ui, -apple-system, Roboto, sans-serif;
+         padding:calc(12px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; margin:4px 2px 14px; }
+  h1 { font-size:20px; margin:0; }
+  #act { color:var(--suave); font-size:13px; font-variant-numeric:tabular-nums; }
+  button.refrescar { background:none; border:1px solid var(--linea); color:var(--texto); border-radius:20px;
+         padding:6px 12px; font-size:14px; margin-left:8px; }
+  .bot { background:var(--caja); border-radius:16px; padding:14px 16px; margin-bottom:12px; }
+  .fila { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .nombre { font-weight:700; font-size:15px; letter-spacing:.02em; text-transform:uppercase; }
+  .estado { font-size:14px; display:flex; align-items:center; gap:6px; }
+  .punto { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  .pnl { font-size:34px; font-weight:700; font-variant-numeric:tabular-nums; margin:6px 0 2px; }
+  .pos { color:var(--verde); } .neg { color:var(--rojo); } .cero { color:var(--texto); }
+  .meta { color:var(--suave); font-size:15px; font-variant-numeric:tabular-nums; }
+  .ultima { margin-top:8px; font-size:14px; color:var(--suave); }
+  .aviso { color:var(--ambar); font-size:15px; margin:8px 0 4px; }
+  .aviso a, footer a { color:var(--azul); }
+  .total { display:flex; justify-content:space-between; align-items:baseline; background:var(--caja);
+           border-radius:16px; padding:12px 16px; margin-bottom:12px; }
+  .total b { font-size:22px; font-variant-numeric:tabular-nums; }
+  h2 { font-size:15px; color:var(--suave); margin:18px 4px 8px; font-weight:600; }
+  ul { list-style:none; margin:0; padding:0; background:var(--caja); border-radius:16px; }
+  li { display:grid; grid-template-columns:auto 1fr auto; gap:10px; padding:10px 16px; border-top:1px solid var(--linea);
+       font-size:14px; font-variant-numeric:tabular-nums; align-items:center; }
+  li:first-child { border-top:0; }
+  .chip { font-size:12px; font-weight:700; padding:2px 7px; border-radius:8px; background:var(--linea); }
+  .vacio { padding:14px 16px; color:var(--suave); font-size:14px; }
+  footer { margin:18px 4px 0; font-size:14px; display:flex; gap:16px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bots BTC</h1>
+  <div><span id="act">cargando…</span><button class="refrescar" id="refrescar" aria-label="Actualizar">⟳</button></div>
+</header>
+<section class="bot" id="kalshi"><div class="fila"><span class="nombre">Kalshi</span></div><div class="meta">cargando…</div></section>
+<section class="bot" id="polymarket"><div class="fila"><span class="nombre">Polymarket</span></div><div class="meta">cargando…</div></section>
+<div class="total"><span id="total-txt">Hoy entre los dos</span><b id="total">—</b></div>
+<h2>Últimas operaciones</h2>
+<ul id="lista"><li class="vacio">cargando…</li></ul>
+<footer><a href="/oficina/narrador/kalshi/">Panel Kalshi</a><a href="/oficina/narrador/bot/">Panel Polymarket</a></footer>
+
+<script src="datos.js"></script>
+<script>
+(() => {
+  const REFRESCO_MS = 15000;
+  const FUENTES = [
+    { id: "kalshi", nombre: "Kalshi", url: "/oficina/narrador/kalshi/api", resumir: (d, t) => resumirKalshi(d, t) },
+    { id: "polymarket", nombre: "Polymarket", url: "/oficina/narrador/bot/api", resumir: (d, t) => resumirPM(d, t) },
+  ];
+  const ESTADOS = {
+    operando: ["Operando", "var(--verde)"], posicion: ["Con posición abierta", "var(--azul)"],
+    parado: ["Parado", "var(--rojo)"], sin_latido: ["Sin latido", "var(--ambar)"],
+  };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (x) => (x > 0 ? "+" : x < 0 ? "−" : "+") + Math.abs(x).toFixed(2);
+  const clase = (x) => (x > 0 ? "pos" : x < 0 ? "neg" : "cero");
+  const hora = (ts) => String(ts || "").slice(11, 16);
+  const ultimas = {};
+
+  function pintarBot(f, b) {
+    const [txt, color] = ESTADOS[b.estado];
+    const acierto = b.opsHoy ? " · acierto " + Math.round((100 * b.ganadasHoy) / b.opsHoy) + " %" : "";
+    const u = b.ultimas[0];
+    const ult = u ? `Última: ${hora(u.ts)} ${esc(u.lado)} ${u.precio != null ? u.precio.toFixed(2) : ""} <span class="${clase(u.pnl)}">${money(u.pnl)}</span>${u.stop ? " · stop" : ""}`
+                  : "Sin operaciones llenadas recientes";
+    document.getElementById(f.id).innerHTML =
+      `<div class="fila"><span class="nombre">${f.nombre}</span><span class="estado"><span class="punto" style="background:${color}"></span>${txt}</span></div>
+       <div class="pnl ${clase(b.pnlHoy)}">${money(b.pnlHoy)}</div>
+       <div class="meta">${b.opsHoy} ${b.opsHoy === 1 ? "operación" : "operaciones"} hoy${acierto}</div>
+       <div class="ultima">${ult}</div>`;
+  }
+
+  function pintarFalla(f, codigo) {
+    const msg = codigo === 401 ? 'Sesión vencida. <a href="/oficina/">Entrar de nuevo</a>'
+                               : "No se pudo leer el bot" + (codigo ? " (error " + codigo + ")" : " (sin conexión)");
+    document.getElementById(f.id).innerHTML =
+      `<div class="fila"><span class="nombre">${f.nombre}</span></div><div class="aviso">${msg}</div>`;
+  }
+
+  function pintarResumen() {
+    const bots = Object.values(ultimas);
+    const tot = document.getElementById("total");
+    document.getElementById("total-txt").textContent = bots.length === FUENTES.length ? "Hoy entre los dos"
+      : bots.length ? "Hoy (solo " + bots[0].nombre + ")" : "Hoy";
+    if (!bots.length) { tot.textContent = "—"; tot.className = ""; }
+    else { const t = bots.reduce((s, b) => s + b.pnlHoy, 0); tot.textContent = money(t); tot.className = clase(t); }
+    const filas = bots.flatMap((b) => b.ultimas.map((o) => ({ ...o, bot: b.nombre })))
+      .sort((a, b) => (a.ts < b.ts ? 1 : -1)).slice(0, 10);
+    document.getElementById("lista").innerHTML = filas.length
+      ? filas.map((o) => `<li><span class="chip">${o.bot === "Kalshi" ? "K" : "PM"}</span>
+          <span>${esc(o.ts.slice(5, 16))} · ${esc(o.lado)} ${o.precio != null ? o.precio.toFixed(2) : ""}${o.stop ? " · 🟠 stop" : ""}</span>
+          <b class="${clase(o.pnl)}">${money(o.pnl)}</b></li>`).join("")
+      : '<li class="vacio">Sin operaciones recientes</li>';
+  }
+
+  async function cargarUno(f) {
+    try {
+      const r = await fetch(f.url, { cache: "no-store", credentials: "same-origin" });
+      if (!r.ok) { delete ultimas[f.id]; return pintarFalla(f, r.status); }
+      const b = f.resumir(await r.json(), Date.now());
+      ultimas[f.id] = b;
+      pintarBot(f, b);
+    } catch (e) {
+      delete ultimas[f.id];
+      pintarFalla(f, 0);
+    }
+  }
+
+  async function cargar() {
+    await Promise.all(FUENTES.map(cargarUno));
+    pintarResumen();
+    document.getElementById("act").textContent = new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  document.getElementById("refrescar").addEventListener("click", cargar);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
+  setInterval(() => { if (!document.hidden) cargar(); }, REFRESCO_MS);
+  cargar();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { scope: "/oficina/bots/" }).catch(() => {});
+})();
+</script>
+</body>
+</html>
