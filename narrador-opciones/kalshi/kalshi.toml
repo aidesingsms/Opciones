@@ -36,3 +36,6 @@ zigzag_cada_seg = 5            # una muestra del lado del objetivo cada 5 s (com
 subida_modo = "sombra"        # 19-dic (Orlando): anota si el lado subió >= subida_min en subida_seg s antes de entrar (estudio: 70% vs 78%) · "real" bloquea · "off"
 subida_seg = 120
 subida_min = 0.20
+compresion_modo = "real"      # 19-dic (Orlando): no entrar en la franja amarilla del Narrador (zona de compresión 15m, >= 3 velas) · sombra en precio 0.80-0.95: 85% vs 90% · Kalshi real 13/21 vs 48/56 · "sombra" solo anota · "off"
+compresion_velas = 3
+compresion_max_edad_s = 180

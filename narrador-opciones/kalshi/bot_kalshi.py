@@ -46,7 +46,8 @@ DEFECTO = {"modo": "papel", "usd_por_op": 2.0, "perdida_max_dia": 10.0, "perdida
            "stop_modo": "real", "stop_pct": 0.30, "stop_p": 0.50, "stop_desliz": 0.03, "stop_seg_cierre": 15,
            "stop_pct_sin_ultimos_seg": 180, "stop_cada_seg": 3, "cobrar_px": 0.0, "capital": 10.0,
            "zigzag_modo": "off", "zigzag_seg": 180, "zigzag_cada_seg": 5,   # zigzag v1
-           "subida_modo": "off", "subida_seg": 120, "subida_min": 0.20}   # subida v1
+           "subida_modo": "off", "subida_seg": 120, "subida_min": 0.20,   # subida v1
+           "compresion_modo": "off", "compresion_velas": 3, "compresion_max_edad_s": 180}   # compresión v1
 log = logging.getLogger("kalshi")
 
 
@@ -227,6 +228,24 @@ def decidir_subida(C: dict, sube) -> tuple:
     if C["subida_modo"] == "real":
         return True, f"subida: el lado subió {sube:+.2f} en {C['subida_seg']:g} s"
     return False, f"subida sombra: el lado subió {sube:+.2f} en {C['subida_seg']:g} s (la habría filtrado)"
+
+
+# ---------- compresión v1 (19-dic, Orlando): no entrar en la franja amarilla del Narrador ----------
+def decidir_compresion(C: dict, comp, ahora_ms_: float) -> tuple:
+    """(bloquear, texto para la nota). comp = campo `compresion` del Narrador (velas de 15m muy pequeñas).
+    Solo cuenta la franja amarilla (>= compresion_velas velas en zona); el aviso gris de 1-2 velas no.
+    Si el dato está viejo no bloquea (el cálculo del Narrador falló), pero lo anota."""
+    if C["compresion_modo"] not in ("sombra", "real") or not comp:
+        return False, ""
+    if comp.get("estado") not in ("zona", "fuerte") or (comp.get("velas") or 0) < C["compresion_velas"]:
+        return False, ""
+    edad = (ahora_ms_ - (comp.get("ts") or 0)) / 1000
+    if edad > C["compresion_max_edad_s"]:
+        return False, f"compresión: dato viejo ({edad:.0f} s), no se aplicó"
+    txt = f"compresión 15m ({comp['velas']} velas, rango {comp.get('razon', 0) * 100:.0f}% de lo normal)"
+    if C["compresion_modo"] == "real":
+        return True, txt
+    return False, txt + " · sombra: la habría filtrado"
 
 
 def anotar_camino(r: dict, quedan: float, p_lado, lb: dict, q: float, ruta: str = CAMINO) -> None:
@@ -411,6 +430,9 @@ class Bot:
         motivo = self.puede(C)
         if motivo:
             return self.terminar(t, S["fila"], motivo)
+        bloquear_c, S["comp"] = decidir_compresion(C, E.get("compresion"), ahora_ms())   # compresión v1
+        if bloquear_c:
+            return self.terminar(t, S["fila"], S["comp"])
         S["nota"] = self.intentar(C, m, L, S) or S["nota"]
 
     def intentar(self, C, m, L, S):
@@ -451,7 +473,7 @@ class Bot:
         if llenado > 0:
             com = comision(llenado, prom)
             costo = round(llenado * prom + com, 4)
-            self.terminar(t, S["fila"], f"llenada {llenado:g} a {prom:.2f} · calibrada {pc * 100:.1f}% (n={n}) vs {ask:.2f}" + (f" · {zz}" if zz else "") + (f" · {sb}" if sb else ""),
+            self.terminar(t, S["fila"], f"llenada {llenado:g} a {prom:.2f} · calibrada {pc * 100:.1f}% (n={n}) vs {ask:.2f}" + (f" · {zz}" if zz else "") + (f" · {sb}" if sb else "") + (f" · {S['comp']}" if S.get("comp") else ""),
                           orden_id=oid, llenado=llenado, precio_prom=prom, costo=costo, comision=com, **base)
             return None
         nota = f"IOC sin llenar a {lim:.2f} (precio del lado {ask:.2f})"

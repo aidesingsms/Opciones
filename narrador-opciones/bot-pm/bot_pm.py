@@ -60,6 +60,9 @@ def cfg():
     c.setdefault("subida_modo", "off")      # subida v1: "sombra" solo anota · "real" bloquea · "off"
     c.setdefault("subida_seg", 120)
     c.setdefault("subida_min", 0.20)
+    c.setdefault("compresion_modo", "off")   # compresión v1: franja amarilla del Narrador · "sombra" anota · "real" bloquea
+    c.setdefault("compresion_velas", 3)      # velas de 15m en zona para la franja amarilla (1-2 = aviso gris, no cuenta)
+    c.setdefault("compresion_max_edad_s", 180)
     c.setdefault("comision_pct", 0.015)      # comisión estimada sobre el costo (se suma al precio para medir la ventaja)
     c.setdefault("freno_n", 20)              # operaciones llenadas antes de evaluar el freno
     c.setdefault("freno_acierto", 0.90)      # se detiene si el acierto de las llenadas baja de esto
@@ -188,6 +191,23 @@ def decidir_subida(C: dict, sube) -> tuple:
         return True, f"subida: el lado subió {sube:+.2f} en {C['subida_seg']:g} s"
     return False, f"subida sombra: el lado subió {sube:+.2f} en {C['subida_seg']:g} s (la habría filtrado)"
 
+# ---------- compresión v1 (19-dic, Orlando): no entrar en la franja amarilla del Narrador ----------
+def decidir_compresion(C: dict, comp, ahora_ms_: float) -> tuple:
+    """(bloquear, texto para la nota). comp = campo `compresion` del Narrador (velas de 15m muy pequeñas).
+    Solo cuenta la franja amarilla (>= compresion_velas velas en zona); el aviso gris de 1-2 velas no.
+    Si el dato está viejo no bloquea (el cálculo del Narrador falló), pero lo anota."""
+    if C["compresion_modo"] not in ("sombra", "real") or not comp:
+        return False, ""
+    if comp.get("estado") not in ("zona", "fuerte") or (comp.get("velas") or 0) < C["compresion_velas"]:
+        return False, ""
+    edad = (ahora_ms_ - (comp.get("ts") or 0)) / 1000
+    if edad > C["compresion_max_edad_s"]:
+        return False, f"compresión: dato viejo ({edad:.0f} s), no se aplicó"
+    txt = f"compresión 15m ({comp['velas']} velas, rango {comp.get('razon', 0) * 100:.0f}% de lo normal)"
+    if C["compresion_modo"] == "real":
+        return True, txt
+    return False, txt + " · sombra: la habría filtrado"
+
 
 def estado(activo):
     with urllib.request.urlopen(f"http://127.0.0.1:8500/oficina/narrador/api/estado?activo={activo}", timeout=3) as r:
@@ -269,6 +289,7 @@ class Bot:
         self.c = PolymarketUS(key_id=kid, secret_key=sec, timeout=8.0, max_retries=0)
         self.hechas = {(r["slug"]) for r in leer_ops()}       # una operación por ventana, aun tras reiniciar
         self.sube = {}                                        # subida v1: slug -> precio medio UP
+        self.comp = {}                                        # compresión v1: activo -> campo compresion del Narrador
         self.seg = {}                                         # bot-pm v6: ventanas bloqueadas en seguimiento
         self.ult_aviso = 0
         self.saldo, self.saldo_ts, self.ultimo = None, 0, ""
@@ -561,6 +582,7 @@ class Bot:
                         self.sube.pop(next(iter(self.sube)))
                 if not V or not V.get("lock") or not V.get("slug") or V["slug"] in self.hechas:
                     continue
+                self.comp[a] = d.get("compresion")   # compresión v1
                 self.entrar(C, a, w, V)
         self.vencidas()   # bot-pm v6
 
@@ -612,6 +634,9 @@ class Bot:
         motivo = self.puede(C)
         if motivo:
             return self.terminar(slug, S["fila"], motivo)
+        bloquear_c, S["comp"] = decidir_compresion(C, self.comp.get(a), time.time() * 1000)   # compresión v1
+        if bloquear_c:
+            return self.terminar(slug, S["fila"], S["comp"])
         nota = self.intentar(C, w, L, slug, S)
         if nota:
             S["nota"] = nota
@@ -702,6 +727,8 @@ class Bot:
         texto = ("llenada" if llen else ("IOC sin llenar" if o else "enviada, sin confirmar")) + f" · prob. {cal_txt} vs {precio:.2f}"
         if sb:
             texto += f" · {sb}"   # subida v1
+        if S.get("comp"):
+            texto += f" · {S['comp']}"   # compresión v1
         if L["lado"] != "UP":
             texto += f" · BUY_SHORT YES {precio_api:.2f}"
             if not llen:                                   # bot-pm v8.1: por qué no llenó la DOWN
