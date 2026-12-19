@@ -41,7 +41,7 @@ COLS = ["ts_et", "modo", "ticker", "lado", "p_kalshi", "objetivo_kalshi", "objet
         "flujo_si_usd", "flujo_no_usd", "nota"]
 DEFECTO = {"modo": "papel", "usd_por_op": 2.0, "perdida_max_dia": 10.0, "perdida_desde": "", "precio_min": 0.85, "precio_max": 0.93,
            "ventaja_min": 0.0, "deslizamiento": 0.02, "seg_min_restantes": 30, "usar_calibracion": True, "calib_min_llamadas": 40,
-           "calib_z": 1.28, "calib_banda": 0.025, "comision_pct": 0.015, "horas_bloqueadas": [6, 15, 23], "freno_n": 20,
+           "calib_z": 1.28, "calib_banda": 0.025, "comision_pct": 0.015, "horas_bloqueadas": [6, 15, 23], "horas_bloqueadas_semana": [], "freno_n": 20,
            "freno_acierto": 0.90, "freno_perdida": 20.0, "freno_desde": "", "reintento_seg": 5, "max_ordenes_ventana": 3,
            "stop_modo": "real", "stop_pct": 0.30, "stop_p": 0.50, "stop_desliz": 0.03, "stop_seg_cierre": 15,
            "stop_pct_sin_ultimos_seg": 180, "stop_cada_seg": 3, "cobrar_px": 0.0, "capital": 10.0,
@@ -51,6 +51,14 @@ log = logging.getLogger("kalshi")
 
 def ahora_ms() -> int:
     return int(time.time() * 1000)
+
+
+def hora_bloqueada(C: dict, ahora: datetime) -> bool:
+    """horas_bloqueadas: todos los días · horas_bloqueadas_semana: solo lunes a viernes (19-dic, Orlando)."""
+    horas = list(C["horas_bloqueadas"])
+    if ahora.weekday() < 5:
+        horas += C.get("horas_bloqueadas_semana", [])
+    return ahora.hour in horas
 
 
 def hoy_et() -> str:
@@ -357,9 +365,9 @@ class Bot:
         if time.time() - S["t"] < C["reintento_seg"]:
             return
         S["t"], S["n"] = time.time(), S["n"] + 1
-        hora = datetime.now(ET).hour
-        if hora in C["horas_bloqueadas"]:
-            return self.terminar(t, S["fila"], f"hora bloqueada ({hora:02d}:00 ET)")
+        ahora = datetime.now(ET)
+        if hora_bloqueada(C, ahora):
+            return self.terminar(t, S["fila"], f"hora bloqueada ({ahora.hour:02d}:00 ET)")
         restan = (m["fin_ms"] - ahora_ms()) / 1000
         if restan < C["seg_min_restantes"]:
             return self.terminar(t, S["fila"], f"faltaban {restan:.0f} s (< {C['seg_min_restantes']})")

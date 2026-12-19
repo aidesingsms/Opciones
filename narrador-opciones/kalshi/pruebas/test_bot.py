@@ -121,6 +121,16 @@ class Reglas(unittest.TestCase):
     def test_comision(self):
         self.assertAlmostEqual(B.comision(2, 0.88), 0.02)   # 0.07 × 2 × 0.88 × 0.12 = 0.0148 → 0.02
 
+    def test_horas_bloqueadas_semana_solo_lunes_a_viernes(self):
+        from datetime import datetime
+        C = {"horas_bloqueadas": [0, 1, 2], "horas_bloqueadas_semana": [7, 8, 9, 10]}
+        sabado = datetime(2026, 12, 19, 7, 30, tzinfo=B.ET)
+        lunes = datetime(2026, 12, 21, 7, 30, tzinfo=B.ET)
+        self.assertFalse(B.hora_bloqueada(C, sabado))
+        self.assertTrue(B.hora_bloqueada(C, lunes))
+        self.assertTrue(B.hora_bloqueada(C, sabado.replace(hour=1)))
+        self.assertFalse(B.hora_bloqueada({"horas_bloqueadas": [0]}, lunes))   # sin la clave = sin bloqueo semanal
+
 
 if __name__ == "__main__":
     unittest.main()
