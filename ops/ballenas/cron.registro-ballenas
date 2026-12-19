@@ -1,0 +1,2 @@
+# registro-ballenas v1 (19-dic-2026, pedido de Orlando): todas las operaciones BTC_USD de Crypto.com, solo lectura pública, para medir las ballenas como filtro
+* * * * * root /usr/bin/python3 /opt/opciones/ops/ballenas/registro_trades.py >> /var/log/registro-ballenas.log 2>&1
