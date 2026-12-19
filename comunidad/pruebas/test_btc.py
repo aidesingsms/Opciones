@@ -30,6 +30,21 @@ class Pagina(unittest.TestCase):
         self.assertIn("serviceWorker.register", t)
 
 
+class UpDown(unittest.TestCase):
+    def test_up_down_en_vez_de_call_put(self):
+        js = ("x.dir === 'UP' ? '▲ CALL' : '▼ PUT'; (d === 'UP' ? '▲ ALCISTA (CALL)' : '▼ BAJISTA (PUT)'); "
+              "'. Los compradores del día toman el control; para un CALL, que el retesteo aguante aquí.' "
+              "'. Los vendedores del día toman el control; para un PUT, que el retesteo falle aquí.'")
+        js += " (lock.side === 'UP' ? '↑ ARRIBA' : '↓ ABAJO')"
+        t = btc.transformar_pagina(HTML.replace("poll();", js))
+        self.assertIn("'↑ UP' : '↓ DOWN'", t)
+        self.assertNotIn("CALL", t)
+        self.assertNotIn("PUT", t)
+        for texto in ("'▲ UP' : '▼ DOWN'", "'▲ ALCISTA (UP)' : '▼ BAJISTA (DOWN)'",
+                      "para UP, que el retesteo aguante", "para DOWN, que el retesteo falle"):
+            self.assertIn(texto, t)
+
+
 class Rutas(unittest.TestCase):
     def test_ruta_estado(self):
         self.assertEqual(btc.ruta_api("/btc/api/estado", {"activo": ["BTC"]}), "/api/estado?activo=BTC")

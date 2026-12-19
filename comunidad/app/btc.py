@@ -24,13 +24,21 @@ CABEZA_APP = ('<link rel="manifest" href="manifest.webmanifest">'
               '<meta name="theme-color" content="#06120f">'
               '<link rel="apple-touch-icon" href="icono-192.png">'
               '<meta name="apple-mobile-web-app-capable" content="yes">')
+# 19-dic (Orlando): en la app de BTC se habla de UP / DOWN, como los mercados de Polymarket y Kalshi
+UP_DOWN = (("'▲ CALL' : '▼ PUT'", "'▲ UP' : '▼ DOWN'"),
+           ("'▲ ALCISTA (CALL)' : '▼ BAJISTA (PUT)'", "'▲ ALCISTA (UP)' : '▼ BAJISTA (DOWN)'"),
+           ("para un CALL, que el retesteo aguante", "para UP, que el retesteo aguante"),
+           ("para un PUT, que el retesteo falle", "para DOWN, que el retesteo falle"),
+           ("'↑ ARRIBA' : '↓ ABAJO'", "'↑ UP' : '↓ DOWN'"))
 PIE_APP = ("<script>if('serviceWorker' in navigator)"
            "navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});</script>")
 
 
 def transformar_pagina(html: str) -> str:
-    """Quita el enlace al panel del bot, pone el título de CallPut y hace la página instalable."""
+    """Quita el enlace al panel del bot, cambia CALL/PUT por UP/DOWN, pone el título de CallPut y la hace instalable."""
     t = ENLACE_BOT.sub("", html)
+    for viejo, nuevo in UP_DOWN:
+        t = t.replace(viejo, nuevo)
     t = re.sub(r"<title>.*?</title>", f"<title>{TITULO}</title>", t, count=1, flags=re.S)
     t = t.replace("</head>", CABEZA_APP + "</head>", 1)
     return t.replace("</body>", PIE_APP + "</body>", 1)
