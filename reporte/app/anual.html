@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E*TRADE · Reporte anual</title>
+<style>
+.viz-root{color-scheme:light;--surface-0:#f6f6f4;--surface-1:#fff;--text-primary:#191919;--text-secondary:#666;
+  --grid:#e6e6e6;--pos:#257de0;--neg:#ec4647;--line:#257de0;--border:#e2e2e2}
+@media (prefers-color-scheme:dark){.viz-root{color-scheme:dark;--surface-0:#111;--surface-1:#191919;
+  --text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2c2c2c;--pos:#338ced;--neg:#eb6263;--line:#338ced;--border:#2e2e2e}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.viz-root{background:var(--surface-0);color:var(--text-primary);min-height:100vh;padding:20px}
+main{max-width:1180px;margin:0 auto}
+h1{font-size:22px;margin:0 0 2px}
+h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--text-secondary);font-size:12.5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:16px 0}
+.tile,.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.tile .k{color:var(--text-secondary);font-size:12px}
+.tile .v{font-size:20px;white-space:nowrap;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .d{color:var(--text-secondary);font-size:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-bottom:12px}
+.card{margin-bottom:12px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--text-secondary);font-size:11px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--text-secondary);font-weight:500;font-size:12px}
+.tab{overflow-x:auto}
+.mk{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
+.leg{color:var(--text-secondary);font-size:12px;margin:-4px 0 8px}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);
+  border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none;z-index:9;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;color:var(--text-secondary);font-size:12.5px;margin-top:8px}
+.ok{font-weight:600}
+</style>
+</head>
+<body class="viz-root">
+<main>
+  <h1>E*TRADE · Reporte anual <span id="anio"></span></h1>
+  <div class="sub" id="sub"></div>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card">
+    <h2>P&amp;L acumulado por día</h2>
+    <div id="curva"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h2>P&amp;L por mes</h2>
+      <div class="leg"><span class="mk" style="background:var(--pos)"></span>ganancia
+        <span class="mk" style="background:var(--neg);margin-left:10px"></span>pérdida</div>
+      <div id="mes"></div><details><summary>Ver tabla</summary><div class="tab" id="mes-t"></div></details></div>
+    <div class="card"><h2>P&amp;L por semana</h2>
+      <div class="leg"><span class="mk" style="background:var(--pos)"></span>ganancia
+        <span class="mk" style="background:var(--neg);margin-left:10px"></span>pérdida</div>
+      <div id="semana"></div><details><summary>Ver tabla</summary><div class="tab" id="semana-t"></div></details></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h2>Por ticker</h2><div class="tab" id="ticker"></div></div>
+    <div class="card"><h2>CALL / PUT</h2><div class="tab" id="lado"></div>
+      <h2 style="margin-top:16px">Por cuenta</h2><div class="tab" id="cuenta"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Por hora de entrada (ET)</h2><div class="tab" id="hora"></div></div>
+    <div class="card"><h2>Por día de la semana</h2><div class="tab" id="dia"></div></div>
+  </div>
+
+  <div class="card"><h2>Plan de riesgo</h2><div id="riesgo"></div></div>
+
+  <div class="grid2">
+    <div class="card"><h2>10 mejores posiciones</h2><div class="tab" id="mejores"></div></div>
+    <div class="card"><h2>10 peores posiciones</h2><div class="tab" id="peores"></div></div>
+  </div>
+  <div class="card" id="abiertas-c"><h2>Sin cerrar el mismo día</h2><div class="tab" id="abiertas"></div></div>
+
+  <p class="sub">Posición = de la primera compra hasta que la cantidad del contrato vuelve a 0 (aunque pase la noche); cuenta el día del cierre. P&amp;L neto con comisiones.
+    Solo lectura de E*TRADE. Se actualiza los viernes después del cierre (16:30 ET).</p>
+</main>
+<div id="tip"></div>
+<script>
+const D = /*__DATOS__*/null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd = (v, signo = true) => (signo ? (v >= 0 ? "+" : "−") : (v < 0 ? "−" : "")) + "$" +
+  Math.abs(v).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const fMes = k => MESES[+k.slice(5, 7) - 1];
+const fDia = k => `${+k.slice(8, 10)} ${MESES[+k.slice(5, 7) - 1]}`;
+const tip = $("tip");
+function verTip(e, html) { tip.innerHTML = html; tip.style.display = "block";
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+const ocultarTip = () => tip.style.display = "none";
+
+function tiles() {
+  const t = D.total, m = D.dinero;
+  const items = [
+    ["P&L neto del año", usd(t.neto), `comisiones $${D.comisiones.toFixed(2)}`],
+    ["Posiciones", t.n, `${t.gan} gan / ${t.per} per`],
+    ["Acierto", t.acierto + "%", `PF ${t.pf ?? "—"}`],
+    ["Prom. ganadora", usd(t.prom_gan), `prom. perdedora ${usd(t.prom_per)}`],
+    ["Peor caída", usd(D.caida_max), "desde el máximo acumulado"],
+    ["Días verdes", `${D.riesgo.dias_verdes}/${D.riesgo.dias_operados}`, `rachas: ${D.racha_gan} gan · ${D.racha_per} per`],
+    ["Valor de las cuentas", usd(D.valor_cuentas, false), "hoy (tiempo real)"],
+    ["Depósitos − retiros", usd(m.depositos + m.retiros), `entró ${usd(m.depositos, false)} · salió ${usd(-m.retiros, false)}`],
+  ];
+  $("tiles").innerHTML = items.map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${esc(v)}</div><div class="d">${esc(d)}</div></div>`).join("");
+}
+
+function ejeY(min, max, n = 4) {
+  const paso = Math.pow(10, Math.floor(Math.log10((max - min) / n || 1)));
+  const s = [1, 2, 2.5, 5, 10].map(f => f * paso).find(f => (max - min) / f <= n) || paso * 10;
+  const out = []; for (let v = Math.floor(min / s) * s; v < Math.ceil(max / s) * s + s / 2; v += s) out.push(+v.toFixed(2)); return out;
+}
+
+function curva() {
+  const P = D.curva; if (!P.length) { $("curva").innerHTML = '<p class="sub">Sin datos.</p>'; return; }
+  const W = 1100, H = 280, L = 64, R = 12, T = 10, B = 26;
+  const vals = P.map(p => p.acum), ys = ejeY(Math.min(0, ...vals), Math.max(0, ...vals));
+  const y0 = ys[0], y1 = ys[ys.length - 1];
+  const X = i => L + (P.length < 2 ? 0 : i * (W - L - R) / (P.length - 1)), Y = v => T + (y1 - v) * (H - T - B) / (y1 - y0 || 1);
+  let g = ys.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" ${v === 0 ? 'stroke-width="1.5"' : ""}/>
+    <text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${usd(v, false).replace(".00", "")}</text>`).join("");
+  let mesAnt = "", xAnt = -99; P.forEach((p, i) => { const m = p.dia.slice(0, 7); if (m !== mesAnt) { mesAnt = m;
+    if (X(i) - xAnt >= 36) { g += `<text x="${X(i)}" y="${H - 6}" text-anchor="start">${fMes(m)}</text>`; xAnt = X(i); } } });
+  const d = P.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.acum).toFixed(1)}`).join("");
+  const u = P[P.length - 1];
+  $("curva").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="P&L acumulado por día">${g}
+    <path d="${d}" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/>
+    <text x="${X(P.length - 1) - 4}" y="${Y(u.acum) - 8}" text-anchor="end" style="fill:var(--text-primary);font-weight:600">${usd(u.acum)}</text>
+    <line id="cx" y1="${T}" y2="${H - B}" stroke="var(--text-secondary)" stroke-dasharray="3 3" visibility="hidden"/>
+    <circle id="cp" r="4.5" fill="var(--line)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden"/>
+    <rect id="ch" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg>`;
+  const svg = $("curva").querySelector("svg");
+  $("ch").addEventListener("mousemove", e => {
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(P.length - 1, Math.round((x - L) * (P.length - 1) / (W - L - R)))), p = P[i];
+    for (const id of ["cx", "cp"]) $(id).setAttribute("visibility", "visible");
+    $("cx").setAttribute("x1", X(i)); $("cx").setAttribute("x2", X(i));
+    $("cp").setAttribute("cx", X(i)); $("cp").setAttribute("cy", Y(p.acum));
+    verTip(e, `<b>${fDia(p.dia)}</b><br>Día: ${usd(p.pnl)}<br>Acumulado: ${usd(p.acum)}`);
+  });
+  $("ch").addEventListener("mouseleave", () => { ocultarTip(); for (const id of ["cx", "cp"]) $(id).setAttribute("visibility", "hidden"); });
+}
+
+function barras(id, obj, etiqueta) {
+  const K = Object.keys(obj).sort(); if (!K.length) { $(id).innerHTML = '<p class="sub">Sin datos.</p>'; return; }
+  const W = 540, H = 220, L = 56, R = 6, T = 8, B = 24;
+  const vals = K.map(k => obj[k].neto), ys = ejeY(Math.min(0, ...vals), Math.max(0, ...vals));
+  const y0 = ys[0], y1 = ys[ys.length - 1], Y = v => T + (y1 - v) * (H - T - B) / (y1 - y0 || 1);
+  const paso = (W - L - R) / K.length, bw = Math.max(2, Math.min(36, paso - 2));
+  let g = ys.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" ${v === 0 ? 'stroke-width="1.5"' : ""}/>
+    <text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${usd(v, false).replace(".00", "")}</text>`).join("");
+  const cadaN = Math.ceil(K.length / 10);
+  K.forEach((k, i) => {
+    const v = obj[k].neto, x = L + i * paso + (paso - bw) / 2, y = Y(Math.max(v, 0)), h = Math.max(1, Math.abs(Y(v) - Y(0)));
+    const rr = Math.min(4, bw / 2, h);  // esquinas redondeadas solo en el extremo del dato
+    const p = v >= 0
+      ? `M${x},${y + h}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + bw - rr}Q${x + bw},${y} ${x + bw},${y + rr}V${y + h}Z`
+      : `M${x},${y}V${y + h - rr}Q${x},${y + h} ${x + rr},${y + h}H${x + bw - rr}Q${x + bw},${y + h} ${x + bw},${y + h - rr}V${y}Z`;
+    g += `<path d="${p}" fill="${v >= 0 ? "var(--pos)" : "var(--neg)"}"/>
+      <rect class="hit" data-k="${esc(k)}" x="${L + i * paso}" y="${T}" width="${paso}" height="${H - T - B}" fill="transparent"/>`;
+    if (i % cadaN === 0) g += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${etiqueta(k)}</text>`;
+  });
+  $(id).innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="P&L ${id}">${g}</svg>`;
+  $(id).querySelectorAll(".hit").forEach(el => {
+    el.addEventListener("mousemove", e => { const o = obj[el.dataset.k];
+      verTip(e, `<b>${esc(etiqueta(el.dataset.k))}</b><br>${usd(o.neto)}<br>${o.n} posiciones · acierto ${o.acierto}%<br>PF ${o.pf ?? "—"}`); });
+    el.addEventListener("mouseleave", ocultarTip);
+  });
+  $(id + "-t").innerHTML = tabla(obj, etiqueta, false);
+}
+
+function tabla(obj, etiqueta = k => k, ordenarPorNeto = true) {
+  const K = ordenarPorNeto ? Object.keys(obj).sort((a, b) => obj[b].neto - obj[a].neto) : Object.keys(obj);
+  return `<table><tr><th></th><th>Neto</th><th>Pos.</th><th>Acierto</th><th>Prom. gan</th><th>Prom. per</th><th>PF</th></tr>` +
+    K.map(k => { const o = obj[k]; return `<tr><td>${esc(etiqueta(k))}</td><td>${usd(o.neto)}</td><td>${o.n}</td><td>${o.acierto}%</td>
+      <td>${usd(o.prom_gan)}</td><td>${usd(o.prom_per)}</td><td>${o.pf ?? "—"}</td></tr>`; }).join("") + "</table>";
+}
+
+function lista(id, filas) {
+  if (!filas.length) { $(id).innerHTML = '<p class="sub">Ninguna.</p>'; return; }
+  $(id).innerHTML = `<table><tr><th>Día</th><th>Hora</th><th>Ticker</th><th>Lado</th><th>Strike</th><th>P&amp;L</th></tr>` +
+    filas.map(f => `<tr><td>${fDia(f.dia)}</td><td>${esc(f.hora)}</td><td>${esc(f.ticker)}</td><td>${esc(f.lado)}</td>
+      <td>${esc(f.strike)}</td><td>${usd(f.pnl)}</td></tr>`).join("") + "</table>";
+}
+
+function riesgo() {
+  const r = D.riesgo, t = r.trades_fuera, d = r.dias_fuera;
+  let h = `<p>Límites del plan: <b>$${r.max_por_trade}</b> por trade y <b>$${r.max_diario}</b> por día.</p>`;
+  h += `<p class="ok">${t.length ? "⚠️" : "✅"} Trades que pasaron el límite: ${t.length} de ${D.total.n}
+    (${usd(t.reduce((s, x) => s + x.pnl, 0))})</p>`;
+  h += `<p class="ok">${d.length ? "⚠️" : "✅"} Días que pasaron el límite: ${d.length} de ${r.dias_operados}
+    (${usd(d.reduce((s, x) => s + x.pnl, 0))})</p>`;
+  if (d.length) h += `<details><summary>Ver días</summary><table><tr><th>Día</th><th>P&amp;L</th></tr>` +
+    d.map(x => `<tr><td>${fDia(x.dia)}</td><td>${usd(x.pnl)}</td></tr>`).join("") + "</table></details>";
+  $("riesgo").innerHTML = h;
+  if (t.length) { const c = document.createElement("div"); c.className = "tab"; $("riesgo").appendChild(c);
+    c.id = "riesgo-t"; c.insertAdjacentHTML("beforebegin", "<details id='rt'><summary>Ver trades</summary></details>");
+    $("rt").appendChild(c); lista("riesgo-t", t); }
+}
+
+if (!D) { document.querySelector("main").innerHTML = "<h1>Sin datos todavía</h1>"; }
+else {
+  $("anio").textContent = D.anio;
+  $("sub").textContent = `Trades del ${fDia(D.desde)} al ${fDia(D.hasta)} · actualizado ${D.generado}`;
+  tiles(); curva();
+  barras("mes", D.mes, fMes);
+  barras("semana", D.semana, k => fDia(k));
+  $("ticker").innerHTML = tabla(D.ticker);
+  $("lado").innerHTML = tabla(D.lado);
+  $("cuenta").innerHTML = tabla(D.cuenta, k => "…" + k);
+  $("hora").innerHTML = tabla(D.hora, undefined, false);
+  const orden = ["lun", "mar", "mié", "jue", "vie", "fin"], ds = {};
+  orden.filter(k => D.dia_semana[k]).forEach(k => ds[k] = D.dia_semana[k]);
+  $("dia").innerHTML = tabla(ds, undefined, false);
+  riesgo(); lista("mejores", D.mejores); lista("peores", D.peores);
+  if (D.abiertas.length) lista("abiertas", D.abiertas); else $("abiertas-c").style.display = "none";
+}
+</script>
+</body>
+</html>

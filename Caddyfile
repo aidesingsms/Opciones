@@ -17,6 +17,14 @@ opciones.aidesing.com {
 		reverse_proxy comunidad:8700
 	}
 
+	# reporte v2 — dashboard anual de E*TRADE (solo lectura); el login lo da el panel
+	handle /reporte* {
+		forward_auth app:3000 {
+			uri /api/yo
+		}
+		reverse_proxy reporte:8300
+	}
+
 	handle /oficina* {
 		forward_auth app:3000 {
 			uri /api/yo

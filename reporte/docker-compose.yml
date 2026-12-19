@@ -1,4 +1,4 @@
-# reporte v1 — generado por el instalador
+# reporte v2 — semanal por Telegram + dashboard anual en /reporte/ (puerto 8300)
 services:
   reporte:
     build: .

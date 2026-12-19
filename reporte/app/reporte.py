@@ -11,6 +11,7 @@ Uso:
   python reporte.py --ahora         # genera y envía ya (semana en curso)
   python reporte.py --ahora --semana-pasada
   python reporte.py --ahora --no-enviar   # solo imprime
+  python reporte.py --anual               # regenera el dashboard anual (/reporte/)
 """
 import collections
 import datetime as dt
@@ -153,7 +154,8 @@ def posiciones(txs):
     g = collections.OrderedDict()
     for t in sorted(txs, key=lambda x: x["transactionDate"]):
         if t.get("transactionType") not in ("Bought To Open", "Sold To Close", "Sold Short", "Bought To Cover",
-                                            "Option Expired", "Option Assigned"):
+                                            "Option Expired", "Option Assigned", "Bought", "Sold"):
+            # "Bought"/"Sold": opciones del mismo día que E*TRADE aún no asentó como To Open/To Close
             continue
         b = t.get("brokerage") or {}
         p = b.get("product") or {}
@@ -215,7 +217,7 @@ def armar(desde, hasta, c):
     sen = senales_enviadas(desde, hasta)
     no_tomadas = cruzar(pos_c, sen, int(c["ventana_senal_min"]))
     otros = [t for t in txs if t.get("transactionType") not in
-             ("Bought To Open", "Sold To Close", "Transfer")]
+             ("Bought To Open", "Sold To Close", "Bought", "Sold", "Transfer")]
 
     L = [f"📊 REPORTE SEMANAL E*TRADE · {desde:%d/%m} – {hasta:%d/%m}"]
     if not pos_c:
@@ -360,8 +362,56 @@ def correr(enviar=True, pasada=False):
     return texto
 
 
+def generar_anual():
+    """Dashboard anual (anual.py). Un fallo aquí no debe frenar el reporte semanal."""
+    try:
+        import anual
+        anual.generar()
+    except Exception as ex:  # noqa: BLE001
+        log("dashboard anual falló:", ex)
+
+
+PUERTO_WEB = int(os.environ.get("REPORTE_PUERTO", "8300"))
+
+
+def servidor_web():
+    """Sirve /reporte/ (anual.html) y /reporte/anual.json. El login lo pone Caddy (forward_auth del panel)."""
+    import http.server
+    import threading
+    rutas = {"/reporte": ("anual.html", "text/html; charset=utf-8"),
+             "/reporte/": ("anual.html", "text/html; charset=utf-8"),
+             "/reporte/anual.json": ("anual.json", "application/json; charset=utf-8")}
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            ruta = rutas.get(self.path.split("?")[0])
+            if not ruta:
+                self.send_error(404)
+                return
+            try:
+                with open(os.path.join("/datos", ruta[0]), "rb") as f:
+                    cuerpo = f.read()
+            except FileNotFoundError:
+                self.send_error(404, "Todavía no hay dashboard")
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", ruta[1])
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(cuerpo)))
+            self.end_headers()
+            self.wfile.write(cuerpo)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("0.0.0.0", PUERTO_WEB), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    log(f"web del dashboard en :{PUERTO_WEB}/reporte/")
+
+
 def servicio():
     log("servicio iniciado")
+    servidor_web()
     while True:
         try:
             c = cfg()
@@ -374,6 +424,7 @@ def servicio():
                 try:
                     correr()
                     e["enviado"] = clave
+                    generar_anual()
                 except SinSesion:
                     log("sin sesión de E*TRADE; reintento en 30 min")
                     if e.get("aviso") != clave:
@@ -392,7 +443,14 @@ def servicio():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if "--ahora" in a:
+    if "--anual" in a:
+        import anual
+        try:
+            anual.generar()
+        except SinSesion:
+            print("La sesión de E*TRADE no está activa: escribe /etrade en Vigía y vuelve a intentarlo.")
+            sys.exit(2)
+    elif "--ahora" in a:
         try:
             correr(enviar="--no-enviar" not in a, pasada="--semana-pasada" in a)
         except SinSesion:
