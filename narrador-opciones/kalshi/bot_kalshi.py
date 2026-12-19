@@ -45,7 +45,8 @@ DEFECTO = {"modo": "papel", "usd_por_op": 2.0, "perdida_max_dia": 10.0, "perdida
            "freno_acierto": 0.90, "freno_perdida": 20.0, "freno_desde": "", "reintento_seg": 5, "max_ordenes_ventana": 3,
            "stop_modo": "real", "stop_pct": 0.30, "stop_p": 0.50, "stop_desliz": 0.03, "stop_seg_cierre": 15,
            "stop_pct_sin_ultimos_seg": 180, "stop_cada_seg": 3, "cobrar_px": 0.0, "capital": 10.0,
-           "zigzag_modo": "off", "zigzag_seg": 180, "zigzag_cada_seg": 5}   # zigzag v1
+           "zigzag_modo": "off", "zigzag_seg": 180, "zigzag_cada_seg": 5,   # zigzag v1
+           "subida_modo": "off", "subida_seg": 120, "subida_min": 0.20}   # subida v1
 log = logging.getLogger("kalshi")
 
 
@@ -198,6 +199,36 @@ def decidir_zigzag(C: dict, n: int) -> tuple:
     return False, f"zigzag sombra: {n} cruces del objetivo en {C['zigzag_seg']:g} s (la habría filtrado)"
 
 
+# ---------- subida v1 (19-dic, Orlando): no entrar si el lado viene de subir fuerte (persecución) ----------
+def registrar_lado(h: list, t: float, pm, cada_s: float = 5, guardar_s: float = 300) -> None:
+    """subida v1: una muestra cada `cada_s` s del precio medio UP de Polymarket (campo pm del Narrador)."""
+    if not pm or pm.get("bid") is None or pm.get("ask") is None:
+        return
+    if h and t - h[-1][0] < cada_s:
+        return
+    h.append((t, (pm["bid"] + pm["ask"]) / 2))
+    while h and t - h[0][0] > guardar_s:
+        h.pop(0)
+
+
+def subida_lado(h: list, t: float, lado: str, seg: float, tolerancia: float = 20):
+    """Cuánto subió el precio medio del lado en los últimos `seg` s; None si no hay muestra de entonces."""
+    viejas = [x for x in h if x[0] <= t - seg]
+    if not viejas or (t - seg) - viejas[-1][0] > tolerancia:
+        return None
+    d = h[-1][1] - viejas[-1][1]
+    return round(d if lado == "UP" else -d, 4)
+
+
+def decidir_subida(C: dict, sube) -> tuple:
+    """(bloquear, texto para la nota). Modo sombra: no bloquea, solo anota."""
+    if C["subida_modo"] not in ("sombra", "real") or sube is None or sube < C["subida_min"]:
+        return False, ""
+    if C["subida_modo"] == "real":
+        return True, f"subida: el lado subió {sube:+.2f} en {C['subida_seg']:g} s"
+    return False, f"subida sombra: el lado subió {sube:+.2f} en {C['subida_seg']:g} s (la habría filtrado)"
+
+
 def anotar_camino(r: dict, quedan: float, p_lado, lb: dict, q: float, ruta: str = CAMINO) -> None:
     """camino v1: una fila por revisión del stop (cada ~3 s) mientras la posición está abierta. Solo registra."""
     lado_si = r["lado"] == "UP"
@@ -281,6 +312,7 @@ class Bot:
         self.m, self.m_t = None, 0
         self.p_up, self.t_stop, self.t_liq, self.t_saldo = None, 0, 0, 0
         self.zz = {}   # zigzag v1: ticker -> muestras y cruces del objetivo
+        self.sube = {}   # subida v1: ticker -> muestras del precio medio UP de Polymarket
         self.ultimo, self.saldo, self.inicio = "", None, time.time()
 
     # -------- vuelta principal
@@ -311,6 +343,11 @@ class Bot:
         if m["ticker"] not in self.zz:   # zigzag v1: solo se recuerda la ventana actual
             self.zz = {m["ticker"]: {}}
         registrar_cruce(self.zz[m["ticker"]], ahora / 1000, E["px"], m["objetivo"], C["zigzag_cada_seg"])
+        if m["ticker"] not in self.sube:   # subida v1: solo se recuerda la ventana actual
+            self.sube = {m["ticker"]: []}
+        V15 = (E.get("ventanas") or {}).get("15") or {}
+        if V15.get("fin") and abs(V15["fin"] - m["fin_ms"]) < 1000:   # el pm es de la misma ventana
+            registrar_lado(self.sube[m["ticker"]], ahora / 1000, V15.get("pm"))
         L = self.bloqueo.actualizar(m["ticker"], m["inicio_ms"], m["fin_ms"], self.p_up, modelo.impulso(velas)[2], ahora)
         if L and m["ticker"] not in self.hechas:
             self.entrar(C, m, L, E)
@@ -399,6 +436,9 @@ class Bot:
         bloquear, zz = decidir_zigzag(C, cruces_recientes(self.zz.get(t, {}), time.time(), C["zigzag_seg"]))   # zigzag v1
         if bloquear:
             return zz
+        bloquear_s, sb = decidir_subida(C, subida_lado(self.sube.get(t, []), time.time(), lado, C["subida_seg"]))   # subida v1
+        if bloquear_s:
+            return sb
         q = mercado.cantidad(C["usd_por_op"], ask)
         try:
             fl = mercado.flujo(t, m["inicio_ms"])
@@ -411,7 +451,7 @@ class Bot:
         if llenado > 0:
             com = comision(llenado, prom)
             costo = round(llenado * prom + com, 4)
-            self.terminar(t, S["fila"], f"llenada {llenado:g} a {prom:.2f} · calibrada {pc * 100:.1f}% (n={n}) vs {ask:.2f}" + (f" · {zz}" if zz else ""),
+            self.terminar(t, S["fila"], f"llenada {llenado:g} a {prom:.2f} · calibrada {pc * 100:.1f}% (n={n}) vs {ask:.2f}" + (f" · {zz}" if zz else "") + (f" · {sb}" if sb else ""),
                           orden_id=oid, llenado=llenado, precio_prom=prom, costo=costo, comision=com, **base)
             return None
         nota = f"IOC sin llenar a {lim:.2f} (precio del lado {ask:.2f})"

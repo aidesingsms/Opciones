@@ -57,6 +57,9 @@ def cfg():
     c.setdefault("precio_min", 0.0)          # no compra por debajo de esto (precio viejo del libro → selección adversa)
     c.setdefault("calib_modo", "narrador")   # "precio": acierto de la sombra por precio de Polymarket · "narrador": por p del Narrador
     c.setdefault("calib_banda", 0.025)       # ± alrededor del precio actual para buscar llamadas parecidas
+    c.setdefault("subida_modo", "off")      # subida v1: "sombra" solo anota · "real" bloquea · "off"
+    c.setdefault("subida_seg", 120)
+    c.setdefault("subida_min", 0.20)
     c.setdefault("comision_pct", 0.015)      # comisión estimada sobre el costo (se suma al precio para medir la ventaja)
     c.setdefault("freno_n", 20)              # operaciones llenadas antes de evaluar el freno
     c.setdefault("freno_acierto", 0.90)      # se detiene si el acierto de las llenadas baja de esto
@@ -155,6 +158,37 @@ def resumen_v5(C, filas=None):
             "acierto": round(gan / len(res), 3) if res else None, "pnl": round(sum(float(r["pnl"]) for r in res), 2)}
 
 
+
+# ---------- subida v1 (19-dic, Orlando): no entrar si el lado viene de subir fuerte (persecución) ----------
+def registrar_lado(h: list, t: float, pm, cada_s: float = 5, guardar_s: float = 300) -> None:
+    """subida v1: una muestra cada `cada_s` s del precio medio UP de Polymarket (campo pm del Narrador)."""
+    if not pm or pm.get("bid") is None or pm.get("ask") is None:
+        return
+    if h and t - h[-1][0] < cada_s:
+        return
+    h.append((t, (pm["bid"] + pm["ask"]) / 2))
+    while h and t - h[0][0] > guardar_s:
+        h.pop(0)
+
+
+def subida_lado(h: list, t: float, lado: str, seg: float, tolerancia: float = 20):
+    """Cuánto subió el precio medio del lado en los últimos `seg` s; None si no hay muestra de entonces."""
+    viejas = [x for x in h if x[0] <= t - seg]
+    if not viejas or (t - seg) - viejas[-1][0] > tolerancia:
+        return None
+    d = h[-1][1] - viejas[-1][1]
+    return round(d if lado == "UP" else -d, 4)
+
+
+def decidir_subida(C: dict, sube) -> tuple:
+    """(bloquear, texto para la nota). Modo sombra: no bloquea, solo anota."""
+    if C["subida_modo"] not in ("sombra", "real") or sube is None or sube < C["subida_min"]:
+        return False, ""
+    if C["subida_modo"] == "real":
+        return True, f"subida: el lado subió {sube:+.2f} en {C['subida_seg']:g} s"
+    return False, f"subida sombra: el lado subió {sube:+.2f} en {C['subida_seg']:g} s (la habría filtrado)"
+
+
 def estado(activo):
     with urllib.request.urlopen(f"http://127.0.0.1:8500/oficina/narrador/api/estado?activo={activo}", timeout=3) as r:
         return json.load(r)
@@ -234,6 +268,7 @@ class Bot:
             sys.exit("Faltan las llaves: arranca con /opt/polymarket/correr.sh bot/bot_pm.py")
         self.c = PolymarketUS(key_id=kid, secret_key=sec, timeout=8.0, max_retries=0)
         self.hechas = {(r["slug"]) for r in leer_ops()}       # una operación por ventana, aun tras reiniciar
+        self.sube = {}                                        # subida v1: slug -> precio medio UP
         self.seg = {}                                         # bot-pm v6: ventanas bloqueadas en seguimiento
         self.ult_aviso = 0
         self.saldo, self.saldo_ts, self.ultimo = None, 0, ""
@@ -520,6 +555,10 @@ class Bot:
                 continue                                  # estado viejo: no operar a ciegas
             for w in C["ventanas"]:
                 V = (d.get("ventanas") or {}).get(str(w))
+                if V and V.get("slug"):   # subida v1
+                    registrar_lado(self.sube.setdefault(V["slug"], []), time.time(), V.get("pm"))
+                    while len(self.sube) > 6:
+                        self.sube.pop(next(iter(self.sube)))
                 if not V or not V.get("lock") or not V.get("slug") or V["slug"] in self.hechas:
                     continue
                 self.entrar(C, a, w, V)
@@ -616,6 +655,9 @@ class Bot:
         if precio < round(base, 2):
             v_ask = p_usada - base * (1 + C["comision_pct"])
             return f"ventaja {v_ask*100:+.1f} pts < mínimo {C['ventaja_min']*100:.1f} · prob. {cal_txt} vs precio {base:.2f}"
+        bloquear_s, sb = decidir_subida(C, subida_lado(self.sube.get(slug, []), time.time(), L["lado"], C["subida_seg"]))   # subida v1
+        if bloquear_s:
+            return sb
         ventaja = p_usada - precio * (1 + C["comision_pct"])
         qty = int(math.floor(C["usd_por_op"] / precio))
         if qty < 1:
@@ -658,6 +700,8 @@ class Bot:
         elif oid:
             est = est or "SIN_VERIFICAR"
         texto = ("llenada" if llen else ("IOC sin llenar" if o else "enviada, sin confirmar")) + f" · prob. {cal_txt} vs {precio:.2f}"
+        if sb:
+            texto += f" · {sb}"   # subida v1
         if L["lado"] != "UP":
             texto += f" · BUY_SHORT YES {precio_api:.2f}"
             if not llen:                                   # bot-pm v8.1: por qué no llenó la DOWN

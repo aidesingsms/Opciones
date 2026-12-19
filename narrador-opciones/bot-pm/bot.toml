@@ -33,3 +33,7 @@ stop_p = 0.40                 # 19-dic (Orlando): solo p del lado < 0.40, igual 
 stop_desliz = 0.30            # 18-dic (Orlando): el stop acepta hasta 30 centavos peor para salir sí o sí (con 0.03 no llenaba en caídas rápidas: PM 00:58 y Kalshi 20:44); antes 0.03
 stop_seg_cierre = 15          # no intenta vender con menos de 15 s para el cierre
 stop_pct_sin_ultimos_seg = 180  # v12 (15-dic): la regla de pérdida no vende en los últimos 3 min; la del Narrador sí
+
+subida_modo = "sombra"        # 19-dic (Orlando): anota si el lado subió >= subida_min en subida_seg s antes de entrar (estudio: 70% vs 78%) · "real" bloquea · "off"
+subida_seg = 120
+subida_min = 0.20

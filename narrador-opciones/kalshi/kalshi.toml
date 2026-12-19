@@ -32,3 +32,7 @@ capital = 100.0                # 17-dic: % diario sobre el saldo (~100 USD) al p
 zigzag_modo = "sombra"         # 17-dic (Orlando): no entrar si BTC cruzó el objetivo en los últimos zigzag_seg s · "sombra" solo anota en la nota · "real" bloquea · "off"
 zigzag_seg = 180
 zigzag_cada_seg = 5            # una muestra del lado del objetivo cada 5 s (como el estudio zigzag.py)
+
+subida_modo = "sombra"        # 19-dic (Orlando): anota si el lado subió >= subida_min en subida_seg s antes de entrar (estudio: 70% vs 78%) · "real" bloquea · "off"
+subida_seg = 120
+subida_min = 0.20
