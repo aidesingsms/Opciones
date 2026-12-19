@@ -274,13 +274,15 @@ function nivelesHTF(bars, precio, n) {
   return { res: unicos(res).sort((a, b) => a - b).slice(0, n), sup: unicos(sup).sort((a, b) => b - a).slice(0, n) };
 }
 // Rebote: la vela toca el nivel (± tol) y cierra alejándose más de tol: arriba de un soporte ('u') o abajo de una resistencia ('d').
+// En el mismo nivel se marca uno cada 5 velas como mucho, para que el precio rondando un nivel no llene el gráfico de puntos.
 function rebotes(bars, niveles, tol) {
-  const out = [];
-  for (const b of bars || []) for (const L of niveles || []) {
+  const out = [], ult = new Map();
+  (bars || []).forEach((b, i) => { for (const L of niveles || []) {
+    if (ult.has(L) && i - ult.get(L) < 5) continue;
     const d = L * tol;
-    if (Math.abs(b.l - L) <= d && b.c > L + d) out.push({ bt: b.t, lado: 'u', nivel: L, precio: b.l });
-    else if (Math.abs(b.h - L) <= d && b.c < L - d) out.push({ bt: b.t, lado: 'd', nivel: L, precio: b.h });
-  }
+    if (Math.abs(b.l - L) <= d && b.c > L + d) { out.push({ bt: b.t, lado: 'u', nivel: L, precio: b.l }); ult.set(L, i); }
+    else if (Math.abs(b.h - L) <= d && b.c < L - d) { out.push({ bt: b.t, lado: 'd', nivel: L, precio: b.h }); ult.set(L, i); }
+  } });
   return out;
 }
 /* extras v1 fin */

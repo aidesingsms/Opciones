@@ -68,3 +68,10 @@ const vela = (o, h, l, c, t = 60000) => ({ t, o, h, l, c });
 test('rebote alcista', () => { const r = cargarExtras().rebotes([vela(100.2, 100.3, 99.98, 100.10)], [100], 0.0003); assert.equal(r.length, 1); assert.equal(r[0].lado, 'u'); assert.equal(r[0].nivel, 100); });
 test('rebote bajista', () => { const r = cargarExtras().rebotes([vela(99.8, 100.02, 99.7, 99.90)], [100], 0.0003); assert.equal(r.length, 1); assert.equal(r[0].lado, 'd'); });
 test('toque sin alejarse no es rebote', () => assert.equal(cargarExtras().rebotes([vela(100.05, 100.06, 99.99, 100.01)], [100], 0.0003).length, 0));
+
+// ---------- Revisión final: rebotes repetidos ----------
+test('rebotes seguidos en el mismo nivel cuentan una vez cada 5 velas', () => {
+  const B = [0, 1, 2, 3, 4, 5, 6].map((i) => vela(100.2, 100.3, 99.98, 100.10, (i + 1) * 60000));
+  const r = cargarExtras().rebotes(B, [100], 0.0003);
+  assert.deepEqual(Array.from(r, (x) => x.bt), [60000, 360000]);   // velas 1 y 6
+});
