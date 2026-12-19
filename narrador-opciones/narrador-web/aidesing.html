@@ -261,6 +261,28 @@ function ballenas(ticks, umbralBtc, tramoMs) {
   }
   return [...T.values()].filter((a) => a.btc >= umbralBtc).map(({ ult, ...a }) => a).sort((a, b) => a.t - b.t);
 }
+// Niveles de un marco mayor: pivotes con 2 velas a cada lado; los n más cercanos arriba (res) y abajo (sup) del precio.
+function nivelesHTF(bars, precio, n) {
+  const res = [], sup = [];
+  if (!bars || bars.length < 5 || precio == null || !isFinite(precio)) return { res, sup };
+  for (let i = 2; i < bars.length - 2; i++) {
+    const w = [bars[i - 2], bars[i - 1], bars[i + 1], bars[i + 2]];
+    if (w.every((x) => bars[i].h > x.h) && bars[i].h > precio) res.push(bars[i].h);
+    if (w.every((x) => bars[i].l < x.l) && bars[i].l < precio) sup.push(bars[i].l);
+  }
+  const unicos = (a) => [...new Set(a)];
+  return { res: unicos(res).sort((a, b) => a - b).slice(0, n), sup: unicos(sup).sort((a, b) => b - a).slice(0, n) };
+}
+// Rebote: la vela toca el nivel (± tol) y cierra alejándose más de tol: arriba de un soporte ('u') o abajo de una resistencia ('d').
+function rebotes(bars, niveles, tol) {
+  const out = [];
+  for (const b of bars || []) for (const L of niveles || []) {
+    const d = L * tol;
+    if (Math.abs(b.l - L) <= d && b.c > L + d) out.push({ bt: b.t, lado: 'u', nivel: L, precio: b.l });
+    else if (Math.abs(b.h - L) <= d && b.c < L - d) out.push({ bt: b.t, lado: 'd', nivel: L, precio: b.h });
+  }
+  return out;
+}
 /* extras v1 fin */
 
 // ---------- ventanas (vienen del servidor) ----------
@@ -479,6 +501,14 @@ function draw() {
   const axW = narrow ? 92 : 112, m = { t: 10, b: 22, l: 4 }, pr = W - axW - 2, xa = pr, lane = Math.max(narrow ? 92 : 140, Math.min(big ? 230 : 1e9, (pr - m.l) * 0.27)), xr = pr - 10, xl = pr - lane; // btc-ancho v1: velas hasta la escala; avisos encima a la derecha
   const LV = [['r', 'R', pv.r, '#c98ba0', '4 4'], ['t5', '5m', C5 && C5.target, 'var(--gold)', null], ['vwap', 'VWAP', la.vwap, 'var(--accent)', '2 3'],
     ['t15', '15m', C15 && C15.target, 'var(--blue)', '9 4'], ['s', 'S', pv.s, '#8fbfa7', '4 4']].filter((l) => l[2] != null && isFinite(l[2]));
+  const NH = []; if (S.tf <= 15) {   // extras v1: soportes y resistencias de 15 min y 1 h
+    cargarHist(15); cargarHTF(60); const pxN = S.last.p ?? la.c;
+    for (const [tf, bs, cR, cS] of [['15', S.hist[15] && S.hist[15].bars, '#e08ea8', '#7fd1a8'], ['1H', S.htf[60] && S.htf[60].bars, '#ff9db8', '#9be8c0']]) {
+      const N = nivelesHTF(bs || [], pxN, EXTRAS.nivelesN);
+      N.res.forEach((v, i) => NH.push(['h_r' + tf + i, 'R' + tf, v, cR, null])); N.sup.forEach((v, i) => NH.push(['h_s' + tf + i, 'S' + tf, v, cS, null]));
+    }
+    LV.push(...NH);
+  }
   let lo = Math.min(...bars.map((b) => b.l)), hi = Math.max(...bars.map((b) => b.h)); const sp = hi - lo || lb.c * 0.002;
   for (const b of bars) { const e = BB.get(b.t); if (e) { if (e[1] - hi <= sp * 0.6) hi = Math.max(hi, e[1]); if (lo - e[2] <= sp * 0.6) lo = Math.min(lo, e[2]); } }
   for (const l of LV) if (V.off <= 0 && !V.yd && (Math.abs(l[2] - lb.c) <= sp * 1.8 || l[0] === 't5' || l[0] === 't15')) { lo = Math.min(lo, l[2]); hi = Math.max(hi, l[2]); }
@@ -487,7 +517,7 @@ function draw() {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.replaceChildren();
   S.chart = { Y0, Y1, top: m.t, bot: H - m.b, xa, step }; // touch-btc v1
   const defs = sv(svg, 'defs', {}), fl = sv(defs, 'filter', { id: 'glow', x: '-60%', y: '-60%', width: '220%', height: '220%' }); sv(fl, 'feGaussianBlur', { stdDeviation: 4 });
-  for (const [k, , v, c, dash] of LV) if (inY(v)) sv(svg, 'line', { x1: m.l, x2: xa, y1: y(v), y2: y(v), stroke: c, 'stroke-width': k === 't5' ? 2 : 1.2, 'stroke-dasharray': dash, 'stroke-opacity': k === 'r' || k === 's' ? 0.7 : 0.9 });
+  for (const [k, , v, c, dash] of LV) if (inY(v)) sv(svg, 'line', { x1: m.l, x2: xa, y1: y(v), y2: y(v), stroke: c, 'stroke-width': k === 't5' || k.startsWith('h_') ? 2 : 1.2, 'stroke-dasharray': dash, 'stroke-opacity': k === 'r' || k === 's' ? 0.7 : 0.9 });
   const ob = orderBlock(B1); if (ob && S.tf === 1 && inY(ob.lo) && inY(ob.hi)) sv(svg, 'rect', { x: m.l, width: xr - m.l, y: y(ob.hi), height: Math.max(2, y(ob.lo) - y(ob.hi)), fill: ob.type === 'alcista' ? 'var(--up)' : 'var(--down)', 'fill-opacity': 0.08 });
   const zc = S.comp; if (zc && zc.velas >= 3 && zc.estado !== 'normal' && S.tf <= 15) {
     const i0 = bars.findIndex((b) => b.t + ms > zc.desde), ya = y(Math.min(Y1, zc.hi)), yb = y(Math.max(Y0, zc.lo));
@@ -533,6 +563,11 @@ function draw() {
     const mk = e.side === 'n' ? sv(svg, 'circle', { cx: cx(i), cy: yy, r: 3.5, fill: 'var(--warn)' })
       : sv(svg, 'path', { d: up ? 'M0,-5 L5,4 L-5,4 Z' : 'M0,5 L5,-4 L-5,-4 Z', transform: `translate(${cx(i)},${yy})`, fill: col(e.side) });
     sv(mk, 'title', {}, etFmt.format(new Date(e.at)) + ' ET · ' + e.text + ' ' + f2(e.price)); anchor.set(e.k, [cx(i), yy]);
+  }
+  if (S.tf === 1 && NH.length) for (const r of rebotes(bars, NH.map((l) => l[2]), EXTRAS.nivelTol)) {   // extras v1: punto en cada rebote
+    const i = idx.get(r.bt); if (i == null || !inY(r.nivel)) continue; const nom = NH.find((l) => l[2] === r.nivel)[1];
+    const c = sv(svg, 'circle', { cx: cx(i), cy: y(r.nivel), r: 5, fill: 'none', stroke: r.lado === 'u' ? 'var(--up)' : 'var(--down)', 'stroke-width': 2 });
+    sv(c, 'title', {}, etFmt.format(new Date(r.bt)) + ' ET · rebote ' + (r.lado === 'u' ? 'alcista' : 'bajista') + ' en ' + nom + ' ' + f2(r.nivel));
   }
   if (S.tf <= 15) for (const e of S.extra) {   // extras v1: 🐋 en la vela de cada entrada grande
     if (e.tipo !== 'ballena') continue; const i = idx.get(Math.floor(e.bt / ms) * ms); if (i == null) continue; const b = bars[i], u = e.side === 'u';

@@ -50,3 +50,21 @@ test('debajo del umbral no avisa', () => assert.equal(cargarExtras().ballenas([t
 test('lados no se mezclan', () => assert.equal(cargarExtras().ballenas([tk(10000, 45000, 1.5, 1), tk(11000, 45000, 1.5, -1)], 2, 5000).length, 0));
 test('sin duplicados', () => assert.equal(cargarExtras().ballenas([tk(10000, 45000, 1.5, 1), tk(10000, 45000, 1.5, 1)], 2, 5000).length, 0));
 test('venta grande es lado d', () => { const r = cargarExtras().ballenas([tk(20000, 45000, 3, -1)], 2, 5000); assert.equal(r[0].lado, 'd'); assert.equal(r[0].k, 'd|20000'); });
+
+// ---------- Task 4: niveles y rebotes ----------
+const v = (h, l) => ({ h, l });
+test('pivotes arriba y abajo', () => {
+  // picos en 110 y 120, valles en 90 y 80 (2 velas a cada lado)
+  const B = [v(100, 95), v(102, 96), v(110, 99), v(103, 97), v(101, 94),
+             v(99, 92), v(98, 90), v(100, 93), v(101, 95), v(105, 99),
+             v(108, 100), v(120, 104), v(109, 101), v(104, 96), v(100, 85),
+             v(98, 80), v(99, 86), v(101, 92)];
+  const r = cargarExtras().nivelesHTF(B, 100, 2);
+  assert.deepEqual(Array.from(r.res), [110, 120]); assert.deepEqual(Array.from(r.sup), [90, 80]);
+});
+test('sin velas', () => { const r = cargarExtras().nivelesHTF([], 100, 2); assert.deepEqual([Array.from(r.res), Array.from(r.sup)], [[], []]); });
+test('precio nulo no falla', () => { const r = cargarExtras().nivelesHTF([v(1, 0)], null, 2); assert.deepEqual([Array.from(r.res), Array.from(r.sup)], [[], []]); });
+const vela = (o, h, l, c, t = 60000) => ({ t, o, h, l, c });
+test('rebote alcista', () => { const r = cargarExtras().rebotes([vela(100.2, 100.3, 99.98, 100.10)], [100], 0.0003); assert.equal(r.length, 1); assert.equal(r[0].lado, 'u'); assert.equal(r[0].nivel, 100); });
+test('rebote bajista', () => { const r = cargarExtras().rebotes([vela(99.8, 100.02, 99.7, 99.90)], [100], 0.0003); assert.equal(r.length, 1); assert.equal(r[0].lado, 'd'); });
+test('toque sin alejarse no es rebote', () => assert.equal(cargarExtras().rebotes([vela(100.05, 100.06, 99.99, 100.01)], [100], 0.0003).length, 0));
