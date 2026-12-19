@@ -79,6 +79,11 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .lvrow div:nth-child(2){text-align:center}.lvrow div:nth-child(3){text-align:right}
 .obrow{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px;padding-top:3px}
 .obrow b.up{color:var(--up)}.obrow b.down{color:var(--down)}
+#rayo{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:0;z-index:3}
+#rayo svg{width:34%;max-width:260px;height:auto;filter:drop-shadow(0 0 14px currentColor) drop-shadow(0 0 30px currentColor)}
+#rayo.on{animation:rayo 1.4s ease-out}
+#rayo.u{color:var(--up)} #rayo.d{color:var(--down)}
+@keyframes rayo{0%{opacity:0}6%{opacity:1}12%{opacity:.25}18%{opacity:1}30%{opacity:.4}38%{opacity:.95}100%{opacity:0}}
 .fig{position:relative;margin-top:2px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
 .fig.drag{cursor:grabbing}
 .fig svg{display:block;width:100%;height:auto}
@@ -143,7 +148,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
     <div class="tabs"><div class="tabs" id="tfs"><button data-tf="1" aria-pressed="true">1m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">Día</button></div><button id="wide" aria-pressed="false">Vista amplia</button><button id="zoom" aria-pressed="false">Últimas 3</button><button id="zmin" title="Alejar (más velas)" aria-label="Alejar">−</button><button id="zmas" title="Acercar (menos velas)" aria-label="Acercar">+</button><button id="zres" title="Volver a la vista automática" aria-label="Restablecer vista">↺</button></div></div>
   <div class="lvrow"><div>Soporte 1m <b class="up" id="sup">—</b></div><div>Resist. 1m <b class="down" id="res">—</b></div><div>VWAP 1m <b id="vwap">—</b></div></div>
   <div class="obrow"><span id="ob">Order block</span><span id="conf">Esperando confirmación</span></div>
-  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Velas con niveles y eventos"></svg></div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Velas con niveles y eventos"></svg><div id="rayo" aria-hidden="true"><svg viewBox="0 0 60 120"><path d="M36 2 L8 66 L28 66 L18 118 L54 44 L32 44 L46 2 Z" fill="currentColor"/></svg></div></div>
   <div class="reads"><div>Vela anterior: <b id="r1">—</b></div><div>Última vela cerrada: <b id="r2">—</b></div></div>
   <div class="pres">
     <div class="row"><span class="up" id="buyp">Compra —</span><span class="muted">Últimos 60 s</span><span class="down" id="sellp">Venta —</span></div>
@@ -233,6 +238,18 @@ function orderBlock(B) {
 /* extras v1 inicio */
 // extras v1 (18-dic, Orlando): rayo de giro, entradas grandes y niveles de 15 min / 1 h. Lógica pura: se prueba con node --test.
 const EXTRAS = { giroUmbral: 0.70, ballenaBtc: 2, ballenaMs: 5000, nivelTol: 0.0003, nivelesN: 2 };
+// Giro: la p de la ventana pasa de un lado fuerte (≥ umbral) al contrario. El primer lado fuerte de la ventana solo se recuerda;
+// un rayo como máximo por ventana y por lado.
+function giro(estado, ventana, pUp, umbral) {
+  let e = estado.ventana === ventana ? { ...estado, hechos: [...estado.hechos] } : { ventana, fuerte: null, hechos: [] };
+  if (pUp == null || !isFinite(pUp)) return { estado: e, lado: null };
+  const lado = pUp >= umbral ? 'u' : pUp <= 1 - umbral ? 'd' : null;
+  if (!lado || lado === e.fuerte) return { estado: e, lado: null };
+  const antes = e.fuerte; e.fuerte = lado;
+  if (!antes || e.hechos.includes(lado)) return { estado: e, lado: null };
+  e.hechos.push(lado);
+  return { estado: e, lado };
+}
 /* extras v1 fin */
 
 // ---------- ventanas (vienen del servidor) ----------
@@ -560,8 +577,9 @@ function draw() {
   const le = E.ev[E.ev.length - 1]; $('conf').textContent = le && now - le.at < 180000 ? (le.type === 'fail' ? 'Ruptura fallida' : le.text.startsWith('RUPTURA') ? 'Esperando confirmación' : le.text) : 'Esperando confirmación';
   const r1 = read(B1[B1.length - 2]), r2 = read(B1[B1.length - 1]);
   $('r1').textContent = r1[0]; $('r1').className = r1[1] ? 'dn' : ''; $('r2').textContent = r2[0]; $('r2').className = r2[1] ? 'dn' : '';
-  $('feed').replaceChildren(...(E.ev.length ? E.ev.slice(-30).reverse().map((e) => { const li = el('li', e.side); li.append(el('span', 'num muted', etFmt.format(new Date(e.at))), el('b', null, e.text), el('span', 'num', f2(e.price))); return li; }) : [el('li', 'muted', 'Sin eventos hoy todavía.')]));
-  $('stat').textContent = E.ev.length + ' eventos';
+  const FE = E.ev.concat(S.extra).sort((a, b) => a.at - b.at);
+  $('feed').replaceChildren(...(FE.length ? FE.slice(-30).reverse().map((e) => { const li = el('li', e.side); li.append(el('span', 'num muted', etFmt.format(new Date(e.at))), el('b', null, e.text), el('span', 'num', f2(e.price))); return li; }) : [el('li', 'muted', 'Sin eventos hoy todavía.')]));
+  $('stat').textContent = FE.length + ' eventos';
   ambient();
 }
 function header() {
@@ -596,12 +614,26 @@ function paintStrip() {
 function selectActivo(a) {
   if (a === S.activo) return;
   S.activo = a; S.gen++; try { localStorage.setItem('am-activo', a); } catch (e) {}
-  S.wsT = 0; Object.assign(S, { bars: [], ticks: [], seen: new Map(), seeded: false, init: false, last: { p: null, t: 0 }, cur: { 5: null, 15: null }, mom: [], rowsSeen: null, lastTk: 0, narr: { key: '', at: 0 } });
+  S.wsT = 0; Object.assign(S, { bars: [], ticks: [], seen: new Map(), seeded: false, init: false, last: { p: null, t: 0 }, cur: { 5: null, 15: null }, mom: [], rowsSeen: null, lastTk: 0, narr: { key: '', at: 0 },
+    extra: [], giro: { ventana: null, fuerte: null, hechos: [] }, giroListo: false });
   $('px').textContent = '—'; $('chg').textContent = ''; labels(); $('nt').textContent = 'VIGILANCIA DEL MERCADO'; $('nx').textContent = 'Cambiando a ' + (NOMBRE[a] || a) + '…';
   render(); poll();
 }
 function labels() { $('tkname').textContent = (NOMBRE[S.activo] || S.activo) + ' · dólares'; $('chtitle').textContent = 'Velas de ' + S.activo; document.title = 'Aidesing Bitcoin Predictions · ' + S.activo + ' 5m · 15m'; }
-let raf = 0; const render = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; paintStrip(); header(); renderWins(); draw(); }); };
+// extras v1: eventos extra del día (giros, entradas grandes) que se muestran en el feed junto a los de las velas
+S.extra = []; S.giro = { ventana: null, fuerte: null, hechos: [] }; S.giroListo = false;
+function rayo(lado) { const r = $('rayo'); if (!r) return; r.className = lado; void r.offsetWidth; r.className = lado + ' on'; }
+function extrasTick() {
+  const C = S.cur[15]; if (!C || S.last.p == null) return;
+  const r = giro(S.giro, C.st, C.p, EXTRAS.giroUmbral); S.giro = r.estado;
+  if (!S.giroListo) { S.giroListo = true; return; }   // al cargar o cambiar de activo solo se recuerda el lado
+  if (!r.lado) return;
+  const t = '⚡ GIRO ' + (r.lado === 'u' ? '↑' : '↓');
+  rayo(r.lado);
+  say(t, 'La probabilidad de la ventana de 15 minutos se dio la vuelta: ahora ' + Math.round((r.lado === 'u' ? C.p : 1 - C.p) * 100) + ' por ciento ' + (r.lado === 'u' ? 'arriba.' : 'abajo.'), 'giro' + C.st + r.lado);
+  S.extra.push({ k: 'giro|' + C.st + r.lado, tipo: 'giro', at: Date.now(), bt: Math.floor(now_() / 60000) * 60000, side: r.lado, text: t, price: S.last.p });
+}
+let raf = 0; const render = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; paintStrip(); header(); renderWins(); extrasTick(); draw(); }); };
 new ResizeObserver(render).observe($('fig'));
 { // touch-btc v1: 1 dedo o mouse: mover en tiempo y precio · escala: estirar · 2 dedos o rueda: zoom · toque: cruz · doble toque/clic o ↺: vista automática
   const fig = $('fig'), P = new Map(); let D = null, pinch = null, tap = 0;
@@ -724,6 +756,7 @@ $('zoom').addEventListener('click', () => { S.zoom = !S.zoom; $('zoom').setAttri
 const paintVoice = () => { $('voice').textContent = S.voice ? 'Voz on' : 'Voz off'; $('voice').setAttribute('aria-pressed', String(S.voice)); };
 $('voice').addEventListener('click', () => { S.voice = !S.voice; try { localStorage.setItem('am-voz', S.voice ? '1' : '0'); } catch (e) {} paintVoice(); if (S.voice) { S.narr.key = ''; say($('nt').textContent, $('nx').textContent, 'v' + Date.now()); } else if (window.speechSynthesis) speechSynthesis.cancel(); });
 paintVoice(); buildWins(); labels(); conectarWS();
+if (/[?&]demo=rayo\b/.test(location.search)) setTimeout(() => rayo('u'), 300);   // extras v1: solo para verificar la animación
 setInterval(render, 1000);
 poll(); setInterval(poll, 1000);
 }
