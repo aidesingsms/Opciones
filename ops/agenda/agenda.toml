@@ -1,0 +1,39 @@
+# Agenda diaria de trading v1 (19-dic-2026, pedido de Orlando). Reglas sacadas del reporte anual E*TRADE (31-mar a 18-dic).
+# Cambiar aquí y listo: no hace falta reiniciar nada. Probar: python3 /opt/opciones/ops/agenda/agenda.py prueba [AAAA-MM-DD]
+
+[envio]
+hora = "09:15"        # hora ET del recordatorio (lunes a viernes; se puede mandar hasta las 9:29 si el cron se atrasa)
+
+[reglas]
+horario = [
+  "🔴 9:30–9:59  NO operar",
+  "🟢 10:00–13:59  Ventana de entrada",
+  "   · CALL: toda la ventana",
+  "   · PUT: mejor de 12:00 a 13:59",
+  "🔴 14:00+  Solo cerrar, nada nuevo",
+]
+salida = [
+  "· Si en 15 min no va a tu favor → CIERRAS",
+  "· Nunca dejar una opción abierta de noche",
+]
+parar = [
+  "· 2 pérdidas seguidas → se acabó el día",
+  "· −$450 en el día → se acabó el día",
+  "· Máximo −$200 por trade",
+]
+tickers = "QQQ · TSLA · AMD · SPCX"
+pausa = "META · AMZN · MU · AAPL"
+por_que = "9:30–9:59 −$3,754 · 14:00+ −$3,420 · más de 1 h abierta −$7,704 · después de perder −$2,151"
+
+# Aviso extra según el día (lun, mar, mie, jue, vie)
+[dias]
+lun = "✅ Lunes: 12:00–13:59 es tu mejor bloque (77 % de acierto)"
+mar = "⚠️ HOY ES MARTES: no entrar antes de las 10:30 (9:30–10:29 = −$3,867)"
+mie = "✅ Miércoles: 10:00–13:59 rinde (~65 % de acierto); 9:30–9:59 −$1,929"
+jue = "⚠️ Jueves después de las 14:00: pierdes el 67 % (−$1,529), ni lo pienses"
+vie = "✅ Viernes: 10:00–10:29 es lo mejor del día; de 10:30 en adelante baja"
+
+[mercado]
+# Feriados de NYSE (misma lista que contexto/app/contexto.py)
+feriados = ["2026-11-26", "2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26",
+            "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]

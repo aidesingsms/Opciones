@@ -1,0 +1,3 @@
+# agenda-trading v1 (19-dic-2026, pedido de Orlando): recordatorio de reglas por Telegram antes de abrir.
+# Corre cada 5 min de 13:00 a 14:59 UTC (cubre horario de verano e invierno); el script envía una sola vez entre las 9:15 y las 9:29 ET.
+*/5 13-14 * * 1-5 root /usr/bin/python3 /opt/opciones/ops/agenda/agenda.py enviar >> /var/log/agenda-trading.log 2>&1
