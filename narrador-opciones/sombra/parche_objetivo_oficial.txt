@@ -1,0 +1,4 @@
+señales v1 (20-dic-2026): sombra.py línea ~895, ventanas_de(): se agrega "objetivo_oficial": getattr(C, "ptb", None)
+al diccionario de cada ventana. Solo se muestra en el panel; la probabilidad sigue con el objetivo propio de la misma bolsa
+(medido: cierre Crypto.com vs objetivo propio acierta la liquidación 94.3 % en 5m; vs oficial 91.2 %).
+Respaldo en el servidor: /opt/polymarket/sombra.py.bak-senales-*
