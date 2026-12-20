@@ -33,3 +33,16 @@ services:
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}        # agente v1: búsqueda semanal de estrategias (tope US$2/semana)
+
+  mejorador:                       # mejorador v1: idea de Harness², solo propone (juez de Noticias)
+    build: ./mejorador
+    restart: unless-stopped
+    volumes:
+      - ./noticias/datos:/fuentes/noticias:ro
+      - ./noticias/app:/fuentes/noticias_app:ro
+      - ./mejorador/datos:/app/datos
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}        # tope US$2/semana cortado por código
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - DATOS_URL=http://datos:8000/tool
