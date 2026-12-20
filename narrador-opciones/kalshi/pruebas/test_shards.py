@@ -22,5 +22,14 @@ class Shards(unittest.TestCase):
         self.assertIn("No hay saldo", R.veredicto(f, 5))
 
 
+class Transferir(unittest.TestCase):
+    def test_cuerpo_centicents(self):
+        import transferir_shard as T
+        c = T.cuerpo(58.0)
+        self.assertEqual((c["amount"], c["source_exchange_shard"], c["destination_exchange_shard"]), (580000, 0, 2))
+        self.assertEqual((c["source"], c["destination"]), ("event_contract", "event_contract"))
+        self.assertEqual(T.centicents(0.01), 100)
+
+
 if __name__ == "__main__":
     unittest.main()
