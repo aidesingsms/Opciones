@@ -1,0 +1,14 @@
+[Unit]
+Description=pm-temprano: graba BTC 15m de Polymarket y Kalshi para la prueba de entrada temprana EN SOMBRA (solo lectura)
+After=network-online.target pm-sombra.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/polymarket/temprano
+ExecStart=/opt/polymarket/kalshi/venv/bin/python /opt/polymarket/temprano/grabador_temprano.py
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

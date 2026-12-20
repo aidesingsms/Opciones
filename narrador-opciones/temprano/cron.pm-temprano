@@ -1,0 +1,2 @@
+# temprano v1 (20-dic-2026): informe diario de la entrada temprana EN SOMBRA (solo lectura). Hora del servidor = ET.
+20 0 * * * root /opt/polymarket/kalshi/venv/bin/python /opt/polymarket/temprano/evaluar_temprano.py > /dev/null 2>> /opt/polymarket/datos/temprano/evaluar.log
