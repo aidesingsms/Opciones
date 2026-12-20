@@ -1,0 +1,9 @@
+# Mejorador v1 — juez de Noticias. Solo propone; Orlando aprueba.
+umbral_pct = 0.15
+minutos = 60
+tope_semana_usd = 2.0
+modelo = "claude-haiku-5-5"
+hora_anotar = "16:30"
+dia_mejorar = "sabado"
+hora_mejorar = "11:00"
+min_validacion = 40
