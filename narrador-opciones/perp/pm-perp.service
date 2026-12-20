@@ -1,0 +1,14 @@
+[Unit]
+Description=pm-perp: graba cada segundo el perpetuo BTC de Kalshi, el índice BRTI y Coinbase (solo lectura)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/polymarket/perp
+ExecStart=/usr/bin/python3 /opt/polymarket/perp/grabador_perp.py
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
