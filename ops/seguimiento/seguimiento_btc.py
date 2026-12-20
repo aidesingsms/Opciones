@@ -89,6 +89,10 @@ def problemas(d):
             p["kalshi_parar"] = "existe PARAR en Kalshi: no abre operaciones (¿freno?)"
         if K["limite_dia"]:
             p["kalshi_limite"] = f"el bot de Kalshi llegó al límite del día (hoy {K['pnl_hoy']:+.2f})"
+        sal, op = K.get("saldo"), (K.get("cfg") or {}).get("usd_por_op")   # shard v1: saldo del shard 2, no el total
+        if K.get("modo") == "real" and isinstance(sal, (int, float)) and op and sal < op * 1.03:
+            p["kalshi_saldo"] = (f"Kalshi: el shard del mercado BTC 15m tiene ${sal:,.2f} y cada operación pide ~${op * 1.03:,.2f}: "
+                                 "las órdenes serán rechazadas. Transfiere saldo al shard 2 en la web de Kalshi")
     s = d.get("sombra_seg")
     if not isinstance(s, int) or s > SOMBRA_MAX:
         p["sombra"] = f"el Narrador (pm-sombra) no responde ({s})"

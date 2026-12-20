@@ -84,6 +84,23 @@ def num(x):
         return None
 
 
+SHARD_DEFECTO = 2   # shard v1 (20-dic): KXBTC15M está en el exchange_index 2
+
+
+def saldos_por_shard(d: dict) -> dict:
+    """shard v1: {exchange_index: dólares} de GET /portfolio/subaccounts/balances (subcuenta 0).
+    `balance` viene en dólares como texto ("11.0590"); si llega entero, son centavos."""
+    out = {}
+    for x in d.get("subaccount_balances") or []:
+        if (x.get("subaccount_number") or 0) != 0:
+            continue
+        v = x.get("balance")
+        dol = num(v) if isinstance(v, str) else (None if v is None else v / 100)
+        if dol is not None and x.get("exchange_index") is not None:
+            out[int(x["exchange_index"])] = round(dol, 2)
+    return out
+
+
 # ---------------------------------------------------------------- registro
 def leer_ops(ruta: str = OPS) -> list:
     try:
@@ -609,14 +626,20 @@ class Bot:
     # -------- latido
     def latido(self, C):
         if C["modo"] == "real" and self.api and time.time() - self.t_saldo > 60:
-            st, d = self.api.pedir("GET", "/portfolio/balance")
-            self.saldo = round(d.get("balance", 0) / 100, 2) if st == 200 else {"error": st}
+            st, d = self.api.pedir("GET", "/portfolio/subaccounts/balances")   # shard v1: saldo del shard del mercado, no el total
+            sh = (self.m or {}).get("shard")
+            self.shard = SHARD_DEFECTO if sh is None else int(sh)
+            if st == 200:
+                por = saldos_por_shard(d)
+                self.saldo, self.saldo_total = por.get(self.shard, 0.0), round(sum(por.values()), 2)
+            else:
+                self.saldo = self.saldo_total = {"error": st}
             self.t_saldo = time.time()
         filas = leer_ops()
         real, abierto = pnl_dia(filas, C["modo"], hoy_et(), C["perdida_desde"])
         d = {"ts": ahora_ms(), "inicio": int(self.inicio * 1000), "modo": C["modo"], "stop_modo": C["stop_modo"], "parado": os.path.exists(PARAR),
              "ticker": (self.m or {}).get("ticker"), "objetivo": (self.m or {}).get("objetivo"), "p_up": round(self.p_up, 4) if self.p_up is not None else None,
-             "pnl_hoy": real, "en_juego": abierto, "saldo": self.saldo, "ultimo": self.ultimo, "freno": resumen_freno(filas, C["modo"], C["freno_desde"])}
+             "pnl_hoy": real, "en_juego": abierto, "saldo": self.saldo, "saldo_total": getattr(self, "saldo_total", None), "shard": getattr(self, "shard", SHARD_DEFECTO), "ultimo": self.ultimo, "freno": resumen_freno(filas, C["modo"], C["freno_desde"])}
         dias = resumen_dias(filas, C["modo"], C["capital"])
         hoy = hoy_et()
         d["hoy"] = next((x for x in dias if x["dia"] == hoy), {"dia": hoy, "operaciones": 0, "ganadas": 0, "perdidas": 0, "acierto": None, "pnl": 0.0, "pct": 0.0})
@@ -642,6 +665,10 @@ def main():
         if st != 200:
             raise SystemExit(f"La clave de Kalshi no funciona ({st}): revisa con probar_clave.py")
         log.info("Saldo en Kalshi: $%.2f", d.get("balance", 0) / 100)
+        st, d = api.pedir("GET", "/portfolio/subaccounts/balances")   # shard v1
+        if st == 200:
+            por = saldos_por_shard(d)
+            log.info("Saldo por shard: %s · el bot usa el shard %d ($%.2f)", por, SHARD_DEFECTO, por.get(SHARD_DEFECTO, 0.0))
     b = Bot(api=api)
     log.info("Bot Kalshi iniciado · modo %s · $%s/op · stop %s · precio %.2f–%.2f", C["modo"].upper(), C["usd_por_op"], C["stop_modo"], C["precio_min"], C["precio_max"])
     avisado = False

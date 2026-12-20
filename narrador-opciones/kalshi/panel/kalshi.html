@@ -68,7 +68,7 @@ pre{margin:0;font:12px/1.5 var(--mono);color:var(--mut);white-space:pre-wrap;max
   <div class="card kpi"><div class="l">PnL hoy</div><b id="k-hoy">—</b><span id="k-pct">—</span></div>
   <div class="card kpi"><div class="l">Operaciones hoy · ganadas</div><b id="k-gan">—</b><span id="k-ac">—</span></div>
   <div class="card kpi"><div class="l">En juego</div><b id="k-juego">—</b><span>cuenta nueva cada día a las 12 de la noche (ET)</span></div>
-  <div class="card kpi"><div class="l">Saldo Kalshi</div><b id="k-saldo">—</b><span id="k-lat">—</span></div>
+  <div class="card kpi"><div class="l" id="k-saldo-l">Saldo Kalshi</div><b id="k-saldo">—</b><span id="k-lat">—</span></div>
   <div class="card kpi"><div class="l">p UP ahora</div><b id="k-p">—</b><span id="k-tk">—</span></div>
 </section>
 <div class="row2">
@@ -107,7 +107,8 @@ function pintar(d) {
     + (DD.length ? DD.map((x) => '<tr><td class="l num">' + esc(x.dia) + '</td><td class="num">' + x.operaciones + '</td><td class="num">' + x.ganadas + '</td><td class="num">' + x.perdidas
       + '</td><td class="num">' + Math.round(x.acierto * 100) + '%</td><td class="num ' + (x.pnl >= 0 ? 'up' : 'dn') + '">' + usd(x.pnl) + '</td><td class="num ' + (x.pnl >= 0 ? 'up' : 'dn') + '">' + pct(x.pct) + '</td></tr>').join('')
       : '<tr><td colspan="7" class="l mut">Se llena cuando el bot se reinicie con la versión nueva.</td></tr>');
-  $('k-saldo').textContent = typeof E.saldo === 'number' ? '$' + f2(E.saldo) : modo === 'PAPEL' ? 'papel' : '—'; $('k-lat').textContent = viejo < 1e8 ? 'latido hace ' + Math.round(viejo) + ' s' : 'sin latido';
+  $('k-saldo').textContent = typeof E.saldo === 'number' ? '$' + f2(E.saldo) : modo === 'PAPEL' ? 'papel' : '—';
+  if (E.shard != null) $('k-saldo-l').textContent = 'Saldo shard ' + E.shard + (typeof E.saldo_total === 'number' ? ' (total $' + f2(E.saldo_total) + ')' : ''); $('k-lat').textContent = viejo < 1e8 ? 'latido hace ' + Math.round(viejo) + ' s' : 'sin latido';
   $('k-p').textContent = E.p_up != null ? Math.round(E.p_up * 100) + '%' : '—'; $('k-tk').textContent = E.ticker || '—';
   const P = d.pm || {}, pm = P.pm || {};
   $('cmp').innerHTML = '<tr><th class="l"></th><th>Kalshi (oficial)</th><th>Narrador (estimado)</th></tr>'

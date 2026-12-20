@@ -132,5 +132,18 @@ class Reglas(unittest.TestCase):
         self.assertFalse(B.hora_bloqueada({"horas_bloqueadas": [0]}, lunes))   # sin la clave = sin bloqueo semanal
 
 
+class Shard(unittest.TestCase):   # shard v1 (20-dic)
+    def test_saldos_por_shard_respuesta_real(self):
+        d = {"subaccount_balances": [{"balance": "58.8000", "exchange_index": 0, "subaccount_number": 0},
+                                     {"balance": "11.0590", "exchange_index": 2, "subaccount_number": 0},
+                                     {"balance": "0.0000", "exchange_index": 3, "subaccount_number": 0},
+                                     {"balance": "5.0000", "exchange_index": 2, "subaccount_number": 1}]}
+        self.assertEqual(B.saldos_por_shard(d), {0: 58.8, 2: 11.06, 3: 0.0})
+
+    def test_saldos_centavos_y_vacio(self):
+        self.assertEqual(B.saldos_por_shard({"subaccount_balances": [{"balance": 2050, "exchange_index": 2}]}), {2: 20.5})
+        self.assertEqual(B.saldos_por_shard({}), {})
+
+
 if __name__ == "__main__":
     unittest.main()

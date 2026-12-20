@@ -35,7 +35,7 @@ def _f(x):
 # ---------------------------------------------------------------- puras
 def mercado_desde_json(m: dict) -> dict:
     return {"ticker": m["ticker"], "objetivo": _f(m.get("floor_strike")), "estado": m.get("status"),
-            "inicio_ms": _ms(m["open_time"]), "fin_ms": _ms(m["close_time"])}
+            "inicio_ms": _ms(m["open_time"]), "fin_ms": _ms(m["close_time"]), "shard": m.get("exchange_index")}   # shard v1
 
 
 def _mejor(niveles) -> tuple:
