@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 CARPETA = sys.argv[1] if len(sys.argv) > 1 else "/opt/polymarket/datos/temprano"
 Z, NMIN, MARGEN, N = 1.28, 40, 0.0, 22
-NARR_MAX_S, LIBRO_MAX_S, DIF_MAX = 10, 10, 0.02
+NARR_MAX_S, LIBRO_MAX_S, DIF_MAX = 10, 35, None   # temprano v2: el libro de PM se renueva cada ~30 s y solo coincide con el bbo ~30 %: se usa el peor de los dos
 TRAMOS = {"A": (180, 315), "B": (315, 480), "C": (480, 870)}   # temprano v2: C = control 8:00–14:29
 FIJA_P, STOP_P, STOP_ULT_S, VENTANA_S = 0.80, 0.40, 15, 900     # temprano v2: regla fija y stop por p del lado
 REF_DESDE, REF_P, REF_MIN, REF_MAX, REF_HASTA = 315, 0.80, 0.85, 0.93, 870
@@ -68,7 +68,7 @@ def lectura(plat, r):
         lb, la, edad = f(r["libro_bid"]), f(r["libro_ask"]), f(r["libro_edad_s"])
         if edad is None or edad > LIBRO_MAX_S or la is None or lb is None:
             return "libro viejo", None
-        if abs(la - ask) > DIF_MAX or abs(lb - bid) > DIF_MAX:
+        if DIF_MAX is not None and (abs(la - ask) > DIF_MAX or abs(lb - bid) > DIF_MAX):
             return "bbo y libro no coinciden", None
         up, down = max(ask, la), 1 - min(bid, lb)       # prudente, como el bot v14
         qa, qb = f(r["ask_n"]), f(r["bid_n"])

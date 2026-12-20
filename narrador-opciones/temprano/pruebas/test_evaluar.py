@@ -18,7 +18,9 @@ class Lectura(unittest.TestCase):
         self.assertEqual(E.lectura("pm", {**BASE, "narr_edad_s": "30"})[0], "Narrador viejo")
         self.assertEqual(E.lectura("pm", {**BASE, "objetivo": ""})[0], "sin referencia")
         self.assertEqual(E.lectura("pm", {**BASE, "libro_edad_s": "40"})[0], "libro viejo")
-        self.assertEqual(E.lectura("pm", {**BASE, "libro_ask": "0.70"})[0], "bbo y libro no coinciden")
+        m, d = E.lectura("pm", {**BASE, "libro_ask": "0.70", "libro_edad_s": "25"})   # v2: no se descarta, se paga el peor
+        self.assertIsNone(m)
+        self.assertEqual(d["up"], 0.70)
         self.assertEqual(E.lectura("kalshi", {**BASE, "ask_n": ""})[0], "sin liquidez")
         self.assertIsNone(E.lectura("kalshi", {**BASE, "libro_edad_s": ""})[0])   # Kalshi no usa libro_*
 
