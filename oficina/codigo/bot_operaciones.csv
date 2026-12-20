@@ -1,0 +1,808 @@
+ts_et,modo,activo,ventana,slug,lado,p_llamada,precio_lim,ventaja,cantidad,orden_id,estado,llenado,precio_prom,costo,comision,settlement,pnl,nota
+2026-12-11 21:59:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0245z,DOWN,0.8049,,,,,,,,,,,,faltaban 15 s (< 60)
+2026-12-11 22:13:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0300z,DOWN,0.8014,,,,,,,,,,,,precio 0.70 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-11 22:27:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0315z,DOWN,0.8123,,,,,,,,,,,,precio 0.37 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-11 22:35:45,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0330z,UP,0.8618,,,,,,,,,,,,precio 0.76 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-11 22:51:43,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0345z,DOWN,0.8002,0.89,0.0199,2,E94VMXMG16MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.3% (n=75, precio 0.87±0.025, acierto 95%) vs 0.89"
+2026-12-11 23:06:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0400z,UP,0.8678,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-11 23:22:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0415z,DOWN,0.8005,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-11 23:43:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0430z,DOWN,0.825,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-11 23:51:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0445z,UP,0.8041,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-12 00:12:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0500z,UP,0.827,0.88,0.0121,2,E960QPD016MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.5% (n=74, precio 0.86±0.025, acierto 93%) vs 0.88"
+2026-12-12 00:20:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0515z,DOWN,0.8042,,,,,,,,,,,,precio 0.82 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 00:43:34,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0530z,DOWN,0.8168,,,,,,,,,,,,"calibración por precio sin datos suficientes (33 llamadas 15m cerca de 0.98, mínimo 40)"
+2026-12-12 00:54:24,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0545z,DOWN,0.8008,,,,,,,,,,,,precio 0.72 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 01:05:20,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0600z,UP,0.8056,,,,,,,,,,,,precio 0.75 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 01:20:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0615z,UP,0.8193,,,,,,,,,,,,precio 0.79 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 01:38:32,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0630z,DOWN,0.8003,,,,,,,,,,,,precio 0.69 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 01:51:09,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0645z,UP,0.8135,,,,,,,,,,,,precio 0.69 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 02:12:43,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0700z,UP,0.8501,,,,,,,,,,,,precio 0.70 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 02:20:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0715z,UP,0.8971,,,,,,,,,,,,precio 0.82 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 02:43:41,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0730z,DOWN,0.8008,,,,,,,,,,,,"calibración por precio sin datos suficientes (39 llamadas 15m cerca de 0.95, mínimo 40)"
+2026-12-12 02:51:57,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0745z,DOWN,0.811,0.93,-0.0547,,,,,,,,,,"ventaja -5.5 pts < mínimo 0.0 · prob. calibrada por precio 86.9% (n=45, precio 0.91±0.025, acierto 93%) vs precio 0.93"
+2026-12-12 03:07:54,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0800z,UP,0.8321,,,,,,,,,,,,precio 0.75 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 03:20:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0815z,UP,0.8011,,,,,,,,,,,,precio 0.76 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 03:35:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0830z,DOWN,0.8014,,,,,,,,,,,,precio 0.84 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 03:53:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0845z,UP,0.8102,,,,,,,,,,,,precio 0.84 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 04:06:30,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0900z,UP,0.8027,,,,,,,,,,,,precio 0.80 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 04:20:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0915z,DOWN,0.9286,0.93,-0.0422,,,,,,,,,,precio 0.95 > máximo 0.93
+2026-12-12 04:44:55,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0930z,DOWN,0.8286,,,,,,,,,,,,faltaban 4 s (< 60)
+2026-12-12 04:59:51,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-0945z,UP,0.8025,,,,,,,,,,,,faltaban 9 s (< 60)
+2026-12-12 05:05:58,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1000z,UP,0.8065,,,,,,,,,,,,precio 0.78 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 05:20:39,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1015z,UP,0.8107,,,,,,,,,,,,precio 0.81 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 05:36:58,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1030z,DOWN,0.8488,,,,,,,,,,,,precio 0.78 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 05:51:23,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1045z,UP,0.8052,,,,,,,,,,,,precio 0.74 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 06:05:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1100z,DOWN,0.8319,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-12 06:28:27,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1115z,DOWN,0.8164,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-12 06:39:54,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1130z,DOWN,0.8257,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-12 06:55:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1145z,UP,0.8061,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-12 07:13:11,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1200z,UP,0.8179,0.93,-0.042,,,,,,,,,,"ventaja -4.2 pts < mínimo 0.0 · prob. calibrada por precio 90.2% (n=47, precio 0.93±0.025, acierto 96%) vs precio 0.93"
+2026-12-12 07:25:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1215z,DOWN,0.8344,,,,,,,,,,,,precio 0.76 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 07:35:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1230z,DOWN,0.8006,,,,,,,,,,,,precio 0.55 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 07:51:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1245z,UP,0.81,,,,,,,,,,,,precio 0.69 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 08:13:29,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1300z,DOWN,0.8514,0.93,-0.0388,,,,,,,,,,precio 0.95 > máximo 0.93
+2026-12-12 08:22:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1315z,UP,0.8862,,,,,,,,,,,,precio 0.78 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 08:38:54,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1330z,DOWN,0.8,,,,,,,,,,,,precio 0.82 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 08:53:54,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1345z,DOWN,0.8013,,,,,,,,,,,,precio 0.82 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 09:05:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1400z,UP,0.8541,,,,,,,,,,,,precio 0.81 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 09:22:57,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1415z,UP,0.8061,,,,,,,,,,,,precio 0.52 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 09:40:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1430z,DOWN,0.8024,0.91,-0.0567,,,,,,,,,,"ventaja -5.7 pts < mínimo 0.0 · prob. calibrada por precio 84.7% (n=63, precio 0.89±0.025, acierto 90%) vs precio 0.91"
+2026-12-12 09:54:17,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1445z,DOWN,0.8064,,,,,,,,,,,,precio 0.82 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 10:05:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1500z,UP,0.8606,,,,,,,,,,,,precio 0.82 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 10:20:54,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1515z,UP,0.9243,,,,,,,,,,,,precio 0.38 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 10:35:47,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1530z,DOWN,0.8098,,,,,,,,,,,,precio 0.76 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 10:59:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1545z,DOWN,0.8954,,,,,,,,,,,,faltaban 44 s (< 60)
+2026-12-12 11:06:48,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1600z,UP,0.8268,,,,,,,,,,,,precio 0.74 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 11:26:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1615z,DOWN,0.8006,,,,,,,,,,,,precio 0.66 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 11:38:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1630z,DOWN,0.8008,,,,,,,,,,,,precio 0.70 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 11:50:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1645z,DOWN,0.92,0.93,-0.0356,,,,,,,,,,precio 0.95 > máximo 0.93
+2026-12-12 12:09:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1700z,DOWN,0.8248,,,,,,,,,,,,precio 0.74 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 12:23:14,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1715z,UP,0.8044,,,,,,,,,,,,precio 0.83 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 12:35:22,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1730z,UP,0.8,,,,,,,,,,,,precio 0.78 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 12:55:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1745z,UP,0.8104,0.87,0.0069,2,E9GXYKN016MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.0% (n=84, precio 0.85±0.025, acierto 92%) vs 0.87"
+2026-12-12 13:05:48,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1800z,DOWN,0.8089,,,,,,,,,,,,precio 0.70 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 13:26:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1815z,DOWN,0.8523,0.93,-0.043,,,,,,,,,,"ventaja -4.3 pts < mínimo 0.0 · prob. calibrada por precio 89.1% (n=42, precio 0.92±0.025, acierto 95%) vs precio 0.93"
+2026-12-12 13:44:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1830z,DOWN,0.8217,,,,,,,,,,,,faltaban 59 s (< 60)
+2026-12-12 13:59:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1845z,UP,0.9345,,,,,,,,,,,,faltaban 58 s (< 60)
+2026-12-12 14:28:40,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1915z,UP,0.8005,,,,,,,,,,,,precio 0.69 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 14:56:19,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-1945z,UP,0.8282,,,,,,,,,,,,precio 0.66 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 15:14:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2000z,UP,0.9462,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-12 15:39:46,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2030z,DOWN,0.8033,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-12 15:51:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2045z,UP,0.8267,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-12 16:06:35,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2100z,UP,0.8506,,,,,,,,,,,,precio 0.77 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 16:22:43,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2115z,UP,0.8113,,,,,,,,,,,,"bbo falló: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+    <!--<![endif]-->
+    <head>
+        <title>Access denied | gateway.polymarket.us used Cloudflare to restrict access | gateway.polymarket.us | Cloudflare</title>
+        <meta charset=""UTF-8"" />
+<meta http-equiv=""Content-Type"" content=""text/html; charset=UTF-8"" />
+<meta http-equiv=""X-UA-Compatible"" content=""IE=Edge"" />
+<meta name=""robots"" content=""noindex, nofollow"" />
+<meta name=""viewport"" content=""width=device-width,initial-scale=1"" />
+<link rel=""stylesheet"" id=""cf_styles-css"" href=""/cdn-cgi/styles/main.css"" /> <script>
+  (function(){if(document.addEventListener&&window.XMLHttpRequest&&JSON&&JSON.stringify){var e=function(a){var c=document.getElementById(""error-feedback-survey""),d=document.getElementById(""error-feedback-success""),b=new XMLHttpRequest;a={event:""feedback clicked"",properties:{errorCode: 1015 },helpful:a,version: 1 };b.open(""POST"",""https://sparrow.cloudflare.com/api/v1/event"");b.setRequestHeader(""Content-Type"",""application/json"");b.setRequestHeader(""Sparrow-Source-Key"",""c771f0e4b54944bebf4261d44bd79a1e"");
+b.send(JSON.stringify(a));c.classList.add(""feedback-hidden"");d.classList.remove(""feedback-hidden"")};document.addEventListener(""DOMContentLoaded"",function(){var a=document.getElementById(""error-feedback""),c=document.getElementById(""feedback-button-yes""),d=document.getElementById(""feedback-button-no"");""classList""in a&&(a.classList.remove(""feedback-hidden""),c.addEventListener(""click"",function(){e(!0)}),d.addEventListener(""click"",function(){e(!1)}))})}})();
+</script>
+        <script
+            defer
+            src=""https://performance.radar.cloudflare.com/beacon.js""
+        ></script>
+    </head>
+    <body>
+        <div id=""cf-wrapper"">
+            <div
+                class=""cf-alert cf-alert-error cf-cookie-error hidden""
+                id=""cookie-alert""
+                data-translate=""enable_cookies""
+            >
+                Please enable cookies.
+            </div>
+            <div id=""cf-error-details"" class=""p-0"">
+                <header
+                    class=""mx-auto pt-10 lg:pt-6 lg:px-8 w-240 lg:w-full mb-15 antialiased""
+                >
+                    <h1
+                        class=""inline-block md:block mr-2 md:mb-2 font-light text-60 md:text-3xl text-black-dark leading-tight""
+                    >
+                        <span data-translate=""error"">Error</span>
+                        <span>1015</span>
+                    </h1>
+                    <span
+                        class=""inline-block md:block heading-ray-id font-mono text-15 lg:text-sm lg:leading-relaxed""
+                        >Ray ID: a68fc93f9a05aab7 &bull;</span
+                    >
+                    <span
+                        class=""inline-block md:block heading-ray-id font-mono text-15 lg:text-sm lg:leading-relaxed""
+                        >2026-12-12 21:22:43 UTC</span
+                    >
+                    <h2
+                        class=""text-gray-600 leading-1.3 text-3xl lg:text-2xl font-light""
+                    >
+                        You are being rate limited
+                    </h2>
+                </header>
+                
+                
+                <section class=""w-240 lg:w-full mx-auto mb-8 lg:px-8"">
+                    <div id=""what-happened-section"" class=""w-1/2 md:w-full"">
+                        <h2
+                            class=""text-3xl leading-tight font-normal mb-4 text-black-dark antialiased""
+                            data-translate=""what_happened""
+                        >
+                            What happened?
+                        </h2>
+                        
+                            <p>The owner of this website (gateway.polymarket.us) has banned you temporarily from accessing this website.</p>
+                        
+                        
+                        <p>
+                            Please see
+                            <a
+                                rel=""noopener noreferrer""
+                                href=""https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1015/""
+                                target=""_blank""
+                                >this troubleshooting page</a
+                            >
+                            for more details.
+                        </p>
+                        
+                    </div>
+
+                    
+                </section>
+                
+
+                <div class=""feedback-hidden py-8 text-center"" id=""error-feedback"">
+    <div id=""error-feedback-survey"" class=""footer-line-wrapper"">
+        Was this page helpful?
+        <button
+            class=""border border-solid bg-white cf-button cursor-pointer ml-4 px-4 py-2 rounded""
+            id=""feedback-button-yes""
+            type=""button""
+        >
+            Yes
+        </button>
+        <button
+            class=""border border-solid bg-white cf-button cursor-pointer ml-4 px-4 py-2 rounded""
+            id=""feedback-button-no""
+            type=""button""
+        >
+            No
+        </button>
+    </div>
+    <div class=""feedback-success feedback-hidden"" id=""error-feedback-success"">
+        Thank you for your feedback!
+    </div>
+</div> <div class=""cf-error-footer cf-wrapper w-240 lg:w-full py-10 sm:py-4 sm:px-8 mx-auto text-center sm:text-left border-solid border-0 border-t border-gray-300"">
+    <p class=""text-13"">
+      <span class=""cf-footer-item sm:block sm:mb-1"">Cloudflare Ray ID: <strong class=""font-semibold"">a68fc93f9a05aab7</strong></span>
+      <span class=""cf-footer-separator sm:hidden"">&bull;</span>
+      <span id=""cf-footer-item-ip"" class=""cf-footer-item hidden sm:block sm:mb-1"">
+        Your IP:
+        <button type=""button"" id=""cf-footer-ip-reveal"" class=""cf-footer-ip-reveal-btn"">Click to reveal</button>
+        <span class=""hidden"" id=""cf-footer-ip"">2a02:4780:75:685b::1</span>
+        <span class=""cf-footer-separator sm:hidden"">&bull;</span>
+      </span>
+      <span class=""cf-footer-item sm:block sm:mb-1""><span>Performance &amp; security by</span> <a rel=""noopener noreferrer"" href=""https://www.cloudflare.com/5xx-error-landing"" id=""brand_link"" target=""_blank"">Cloudflare</a></span>
+      
+    </p>
+    <script>(function(){function d(){var b=a.getElementById(""cf-footer-item-ip""),c=a.getElementById(""cf-footer-ip-reveal"");b&&""classList""in b&&(b.classList.remove(""hidden""),c.addEventListener(""click"",function(){c.classList.add(""hidden"");a.getElementById(""cf-footer-ip"").classList.remove(""hidden"")}))}var a=document;document.addEventListener&&a.addEventListener(""DOMContentLoaded"",d)})();</script>
+  </div><!-- /.error-footer -->
+            </div>
+            <!-- /#cf-error-details -->
+        </div>
+        <!-- /#cf-wrapper -->
+
+         <script>
+    window._cf_translation = {};
+    
+    
+  </script> 
+        
+    </body>
+</html>"
+2026-12-12 16:58:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2145z,DOWN,0.9006,0.92,-0.0422,,,,,,,,,,"ventaja -4.2 pts < mínimo 0.0 · prob. calibrada por precio 87.1% (n=56, precio 0.90±0.025, acierto 93%) vs precio 0.92"
+2026-12-12 17:12:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2200z,DOWN,0.8,,,,,,,,,,,,precio 0.52 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 17:37:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2230z,DOWN,0.8052,,,,,,,,,,,,precio 0.77 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 17:56:42,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2245z,UP,0.8114,,,,,,,,,,,,precio 0.39 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 18:28:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2315z,UP,0.801,,,,,,,,,,,,precio 0.60 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 18:43:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2330z,UP,0.8128,0.93,-0.0162,,,,,,,,,,precio 0.94 > máximo 0.93
+2026-12-12 18:55:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-12-2345z,UP,0.8764,0.93,-0.0383,,,,,,,,,,"ventaja -3.8 pts < mínimo 0.0 · prob. calibrada por precio 89.6% (n=44, precio 0.92±0.025, acierto 95%) vs precio 0.93"
+2026-12-12 19:13:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0000z,UP,0.9095,0.93,-0.0068,,,,,,,,,,precio 0.96 > máximo 0.93
+2026-12-12 19:26:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0015z,UP,0.9435,0.93,-0.0169,,,,,,,,,,precio 0.97 > máximo 0.93
+2026-12-12 19:39:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0030z,UP,0.8388,,,,,,,,,,,,precio 0.82 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 19:55:38,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0045z,DOWN,0.8059,,,,,,,,,,,,precio 0.70 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 20:13:47,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0100z,UP,0.8187,,,,,,,,,,,,precio 0.78 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 20:29:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0115z,UP,0.9973,,,,,,,,,,,,"calibración por precio sin datos suficientes (26 llamadas 15m cerca de 0.99, mínimo 40)"
+2026-12-12 20:43:57,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0130z,UP,0.8021,,,,,,,,,,,,precio 0.76 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 20:57:37,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0145z,UP,0.8127,,,,,,,,,,,,precio 0.75 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 21:13:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0200z,UP,0.8714,,,,,,,,,,,,precio 0.79 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 21:29:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0215z,UP,0.9388,0.93,-0.0339,,,,,,,,,,"ventaja -3.4 pts < mínimo 0.0 · prob. calibrada por precio 90.0% (n=46, precio 0.92±0.025, acierto 96%) vs precio 0.93"
+2026-12-12 21:57:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0245z,UP,0.805,,,,,,,,,,,,precio 0.76 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 22:21:56,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0315z,DOWN,0.8066,,,,,,,,,,,,precio 0.72 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-12 23:09:40,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0400z,DOWN,0.8103,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-12 23:27:24,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0415z,UP,0.8295,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-13 00:29:29,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0515z,DOWN,0.8069,0.92,-0.0379,,,,,,,,,,"ventaja -3.8 pts < mínimo 0.0 · prob. calibrada por precio 87.6% (n=58, precio 0.90±0.025, acierto 93%) vs precio 0.92"
+2026-12-13 00:42:10,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0530z,UP,0.8109,0.89,0.0047,2,E9V1CMM016TG,ORDER_STATE_FILLED,2.0,0.89,1.79,0.01,1.0,0.21,"llenada · prob. calibrada por precio 88.8% (n=87, precio 0.87±0.025, acierto 93%) vs 0.89"
+2026-12-13 00:57:08,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0545z,DOWN,0.8022,,,,,,,,,,,,precio 0.80 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 01:10:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0600z,UP,0.9321,,,,,,,,,,,,precio 0.72 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 01:25:08,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0615z,UP,0.8129,,,,,,,,,,,,precio 0.74 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 01:36:08,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0630z,DOWN,0.8256,,,,,,,,,,,,precio 0.83 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 02:09:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0700z,UP,0.8041,0.87,0.0126,2,E9W98DRG16T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.5% (n=88, precio 0.85±0.025, acierto 92%) vs 0.87"
+2026-12-13 02:25:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0715z,UP,0.8262,0.92,-0.0359,,,,,,,,,,"ventaja -3.6 pts < mínimo 0.0 · prob. calibrada por precio 87.8% (n=59, precio 0.90±0.025, acierto 93%) vs precio 0.92"
+2026-12-13 02:36:09,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0730z,UP,0.8215,,,,,,,,,,,,precio 0.73 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 02:59:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0745z,UP,0.9228,,,,,,,,,,,,precio 0.52 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 03:06:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0800z,DOWN,0.8821,,,,,,,,,,,,precio 0.83 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 03:40:31,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0830z,UP,0.8173,0.88,0.0135,2,E9XK192016TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.6% (n=86, precio 0.86±0.025, acierto 93%) vs 0.88"
+2026-12-13 03:57:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0845z,DOWN,0.8271,,,,,,,,,,,,precio 0.81 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 04:14:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0900z,DOWN,0.9733,,,,,,,,,,,,"calibración por precio sin datos suficientes (28 llamadas 15m cerca de 0.99, mínimo 40)"
+2026-12-13 04:24:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0915z,UP,0.8004,0.89,0.0083,2,E9Y6YKXG16T7,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,1.0,0.28,"llenada · prob. calibrada por precio 89.1% (n=90, precio 0.87±0.025, acierto 93%) vs 0.89"
+2026-12-13 04:38:37,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-0930z,DOWN,0.8185,,,,,,,,,,,,precio 0.81 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 05:25:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1015z,DOWN,0.9551,0.93,-0.0049,,,,,,,,,,precio 0.96 > máximo 0.93
+2026-12-13 05:54:48,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1045z,UP,0.8317,,,,,,,,,,,,precio 0.81 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 06:20:35,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1115z,UP,0.8002,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-13 06:55:35,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1145z,UP,0.8056,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-13 07:11:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1200z,DOWN,0.8198,0.88,0.0148,2,EA0KCEC016TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.8% (n=87, precio 0.86±0.025, acierto 93%) vs 0.88"
+2026-12-13 07:29:41,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1215z,UP,0.8849,,,,,,,,,,,,faltaban 19 s (< 30)
+2026-12-13 07:42:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1230z,UP,0.9269,0.93,-0.0145,,,,,,,,,,precio 0.97 > máximo 0.93
+2026-12-13 07:53:40,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1245z,DOWN,0.812,,,,,,,,,,,,precio 0.78 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 08:08:35,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1300z,DOWN,0.802,,,,,,,,,,,,precio 0.76 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 08:23:25,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1315z,UP,0.8021,,,,,,,,,,,,precio 0.68 < mínimo 0.85 (probable precio viejo del libro)
+2026-12-13 09:12:31,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1400z,UP,0.8056,,,,,,,,,,,,"faltaban 27 s (< 30) · 25 revisiones, última: precio 0.64 < mínimo 0.85 (el mercado no confirma)"
+2026-12-13 09:28:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1415z,UP,0.8346,0.86,0.0065,5,EA2J3E1G16TR,ORDER_STATE_FILLED,5.0,0.86,4.34,0.04,0.0,-4.34,"llenada · prob. calibrada por precio 87.9% (n=91, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-13 09:39:32,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1430z,UP,0.8016,0.86,0.0025,5,EA2QC8F016TG,ORDER_STATE_FILLED,5.0,0.86,4.34,0.04,1.0,0.66,"llenada · prob. calibrada por precio 87.5% (n=88, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 09:58:47,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1445z,UP,0.8022,0.88,0.0001,5,EA3061A016TC,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.3% (n=80, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 09:58:46,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1445z,UP,0.8022,,,,,,,,,,,,faltaban 27 s (< 30)
+2026-12-13 10:10:59,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1500z,UP,0.8154,0.88,0.0014,5,EA35RSW036TP,ORDER_STATE_FILLED,5.0,0.88,4.44,0.04,1.0,0.56,"llenada · prob. calibrada por precio 89.5% (n=81, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 10:41:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1530z,UP,0.8038,0.85,0.0051,5,EA3KQCR016T7,ORDER_STATE_FILLED,5.0,0.84,4.25,0.05,1.0,0.75,"llenada · prob. calibrada por precio 86.8% (n=92, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-13 11:24:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1615z,DOWN,0.977,,,,,,,,,,,,"faltaban 29 s (< 30) · 66 revisiones, última: sin precio en el libro"
+2026-12-13 11:58:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1645z,UP,0.9603,,,,,,,,,,,,"faltaban 26 s (< 30) · 19 revisiones, última: sin precio en el libro"
+2026-12-13 12:14:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1700z,DOWN,0.9148,,,,,,,,,,,,faltaban 24 s (< 30)
+2026-12-13 12:41:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1730z,UP,0.8495,0.88,0.0014,5,EA5AEEYG16T5,ORDER_STATE_FILLED,5.0,0.88,4.44,0.04,1.0,0.56,"llenada · prob. calibrada por precio 89.5% (n=81, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 12:54:29,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1745z,UP,0.8027,,,,,,,,,,,,"faltaban 25 s (< 30) · 61 revisiones, última: sin precio en el libro"
+2026-12-13 13:14:20,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1800z,UP,0.9531,,,,,,,,,,,,"faltaban 29 s (< 30) · 3 revisiones, última: precio 0.97 > máximo 0.93"
+2026-12-13 13:22:59,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1815z,UP,0.8072,,,,,,,,,,,,"faltaban 29 s (< 30) · 78 revisiones, última: sin precio en el libro"
+2026-12-13 13:41:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1830z,UP,0.8206,0.88,0.0014,5,EA65XCTG16MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.5% (n=81, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 13:41:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1830z,UP,0.8206,0.88,0.0014,5,EA65YT7016T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.5% (n=81, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 13:41:12,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1830z,UP,0.8206,0.88,0.0014,5,EA6607X036TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.5% (n=81, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 13:54:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1845z,DOWN,0.8675,0.86,0.0038,5,EA6BVX5G36T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.7% (n=89, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 13:54:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1845z,DOWN,0.8675,0.86,0.0038,5,EA6BXAS056TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.7% (n=89, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 13:54:12,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1845z,DOWN,0.8675,0.86,0.0038,5,EA6BYR0016T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.7% (n=89, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 14:44:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1930z,UP,0.8083,,,,,,,,,,,,"faltaban 29 s (< 30) · 7 revisiones, última: precio 0.97 > máximo 0.93"
+2026-12-13 14:59:08,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-1945z,UP,0.8013,,,,,,,,,,,,"faltaban 26 s (< 30) · 6 revisiones, última: ventaja -2.3 pts < mínimo 0.0 · prob. calibrada por precio 91.1% (n=52, precio 0.92±0.025, acierto 96%) vs precio 0.92"
+2026-12-13 15:05:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2000z,DOWN,0.8181,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-13 15:44:10,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2030z,DOWN,0.8038,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-13 15:59:23,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2045z,DOWN,0.9995,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-13 16:13:41,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2100z,UP,0.805,,,,,,,,,,,,"faltaban 28 s (< 30) · 11 revisiones, última: precio 0.83 < mínimo 0.85 (el mercado no confirma)"
+2026-12-13 16:23:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2115z,DOWN,0.8259,,,,,,,,,,,,"faltaban 29 s (< 30) · 69 revisiones, última: precio 0.97 > máximo 0.93"
+2026-12-13 16:44:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2130z,DOWN,0.9514,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: precio 0.99 > máximo 0.93"
+2026-12-13 16:55:12,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2145z,DOWN,0.8217,0.87,0.0013,5,EA8YT3C016TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.4% (n=95, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-13 16:55:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2145z,DOWN,0.8217,0.87,0.0013,5,EA8YVGQG16TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.4% (n=95, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-13 16:55:24,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2145z,DOWN,0.8217,0.88,0.0026,5,EA8YWXVG16TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.6% (n=82, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 17:09:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2200z,DOWN,0.8352,0.86,0.0065,5,EA95491G16TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.9% (n=91, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 17:09:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2200z,DOWN,0.8352,0.86,0.0065,5,EA955P7036TC,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.9% (n=91, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 17:09:12,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2200z,DOWN,0.8352,0.86,0.0065,5,EA9573BG16MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.9% (n=91, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 17:26:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2215z,DOWN,0.8003,0.86,0.0003,5,EA9CY2XG16T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.3% (n=96, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-13 17:26:10,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2215z,DOWN,0.8003,0.86,0.0003,5,EA9CZG2G16T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.3% (n=96, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-13 17:26:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2215z,DOWN,0.8003,0.86,0.0003,5,EA9D0X9G16TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.3% (n=96, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-13 17:56:45,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2245z,UP,0.8245,0.88,0.0039,5,EA9TZPEG56TR,ORDER_STATE_FILLED,5.0,0.87,4.39,0.04,1.0,0.61,"llenada · prob. calibrada por precio 89.7% (n=83, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 18:12:34,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2300z,DOWN,0.8204,0.86,0.0003,5,EAA27B2G16T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.3% (n=96, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-13 18:12:40,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2300z,DOWN,0.8204,0.86,0.0003,5,EAA28R7G16TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.3% (n=96, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-13 18:12:46,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2300z,DOWN,0.8204,0.86,0.0003,5,EAA2A59016TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.3% (n=96, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-13 18:26:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2315z,DOWN,0.8386,,,,,,,,,,,,"faltaban 25 s (< 30) · 43 revisiones, última: sin precio en el libro"
+2026-12-13 18:43:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2330z,DOWN,0.8575,,,,,,,,,,,,"faltaban 26 s (< 30) · 19 revisiones, última: sin precio en el libro"
+2026-12-13 18:57:39,real,BTC,15m,cpc-btc-updown-15m-2026-12-13-2345z,DOWN,0.8107,,,,,,,,,,,,"faltaban 28 s (< 30) · 23 revisiones, última: precio 0.99 > máximo 0.93"
+2026-12-13 19:06:31,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0000z,UP,0.8099,,,,,,,,,,,,"faltaban 30 s (< 30) · 95 revisiones, última: sin precio en el libro"
+2026-12-13 19:58:08,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0045z,DOWN,0.8332,,,,,,,,,,,,"faltaban 25 s (< 30) · 18 revisiones, última: precio 0.39 < mínimo 0.85 (el mercado no confirma)"
+2026-12-13 20:25:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0115z,UP,0.8735,,,,,,,,,,,,"faltaban 29 s (< 30) · 54 revisiones, última: sin precio en el libro"
+2026-12-13 20:38:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0130z,DOWN,0.8577,0.86,0.0065,5,EAC4SWDG16TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.9% (n=91, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 20:38:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0130z,DOWN,0.8577,0.86,0.0065,5,EAC4V9RG16T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.9% (n=91, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 20:38:12,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0130z,DOWN,0.8577,0.86,0.0065,5,EAC4WQ5G16TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.9% (n=91, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 21:11:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0200z,UP,0.8555,,,,,,,,,,,,"faltaban 25 s (< 30) · 43 revisiones, última: sin precio en el libro"
+2026-12-13 21:35:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0230z,UP,0.8464,0.88,0.0051,5,EACZ0F5016MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.8% (n=84, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 21:35:22,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0230z,UP,0.8464,0.88,0.0051,5,EACZ1WEG16TE,ORDER_STATE_FILLED,5.0,0.85,4.29,0.04,1.0,0.71,"llenada · prob. calibrada por precio 89.8% (n=84, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 21:55:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0245z,DOWN,0.801,0.86,0.0016,5,EAD84TFG36MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.4% (n=97, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-13 21:55:19,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0245z,DOWN,0.801,0.86,0.0016,5,EAD8684036MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.4% (n=97, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-13 21:55:25,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0245z,DOWN,0.801,0.86,0.0016,5,EAD87Q5G16TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.4% (n=97, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-13 22:39:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0330z,UP,0.8146,0.86,0.0077,5,EADW7SSG16TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.1% (n=92, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 22:39:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0330z,UP,0.8146,0.86,0.0077,5,EADW96WG16T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.1% (n=92, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 22:39:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0330z,UP,0.8146,0.86,0.0077,5,EADWAKY056TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.1% (n=92, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-13 22:55:11,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0345z,UP,0.8044,0.88,0.0062,5,EAE3K2K016MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.9% (n=85, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 22:55:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0345z,UP,0.8044,0.88,0.0062,5,EAE3MFQ056TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.9% (n=85, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 22:55:22,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0345z,UP,0.8044,0.88,0.0062,5,EAE3NWZ0B6T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.9% (n=85, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-13 23:42:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0430z,DOWN,0.9184,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-13 23:51:08,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0445z,UP,0.8053,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-14 00:07:31,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0500z,UP,0.8108,,,,,,,,,,,,"faltaban 30 s (< 30) · 83 revisiones, última: precio 0.09 < mínimo 0.85 (el mercado no confirma)"
+2026-12-14 00:29:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0515z,UP,0.8081,0.88,0.0074,5,EAFEHP2G16T5,ORDER_STATE_FILLED,5.0,0.78,3.96,0.06,1.0,1.04,"llenada · prob. calibrada por precio 90.1% (n=86, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-14 00:43:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0530z,UP,0.8147,0.88,0.0074,5,EAFN6HCG56TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.1% (n=86, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-14 00:43:39,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0530z,UP,0.8147,0.88,0.0074,5,EAFN7Y9G16TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.1% (n=86, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-14 00:43:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0530z,UP,0.8147,0.88,0.0074,5,EAFN9B9016T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.1% (n=86, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-14 00:54:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0545z,DOWN,0.8162,,,,,,,,,,,,"faltaban 26 s (< 30) · 60 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-14 01:22:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0615z,DOWN,0.8596,0.87,0.0036,5,EAG6SZD016TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.7% (n=97, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-14 01:22:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0615z,DOWN,0.8596,0.87,0.0036,5,EAG6VCHG16T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.7% (n=97, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-14 01:22:12,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0615z,DOWN,0.8596,0.87,0.0036,5,EAG6WSKG16TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.7% (n=97, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-14 01:36:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0630z,UP,0.8024,,,,,,,,,,,,"faltaban 30 s (< 30) · 100 revisiones, última: sin precio en el libro"
+2026-12-14 01:55:45,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0645z,UP,0.8042,0.88,0.0074,5,EAGP85FG16TK,ORDER_STATE_FILLED,5.0,0.81,4.1,0.05,0.0,-4.1,"llenada · prob. calibrada por precio 90.1% (n=86, precio 0.88±0.025, acierto 94%) vs 0.88"
+2026-12-14 02:11:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0700z,UP,0.9518,,,,,,,,,,,,"faltaban 25 s (< 30) · 43 revisiones, última: sin precio en el libro"
+2026-12-14 02:20:52,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0715z,DOWN,0.8155,0.85,0.0011,5,EAH1R24016TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.4% (n=98, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 02:20:57,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0715z,DOWN,0.8155,0.85,0.0011,5,EAH1SFC016TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.4% (n=98, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 02:21:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0715z,DOWN,0.8155,0.85,0.0011,5,EAH1TWE016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.4% (n=98, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 02:57:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0745z,DOWN,0.8004,0.87,0.0036,5,EAHJG80016T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.7% (n=97, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-14 02:57:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0745z,DOWN,0.8004,,,,,,,,,,,,faltaban 29 s (< 30)
+2026-12-14 03:08:49,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0800z,UP,0.8107,0.86,0.009,5,EAHQPJBG36TR,ORDER_STATE_FILLED,5.0,0.81,4.1,0.05,1.0,0.9,"llenada · prob. calibrada por precio 88.2% (n=93, precio 0.86±0.025, acierto 92%) vs 0.86"
+2026-12-14 03:22:31,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0815z,DOWN,0.8141,0.87,0.0036,5,EAHXZ7C016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.7% (n=97, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-14 03:22:37,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0815z,DOWN,0.8141,0.87,0.0036,5,EAHY0MBG16TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.7% (n=97, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-14 03:22:43,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0815z,DOWN,0.8141,0.87,0.0036,5,EAHY21F016T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.7% (n=97, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-14 03:57:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0845z,UP,0.8176,,,,,,,,,,,,"faltaban 26 s (< 30) · 31 revisiones, última: sin precio en el libro"
+2026-12-14 04:57:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-0945z,DOWN,0.8082,,,,,,,,,,,,"faltaban 26 s (< 30) · 24 revisiones, última: precio 0.83 < mínimo 0.85 (el mercado no confirma)"
+2026-12-14 05:07:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1000z,UP,0.8857,0.85,0.0011,5,EAKE1QD016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.4% (n=98, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 05:07:39,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1000z,UP,0.8857,0.85,0.0011,5,EAKE34GG16TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.4% (n=98, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 05:07:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1000z,UP,0.8857,0.85,0.0011,5,EAKE4HN036T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.4% (n=98, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 05:28:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1015z,DOWN,0.817,0.85,0.0024,5,EAKQE54016TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.5% (n=99, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 05:28:09,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1015z,DOWN,0.817,0.85,0.0024,5,EAKQFJBG16TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.5% (n=99, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 05:28:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1015z,DOWN,0.817,0.85,0.0024,5,EAKQGZA016MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.5% (n=99, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 05:39:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1030z,UP,0.8232,,,,,,,,,,,,"faltaban 30 s (< 30) · 62 revisiones, última: sin precio en el libro"
+2026-12-14 06:05:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1100z,UP,0.8318,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-14 06:39:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1130z,DOWN,0.8031,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-14 06:52:49,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1145z,UP,0.8164,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-14 07:21:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1215z,UP,0.8185,0.85,0.0037,5,EANBB04G16T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.6% (n=100, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 07:21:32,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1215z,UP,0.8185,0.85,0.0037,5,EANBCDH016MW,ORDER_STATE_FILLED,5.0,0.84,4.25,0.05,1.0,0.75,"llenada · prob. calibrada por precio 86.6% (n=100, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 07:37:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1230z,DOWN,0.8815,0.87,0.0013,5,EANJF5S016T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.4% (n=95, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 07:37:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1230z,DOWN,0.8815,0.87,0.0013,5,EANJGK7G16T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.4% (n=95, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 07:37:23,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1230z,DOWN,0.8815,0.87,0.0013,5,EANJMG5G16TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.4% (n=95, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 08:14:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1300z,DOWN,0.9958,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: precio 0.99 > máximo 0.93"
+2026-12-14 08:41:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1330z,UP,0.8196,,,,,,,,,,,,"faltaban 27 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-14 08:52:46,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1345z,UP,0.8024,0.85,0.005,5,EAPN4X6G36TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.8% (n=101, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 08:52:52,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1345z,UP,0.8024,0.85,0.005,5,EAPN6AG016MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.8% (n=101, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 08:52:58,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1345z,UP,0.8024,0.85,0.005,5,EAPN7R3016TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.8% (n=101, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 09:12:34,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1400z,UP,0.8202,0.87,0.0024,5,EAPY6WCG56MW,ORDER_STATE_FILLED,5.0,0.87,4.39,0.04,0.0,-4.39,"llenada · prob. calibrada por precio 88.5% (n=96, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 09:25:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1415z,DOWN,0.8471,0.87,0.0069,5,EAQ44ZP016TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.0% (n=100, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-14 09:25:38,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1415z,DOWN,0.8471,0.87,0.0069,5,EAQ46D6016T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.0% (n=100, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-14 09:25:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1415z,DOWN,0.8471,0.87,0.0069,5,EAQ47TD016T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.0% (n=100, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-14 09:38:14,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1430z,UP,0.8026,0.87,0.0024,5,EAQ9YYAG16T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.5% (n=96, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 09:38:20,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1430z,UP,0.8026,0.87,0.0024,5,EAQA0BXG16TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.5% (n=96, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 09:38:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1430z,UP,0.8026,0.87,0.0024,5,EAQA1S6016TG,ORDER_STATE_FILLED,5.0,0.86,4.34,0.04,0.0,-4.34,"llenada · prob. calibrada por precio 88.5% (n=96, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 10:21:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1515z,UP,0.8848,,,,,,,,,,,,interruptor PARAR activo
+2026-12-14 10:38:38,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1530z,DOWN,0.8078,,,,,,,,,,,,interruptor PARAR activo
+2026-12-14 10:51:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1545z,DOWN,0.8177,0.85,0.005,2,EARBA3QG16MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.8% (n=101, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 10:51:11,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1545z,DOWN,0.8177,0.85,0.005,2,EARBBH7016TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.8% (n=101, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 10:51:17,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1545z,DOWN,0.8177,0.85,0.005,2,EARBCYG016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.8% (n=101, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 11:41:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1630z,DOWN,0.8676,,,,,,,,,,,,"faltaban 29 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-14 12:09:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1700z,DOWN,0.9081,,,,,,,,,,,,"faltaban 26 s (< 30) · 66 revisiones, última: sin precio en el libro"
+2026-12-14 12:24:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1715z,UP,0.824,,,,,,,,,,,,"faltaban 27 s (< 30) · 66 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-14 12:36:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1730z,UP,0.8008,,,,,,,,,,,,"faltaban 27 s (< 30) · 101 revisiones, última: sin precio en el libro"
+2026-12-14 13:22:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1815z,UP,0.8032,0.85,0.0075,2,EATGGK0G16TK,ORDER_STATE_FILLED,2.0,0.84,1.7,0.02,1.0,0.3,"llenada · prob. calibrada por precio 87.0% (n=103, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 13:51:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1845z,DOWN,0.8019,,,,,,,,,,,,"faltaban 26 s (< 30) · 101 revisiones, última: sin precio en el libro"
+2026-12-14 14:13:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1900z,DOWN,0.8893,0.87,0.0047,2,EAV7QZW016TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.8% (n=98, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 14:13:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1900z,DOWN,0.8893,0.87,0.0047,2,EAV7SDM016TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.8% (n=98, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 14:13:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1900z,DOWN,0.8893,0.87,0.0047,2,EAV7TTZG16MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 88.8% (n=98, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 14:23:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1915z,UP,0.8116,0.87,0.0058,2,EAVCEMT036TC,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,1.0,0.28,"llenada · prob. calibrada por precio 88.9% (n=99, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 14:39:24,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1930z,UP,0.8002,0.85,0.0087,2,EAVKTG3G16TC,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,1.0,0.28,"llenada · prob. calibrada por precio 87.1% (n=104, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-14 14:51:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1945z,DOWN,0.8408,0.85,0.0087,2,EAVS61XG16T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.1% (n=104, precio 0.85±0.025, acierto 91%) vs 0.85 · v2 ASK YES 0.15"
+2026-12-14 14:51:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1945z,DOWN,0.8408,0.85,0.0087,2,EAVS7F7G36TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.1% (n=104, precio 0.85±0.025, acierto 91%) vs 0.85 · v2 ASK YES 0.15"
+2026-12-14 14:51:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-1945z,DOWN,0.8408,0.85,0.0087,2,EAVS8W4G16TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.1% (n=104, precio 0.85±0.025, acierto 91%) vs 0.85 · v2 ASK YES 0.15"
+2026-12-14 15:42:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2030z,UP,0.8352,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-14 15:56:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2045z,DOWN,0.8135,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-14 16:14:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2100z,DOWN,0.9985,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-14 16:25:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2115z,DOWN,0.8226,0.87,0.01,2,EAX49CTG16TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.3% (n=103, precio 0.87±0.025, acierto 93%) vs 0.87 · v2 ASK YES 0.13"
+2026-12-14 16:25:22,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2115z,DOWN,0.8226,0.87,0.01,2,EAX4ASZ016TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.3% (n=103, precio 0.87±0.025, acierto 93%) vs 0.87 · v2 ASK YES 0.13"
+2026-12-14 16:25:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2115z,DOWN,0.8226,0.87,0.01,2,EAX4C6T016T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.3% (n=103, precio 0.87±0.025, acierto 93%) vs 0.87 · v2 ASK YES 0.13"
+2026-12-14 16:40:27,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2130z,DOWN,0.8041,,,,,,,,,,,,"faltaban 27 s (< 30) · 49 revisiones, última: sin precio en el libro"
+2026-12-14 16:51:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2145z,UP,0.9039,0.87,0.0058,2,EAXG8NM016TG,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,1.0,-0.71,"llenada · prob. calibrada por precio 88.9% (n=99, precio 0.86±0.025, acierto 93%) vs 0.87 · STOP vendió 2 por 1.03 (Narrador p 0.46 < 0.50)"
+2026-12-14 17:13:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2200z,UP,0.8131,0.85,0.0087,2,EAXT9MY016TK,ORDER_STATE_FILLED,2.0,0.22,0.46,0.02,0.0,-0.33,"llenada · prob. calibrada por precio 87.1% (n=104, precio 0.85±0.025, acierto 91%) vs 0.85 · STOP vendió 2 por 0.13 (Narrador p 0.04 < 0.50)"
+2026-12-14 17:29:29,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2215z,DOWN,0.9174,,,,,,,,,,,,freno v5: acierto 70% en 20 llenadas (< 90%)
+2026-12-14 18:11:31,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2300z,UP,0.8003,,,,,,,,,,,,"faltaban 29 s (< 30) · 36 revisiones, última: sin precio en el libro"
+2026-12-14 18:42:32,real,BTC,15m,cpc-btc-updown-15m-2026-12-14-2330z,UP,0.8223,0.87,0.0069,2,EAZ33Y0016TR,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,1.0,0.26,"llenada · prob. calibrada por precio 89.0% (n=100, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-14 19:10:20,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0000z,UP,0.8232,0.89,0.0055,2,EAZFV8NG16T5,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,1.0,0.24,"llenada · prob. calibrada por precio 90.9% (n=94, precio 0.88±0.025, acierto 95%) vs 0.89 · STOP vendió 2 por 1.98 (Narrador p 0.25 < 0.50)"
+2026-12-14 19:22:52,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0015z,DOWN,0.8014,0.86,0.0009,2,EAZNJVBG16TC,ORDER_STATE_FILLED,2.0,0.84,1.7,0.02,0.0,-0.83,"llenada · prob. calibrada por precio 87.4% (n=106, precio 0.85±0.025, acierto 92%) vs 0.86 · BUY_SHORT YES 0.14 · STOP vendió 2 por 0.87 (pérdida 54% ≥ 30%)"
+2026-12-14 19:41:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0030z,UP,0.8053,,,,,,,,,,,,"faltaban 28 s (< 30) · 39 revisiones, última: sin precio en el libro"
+2026-12-14 19:54:22,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0045z,DOWN,0.8156,0.88,0.0009,2,EB0406T016T7,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,0.0,-0.71,"llenada · prob. calibrada por precio 89.4% (n=104, precio 0.87±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12 · STOP vendió 2 por 1.03 (Narrador p 0.46 < 0.50)"
+2026-12-14 20:08:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0100z,DOWN,0.8672,0.89,0.0055,2,EB0AD64G16TR,ORDER_STATE_FILLED,2.0,0.89,1.79,0.01,0.0,0.21,"llenada · prob. calibrada por precio 90.9% (n=94, precio 0.88±0.025, acierto 95%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-14 20:29:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0115z,DOWN,1.0,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-14 20:39:22,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0130z,UP,0.8182,0.88,0.0009,2,EB0RKCC016TC,ORDER_STATE_FILLED,2.0,0.87,1.76,0.02,1.0,0.24,"llenada · prob. calibrada por precio 89.4% (n=104, precio 0.87±0.025, acierto 93%) vs 0.88"
+2026-12-14 22:10:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0300z,UP,0.8156,,,,,,,,,,,,"faltaban 27 s (< 30) · 53 revisiones, última: sin precio en el libro"
+2026-12-14 23:24:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0415z,UP,0.8386,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-14 23:37:38,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0430z,UP,0.8024,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-14 23:58:10,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0445z,DOWN,0.8062,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-15 00:13:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0500z,UP,0.8054,,,,,,,,,,,,"faltaban 25 s (< 30) · 13 revisiones, última: sin precio en el libro"
+2026-12-15 00:22:24,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0515z,DOWN,0.8042,0.88,0.0028,2,EB3YPEWG16TK,ORDER_STATE_FILLED,2.0,0.88,1.77,0.01,0.0,0.23,"llenada · prob. calibrada por precio 89.6% (n=106, precio 0.87±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-15 00:52:09,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0545z,UP,0.8036,,,,,,,,,,,,"faltaban 26 s (< 30) · 88 revisiones, última: sin precio en el libro"
+2026-12-15 01:38:53,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0630z,UP,0.8164,0.86,0.0032,2,EB51PWA016TR,ORDER_STATE_FILLED,2.0,0.81,1.64,0.02,0.0,-0.65,"llenada · prob. calibrada por precio 87.6% (n=108, precio 0.85±0.025, acierto 92%) vs 0.86 · STOP vendió 2 por 0.99 (Narrador p 0.47 < 0.50)"
+2026-12-15 01:57:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0645z,DOWN,0.9384,,,,,,,,,,,,"faltaban 26 s (< 30) · 31 revisiones, última: sin precio en el libro"
+2026-12-15 02:26:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0715z,DOWN,0.8022,0.89,0.0064,2,EB5QATWG16T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.0% (n=95, precio 0.88±0.025, acierto 95%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-15 02:26:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0715z,DOWN,0.8022,0.89,0.0064,2,EB5QC8A016TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.0% (n=95, precio 0.88±0.025, acierto 95%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-15 02:26:19,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0715z,DOWN,0.8022,0.89,0.0064,2,EB5QDN4016TC,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.0% (n=95, precio 0.88±0.025, acierto 95%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-15 02:39:53,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0730z,UP,0.808,0.88,0.0038,2,EB5XMB7016T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=107, precio 0.87±0.025, acierto 93%) vs 0.88"
+2026-12-15 02:39:58,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0730z,UP,0.808,0.88,0.0038,2,EB5XNR7G16TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=107, precio 0.87±0.025, acierto 93%) vs 0.88"
+2026-12-15 02:40:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0730z,UP,0.808,0.88,0.0038,2,EB5XQ65016TG,ORDER_STATE_FILLED,2.0,0.87,1.76,0.02,1.0,0.24,"llenada · prob. calibrada por precio 89.7% (n=107, precio 0.87±0.025, acierto 93%) vs 0.88"
+2026-12-15 02:54:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0745z,DOWN,0.9214,,,,,,,,,,,,"faltaban 27 s (< 30) · 66 revisiones, última: sin precio en el libro"
+2026-12-15 03:13:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0800z,DOWN,0.9509,,,,,,,,,,,,"faltaban 27 s (< 30) · 19 revisiones, última: sin precio en el libro"
+2026-12-15 04:09:30,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0900z,UP,0.824,0.88,0.0047,2,EB76N8V016TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.8% (n=108, precio 0.87±0.025, acierto 94%) vs 0.88"
+2026-12-15 04:09:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0900z,UP,0.824,0.88,0.0047,2,EB76PP0016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.8% (n=108, precio 0.87±0.025, acierto 94%) vs 0.88"
+2026-12-15 04:09:42,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0900z,UP,0.824,0.88,0.0047,2,EB76R38016TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.8% (n=108, precio 0.87±0.025, acierto 94%) vs 0.88"
+2026-12-15 04:22:59,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0915z,DOWN,0.8008,0.89,0.0082,2,EB7CTKAG16TE,ORDER_STATE_FILLED,2.0,0.89,1.79,0.01,0.0,-0.82,"llenada · prob. calibrada por precio 91.2% (n=97, precio 0.88±0.025, acierto 95%) vs 0.89 · BUY_SHORT YES 0.11 · STOP vendió 2 por 0.97 (Narrador p 0.48 < 0.50)"
+2026-12-15 04:43:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-0930z,UP,0.8428,,,,,,,,,,,,"faltaban 27 s (< 30) · 19 revisiones, última: sin precio en el libro"
+2026-12-15 05:39:54,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1030z,UP,0.8329,,,,,,,,,,,,"faltaban 25 s (< 30) · 56 revisiones, última: sin precio en el libro"
+2026-12-15 06:05:29,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1100z,UP,0.8048,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-15 06:42:22,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1130z,DOWN,0.8294,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-15 06:55:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1145z,DOWN,0.8061,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-15 07:27:41,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1215z,UP,0.8466,,,,,,,,,,,,"faltaban 26 s (< 30) · 23 revisiones, última: sin precio en el libro"
+2026-12-15 07:44:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1230z,UP,1.0,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-15 07:59:11,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1245z,UP,0.8331,,,,,,,,,,,,"faltaban 28 s (< 30) · 5 revisiones, última: sin precio en el libro"
+2026-12-15 08:14:17,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1300z,DOWN,0.8524,,,,,,,,,,,,"faltaban 27 s (< 30) · 4 revisiones, última: precio 0.96 > máximo 0.93"
+2026-12-15 08:24:41,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1315z,DOWN,0.8085,0.88,0.0028,2,EBAVF4CG16TR,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,0.0,-0.93,"llenada · prob. calibrada por precio 89.6% (n=106, precio 0.86±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12 · STOP vendió 2 por 0.81 (Narrador p 0.47 < 0.50)"
+2026-12-15 08:57:49,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1345z,DOWN,0.8251,,,,,,,,,,,,"faltaban 28 s (< 30) · 21 revisiones, última: sin precio en el libro"
+2026-12-15 09:27:35,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1415z,DOWN,0.8442,,,,,,,,,,,,"faltaban 27 s (< 30) · 24 revisiones, última: sin precio en el libro"
+2026-12-15 09:38:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1430z,DOWN,0.8597,,,,,,,,,,,,"faltaban 29 s (< 30) · 77 revisiones, última: sin precio en el libro"
+2026-12-15 10:40:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1530z,UP,0.8288,,,,,,,,,,,,"faltaban 25 s (< 30) · 48 revisiones, última: sin precio en el libro"
+2026-12-15 10:55:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1545z,UP,0.8028,0.89,0.0099,2,EBD0FXFG16T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.3% (n=99, precio 0.88±0.025, acierto 95%) vs 0.89"
+2026-12-15 10:55:34,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1545z,UP,0.8028,0.89,0.0099,2,EBD0HANG16TR,ORDER_STATE_FILLED,2.0,0.89,1.79,0.01,1.0,0.19,"llenada · prob. calibrada por precio 91.3% (n=99, precio 0.88±0.025, acierto 95%) vs 0.89 · STOP vendió 2 por 1.98 (Narrador p 0.37 < 0.50)"
+2026-12-15 11:13:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1600z,DOWN,0.8396,,,,,,,,,,,,"faltaban 27 s (< 30) · 19 revisiones, última: precio 0.99 > máximo 0.93"
+2026-12-15 11:42:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1630z,DOWN,0.8114,,,,,,,,,,,,"faltaban 29 s (< 30) · 29 revisiones, última: precio 0.02 < mínimo 0.85 (el mercado no confirma)"
+2026-12-15 11:56:55,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1645z,UP,0.8034,0.9,0.0006,2,EBDWM44G16TK,ORDER_STATE_FILLED,2.0,0.89,1.79,0.01,1.0,0.21,"llenada · prob. calibrada por precio 91.4% (n=100, precio 0.88±0.025, acierto 95%) vs 0.90"
+2026-12-15 12:07:52,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1700z,DOWN,0.8123,,,,,,,,,,,,"faltaban 27 s (< 30) · 79 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-15 12:23:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1715z,DOWN,0.9514,,,,,,,,,,,,"faltaban 29 s (< 30) · 77 revisiones, última: sin precio en el libro"
+2026-12-15 12:58:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1745z,DOWN,0.9089,,,,,,,,,,,,"faltaban 27 s (< 30) · 19 revisiones, última: sin precio en el libro"
+2026-12-15 13:44:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1830z,DOWN,1.0,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-15 14:40:41,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1930z,DOWN,0.8362,0.88,0.0056,2,EBG7K45016MW,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,0.0,0.26,"llenada · prob. calibrada por precio 89.9% (n=109, precio 0.86±0.025, acierto 94%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-15 14:52:38,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-1945z,DOWN,0.8207,,,,,,,,,,,,"faltaban 26 s (< 30) · 82 revisiones, última: sin precio en el libro"
+2026-12-15 15:11:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2000z,DOWN,0.8237,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-15 15:21:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2015z,UP,0.8163,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-15 15:38:59,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2030z,UP,0.8122,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-15 16:12:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2100z,DOWN,0.8359,,,,,,,,,,,,"faltaban 28 s (< 30) · 28 revisiones, última: sin precio en el libro"
+2026-12-15 16:28:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2115z,DOWN,0.8328,,,,,,,,,,,,"faltaban 30 s (< 30) · 16 revisiones, última: sin precio en el libro"
+2026-12-15 16:56:57,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2145z,DOWN,0.8034,0.88,0.0065,2,EBJ5Z2MG36T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.0% (n=110, precio 0.86±0.025, acierto 94%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-15 16:57:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2145z,DOWN,0.8034,0.88,0.0065,2,EBJ60GF016TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.0% (n=110, precio 0.86±0.025, acierto 94%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-15 16:56:57,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2145z,DOWN,0.8034,,,,,,,,,,,,faltaban 27 s (< 30)
+2026-12-15 17:11:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2200z,DOWN,0.8292,0.86,0.0015,2,EBJCDZB016TC,ORDER_STATE_FILLED,2.0,0.83,1.68,0.02,0.0,0.32,"llenada · prob. calibrada por precio 87.4% (n=116, precio 0.85±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-15 17:52:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2245z,UP,0.8582,0.88,0.0099,2,EBJZ5MT016MW,ORDER_STATE_FILLED,2.0,0.88,1.77,0.01,1.0,0.23,"llenada · prob. calibrada por precio 90.3% (n=114, precio 0.87±0.025, acierto 94%) vs 0.88"
+2026-12-15 18:36:25,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2330z,DOWN,0.807,0.89,0.0006,2,EBKKG4JG16T9,ORDER_STATE_FILLED,2.0,0.87,1.76,0.02,1.0,-1.32,"llenada · prob. calibrada por precio 90.4% (n=115, precio 0.87±0.025, acierto 94%) vs 0.89 · BUY_SHORT YES 0.11 · STOP vendió 2 por 0.44 (Narrador p 0.38 < 0.50)"
+2026-12-15 18:53:22,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2345z,DOWN,0.8095,0.86,0.0026,2,EBKV8HWG16T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.5% (n=117, precio 0.85±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-15 18:53:54,real,BTC,15m,cpc-btc-updown-15m-2026-12-15-2345z,DOWN,0.8095,0.89,0.0006,2,EBKVG6XG16TC,ORDER_STATE_FILLED,2.0,0.87,1.76,0.02,0.0,0.24,"llenada · prob. calibrada por precio 90.4% (n=115, precio 0.87±0.025, acierto 94%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-15 19:13:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0000z,DOWN,0.8935,,,,,,,,,,,,"faltaban 27 s (< 30) · 19 revisiones, última: sin precio en el libro"
+2026-12-15 19:20:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0015z,UP,0.8047,0.89,0.0006,2,EBM7N0CG16TE,ORDER_STATE_FILLED,2.0,0.87,1.76,0.02,1.0,0.24,"llenada · prob. calibrada por precio 90.4% (n=115, precio 0.87±0.025, acierto 94%) vs 0.89"
+2026-12-15 19:42:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0030z,UP,0.8141,0.89,0.0006,2,EBMHH4CG16TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.4% (n=115, precio 0.87±0.025, acierto 94%) vs 0.89"
+2026-12-15 19:42:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0030z,UP,0.8141,0.89,0.0006,2,EBMHJJ9G16TC,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.4% (n=115, precio 0.87±0.025, acierto 94%) vs 0.89"
+2026-12-15 19:42:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0030z,UP,0.8141,0.89,0.0006,2,EBMHKZRG16TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.4% (n=115, precio 0.87±0.025, acierto 94%) vs 0.89"
+2026-12-15 20:25:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0115z,UP,0.904,0.86,0.0046,2,EBN5D5B016TK,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,1.0,0.28,"llenada · prob. calibrada por precio 87.7% (n=119, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-15 20:44:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0130z,DOWN,0.8796,,,,,,,,,,,,freno v5: acierto 70% en 20 llenadas (< 90%)
+2026-12-15 20:55:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0145z,UP,0.8545,,,,,,,,,,,,interruptor PARAR activo
+2026-12-15 21:07:42,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0200z,UP,0.802,0.88,0.0091,2,EBNRR5CG16TE,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,1.0,-0.45,"llenada · prob. calibrada por precio 90.2% (n=113, precio 0.86±0.025, acierto 94%) vs 0.88 · STOP vendió 2 por 1.27 (pérdida 30% ≥ 30%)"
+2026-12-15 21:23:24,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0215z,UP,0.8005,0.86,0.0046,2,EBNZY61016TC,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,0.0,-1.03,"llenada · prob. calibrada por precio 87.7% (n=119, precio 0.85±0.025, acierto 92%) vs 0.86 · STOP vendió 2 por 0.71 (Narrador p 0.47 < 0.50)"
+2026-12-15 22:06:45,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0300z,DOWN,0.8184,0.86,0.0046,2,EBPKS6Q016T9,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,0.0,0.28,"llenada · prob. calibrada por precio 87.7% (n=119, precio 0.85±0.025, acierto 92%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-15 22:24:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0315z,DOWN,0.8057,0.88,0.0091,2,EBPVSPPG16TE,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,0.0,0.28,"llenada · prob. calibrada por precio 90.2% (n=113, precio 0.86±0.025, acierto 94%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-15 22:39:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0330z,UP,0.9534,,,,,,,,,,,,"faltaban 26 s (< 30) · 66 revisiones, última: sin precio en el libro"
+2026-12-15 22:57:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0345z,UP,0.8044,,,,,,,,,,,,"faltaban 27 s (< 30) · 30 revisiones, última: sin precio en el libro"
+2026-12-15 23:20:30,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0415z,UP,0.8063,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-15 23:39:50,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0430z,DOWN,0.8053,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-15 23:54:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0445z,UP,0.802,,,,,,,,,,,,hora bloqueada (23:00 ET)
+2026-12-16 00:28:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0515z,DOWN,0.8192,,,,,,,,,,,,"faltaban 28 s (< 30) · 19 revisiones, última: sin precio en el libro"
+2026-12-16 00:36:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0530z,DOWN,0.8753,,,,,,,,,,,,"faltaban 27 s (< 30) · 101 revisiones, última: sin precio en el libro"
+2026-12-16 00:50:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0545z,DOWN,0.8121,,,,,,,,,,,,"faltaban 27 s (< 30) · 110 revisiones, última: sin precio en el libro"
+2026-12-16 01:42:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0630z,DOWN,0.8962,,,,,,,,,,,,"faltaban 30 s (< 30) · 30 revisiones, última: sin precio en el libro"
+2026-12-16 01:51:56,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0645z,DOWN,0.8012,0.86,0.0075,2,EBSTVVX016T5,ORDER_STATE_FILLED,2.0,0.83,1.68,0.02,0.0,0.32,"llenada · prob. calibrada por precio 88.0% (n=122, precio 0.85±0.025, acierto 92%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-16 02:41:52,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0730z,UP,0.8246,,,,,,,,,,,,"faltaban 30 s (< 30) · 32 revisiones, última: sin precio en el libro"
+2026-12-16 02:58:37,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0745z,UP,0.8108,,,,,,,,,,,,"faltaban 26 s (< 30) · 12 revisiones, última: sin precio en el libro"
+2026-12-16 03:07:57,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0800z,DOWN,0.8249,0.9,0.0046,2,EBTXNERG16T7,ORDER_STATE_FILLED,2.0,0.88,1.77,0.01,0.0,0.23,"llenada · prob. calibrada por precio 91.8% (n=105, precio 0.88±0.025, acierto 95%) vs 0.90 · BUY_SHORT YES 0.10"
+2026-12-16 03:21:56,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0815z,UP,0.8138,0.86,0.0075,2,EBV426BG16T5,ORDER_STATE_FILLED,2.0,0.84,1.7,0.02,1.0,0.3,"llenada · prob. calibrada por precio 88.0% (n=122, precio 0.85±0.025, acierto 92%) vs 0.86"
+2026-12-16 03:37:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0830z,DOWN,0.8066,,,,,,,,,,,,"faltaban 29 s (< 30) · 88 revisiones, última: sin precio en el libro"
+2026-12-16 03:53:40,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0845z,DOWN,0.817,,,,,,,,,,,,"faltaban 26 s (< 30) · 70 revisiones, última: sin precio en el libro"
+2026-12-16 04:13:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0900z,DOWN,0.9809,,,,,,,,,,,,"faltaban 27 s (< 30) · 19 revisiones, última: sin precio en el libro"
+2026-12-16 04:39:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-0930z,UP,0.8083,0.88,0.0108,2,EBW7E8N016MW,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,1.0,0.28,"llenada · prob. calibrada por precio 90.4% (n=115, precio 0.86±0.025, acierto 94%) vs 0.88"
+2026-12-16 05:24:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1015z,DOWN,0.9921,,,,,,,,,,,,"faltaban 26 s (< 30) · 66 revisiones, última: sin precio en el libro"
+2026-12-16 05:42:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1030z,DOWN,0.8563,,,,,,,,,,,,"faltaban 25 s (< 30) · 31 revisiones, última: sin precio en el libro"
+2026-12-16 05:57:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1045z,UP,0.8935,0.88,0.0108,2,EBXB1SN016TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.4% (n=115, precio 0.86±0.025, acierto 94%) vs 0.88"
+2026-12-16 05:57:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1045z,UP,0.8935,0.88,0.0108,2,EBXB37E016TC,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.4% (n=115, precio 0.86±0.025, acierto 94%) vs 0.88"
+2026-12-16 05:57:12,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1045z,UP,0.8935,0.88,0.0108,2,EBXB4MM016T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.4% (n=115, precio 0.86±0.025, acierto 94%) vs 0.88"
+2026-12-16 06:08:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1100z,UP,0.849,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-16 06:26:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1115z,UP,0.9789,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-16 06:41:57,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1130z,DOWN,0.8126,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-16 06:51:51,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1145z,UP,0.8081,,,,,,,,,,,,hora bloqueada (06:00 ET)
+2026-12-16 07:08:59,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1200z,UP,0.8139,0.89,0.0022,2,EBYC073G16TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.6% (n=117, precio 0.87±0.025, acierto 94%) vs 0.89"
+2026-12-16 07:09:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1200z,UP,0.8139,0.89,0.0022,2,EBYC1MNG16T5,ORDER_STATE_FILLED,2.0,0.87,1.76,0.02,1.0,0.24,"llenada · prob. calibrada por precio 90.6% (n=117, precio 0.87±0.025, acierto 94%) vs 0.89"
+2026-12-16 07:21:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1215z,DOWN,0.8354,0.89,0.0022,2,EBYHPGJG16T9,ORDER_STATE_FILLED,2.0,0.87,1.76,0.02,1.0,-0.65,"llenada · prob. calibrada por precio 90.6% (n=117, precio 0.87±0.025, acierto 94%) vs 0.89 · BUY_SHORT YES 0.11 · STOP vendió 2 por 1.11 (Narrador p 0.48 < 0.50)"
+2026-12-16 07:44:35,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1230z,UP,0.801,,,,,,,,,,,,faltaban 24 s (< 30)
+2026-12-16 07:55:14,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1245z,DOWN,0.8056,0.86,0.0001,2,EBZ15KRG16MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.3% (n=124, precio 0.85±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-16 07:55:20,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1245z,DOWN,0.8056,0.86,0.0001,2,EBZ1712016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.3% (n=124, precio 0.85±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-16 07:56:27,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1245z,DOWN,0.8056,0.86,0.0001,2,EBZ1QG0016T9,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,0.0,0.26,"llenada · prob. calibrada por precio 87.3% (n=124, precio 0.85±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-16 08:28:19,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1315z,DOWN,0.8245,,,,,,,,,,,,"faltaban 29 s (< 30) · 15 revisiones, última: precio 0.97 > máximo 0.93"
+2026-12-16 08:39:45,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1330z,DOWN,0.8069,0.89,0.0057,2,EBZNHN2G16MW,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,0.0,0.26,"llenada · prob. calibrada por precio 90.9% (n=108, precio 0.88±0.025, acierto 94%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-16 08:58:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1345z,UP,0.8157,,,,,,,,,,,,"faltaban 26 s (< 30) · 15 revisiones, última: precio 0.09 < mínimo 0.85 (el mercado no confirma)"
+2026-12-16 09:09:14,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1400z,DOWN,0.8131,,,,,,,,,,,,"faltaban 27 s (< 30) · 63 revisiones, última: sin precio en el libro"
+2026-12-16 09:39:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1430z,UP,0.8015,,,,,,,,,,,,"faltaban 29 s (< 30) · 65 revisiones, última: sin precio en el libro"
+2026-12-16 09:56:46,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1445z,DOWN,0.8097,0.89,0.0057,2,EC0RSS9G16TG,ORDER_STATE_FILLED,2.0,0.89,1.79,0.01,0.0,0.21,"llenada · prob. calibrada por precio 90.9% (n=108, precio 0.88±0.025, acierto 94%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-16 10:06:56,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1500z,DOWN,0.8064,0.89,0.0065,2,EC0XENC016MW,ORDER_STATE_FILLED,2.0,0.88,1.77,0.01,0.0,0.23,"llenada · prob. calibrada por precio 91.0% (n=109, precio 0.88±0.025, acierto 94%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-16 10:21:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1515z,DOWN,0.8191,0.86,0.0021,2,EC143JTG36TR,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,0.0,0.28,"llenada · prob. calibrada por precio 87.5% (n=126, precio 0.85±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-16 10:52:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1545z,UP,0.8136,0.88,0.0039,2,EC1J77F016T7,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,0.0,-1.72,"llenada · prob. calibrada por precio 89.7% (n=119, precio 0.86±0.025, acierto 93%) vs 0.88"
+2026-12-16 11:10:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1600z,DOWN,0.8038,,,,,,,,,,,,"faltaban 26 s (< 30) · 51 revisiones, última: sin precio en el libro"
+2026-12-16 11:23:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1615z,UP,0.8136,0.86,0.0021,2,EC20C8C016T5,ORDER_STATE_FILLED,2.0,0.78,1.58,0.02,0.0,-1.58,"llenada · prob. calibrada por precio 87.5% (n=126, precio 0.85±0.025, acierto 91%) vs 0.86"
+2026-12-16 11:43:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1630z,DOWN,0.9879,,,,,,,,,,,,"faltaban 26 s (< 30) · 19 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-16 11:59:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1645z,UP,0.9904,,,,,,,,,,,,"faltaban 27 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-16 12:09:58,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1700z,UP,0.8021,0.89,0.0065,2,EC2NS3Y016TP,ORDER_STATE_FILLED,2.0,0.89,1.79,0.01,1.0,0.21,"llenada · prob. calibrada por precio 91.0% (n=109, precio 0.88±0.025, acierto 94%) vs 0.89"
+2026-12-16 12:29:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1715z,DOWN,0.8105,,,,,,,,,,,,"faltaban 26 s (< 30) · 7 revisiones, última: ventaja -4.8 pts < mínimo 0.0 · prob. calibrada por precio 87.5% (n=78, precio 0.91±0.025, acierto 92%) vs precio 0.91"
+2026-12-16 12:38:52,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1730z,DOWN,0.8036,,,,,,,,,,,,"faltaban 27 s (< 30) · 67 revisiones, última: precio 0.99 > máximo 0.93"
+2026-12-16 13:13:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1800z,DOWN,0.8191,,,,,,,,,,,,"faltaban 27 s (< 30) · 16 revisiones, última: sin precio en el libro"
+2026-12-16 13:28:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1815z,UP,0.816,0.89,0.0065,2,EC3SG2TG16TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.0% (n=109, precio 0.88±0.025, acierto 94%) vs 0.89"
+2026-12-16 13:28:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1815z,UP,0.816,0.89,0.0065,2,EC3SHGF016MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.0% (n=109, precio 0.88±0.025, acierto 94%) vs 0.89"
+2026-12-16 13:28:12,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1815z,UP,0.816,0.89,0.0065,2,EC3SJYJG16TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.0% (n=109, precio 0.88±0.025, acierto 94%) vs 0.89"
+2026-12-16 14:21:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1915z,DOWN,0.8062,,,,,,,,,,,,"faltaban 25 s (< 30) · 97 revisiones, última: precio 0.64 < mínimo 0.85 (el mercado no confirma)"
+2026-12-16 14:44:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-1930z,UP,0.9928,,,,,,,,,,,,"faltaban 29 s (< 30) · 7 revisiones, última: precio 0.98 > máximo 0.93"
+2026-12-16 15:10:47,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-2000z,UP,0.8199,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-16 15:29:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-2015z,UP,0.8496,,,,,,,,,,,,hora bloqueada (15:00 ET)
+2026-12-16 15:56:49,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-2045z,UP,0.808,0.89,0.0073,2,EC5XM0A016T9,ORDER_STATE_FILLED,2.0,0.89,1.79,0.01,1.0,0.21,"llenada · prob. calibrada por precio 91.1% (n=110, precio 0.88±0.025, acierto 95%) vs 0.89"
+2026-12-16 16:14:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-2100z,UP,0.9993,,,,,,,,,,,,"faltaban 27 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-16 16:20:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-2115z,DOWN,0.8076,,,,,,,,,,,,"faltaban 27 s (< 30) · 108 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-16 16:41:31,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-2130z,UP,0.8101,0.89,0.0073,2,EC6J2RX016TG,ORDER_STATE_FILLED,2.0,0.88,1.77,0.01,1.0,0.23,"llenada · prob. calibrada por precio 91.1% (n=110, precio 0.88±0.025, acierto 95%) vs 0.89"
+2026-12-16 17:12:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-2200z,UP,0.8196,,,,,,,,,,,,freno v5: acierto 75% en 20 llenadas (< 90%)
+2026-12-16 17:24:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-2215z,DOWN,0.8675,,,,,,,,,,,,freno v5: acierto 75% en 20 llenadas (< 90%)
+2026-12-16 18:10:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-16-2300z,UP,0.8348,,,,,,,,,,,,freno v5: acierto 75% en 20 llenadas (< 90%)
+2026-12-16 19:14:24,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0000z,UP,0.8096,,,,,,,,,,,,"faltaban 25 s (< 30) · 3 revisiones, última: precio 0.47 < mínimo 0.85 (el mercado no confirma)"
+2026-12-16 19:22:46,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0015z,DOWN,0.8383,0.89,0.0081,2,EC8VWY3G16T5,ORDER_STATE_FILLED,2.0,0.89,1.79,0.01,1.0,-1.47,"llenada · prob. calibrada por precio 91.1% (n=111, precio 0.88±0.025, acierto 95%) vs 0.89 · BUY_SHORT YES 0.11 · STOP vendió 2 por 0.32 (Narrador p 0.42 < 0.50)"
+2026-12-16 19:57:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0045z,DOWN,0.8206,0.89,0.0081,2,EC9BQBHG16T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.1% (n=111, precio 0.88±0.025, acierto 95%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-16 19:57:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0045z,DOWN,0.8206,0.89,0.0081,2,EC9BRRSG16TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.1% (n=111, precio 0.88±0.025, acierto 95%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-16 19:57:32,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0045z,DOWN,0.8206,0.89,0.0081,2,EC9BT69016TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.1% (n=111, precio 0.88±0.025, acierto 95%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-16 20:53:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0145z,DOWN,0.9646,,,,,,,,,,,,"faltaban 29 s (< 30) · 77 revisiones, última: sin precio en el libro"
+2026-12-16 21:07:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0200z,DOWN,0.8124,,,,,,,,,,,,"faltaban 26 s (< 30) · 85 revisiones, última: sin precio en el libro"
+2026-12-16 21:24:30,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0215z,DOWN,0.8217,,,,,,,,,,,,"faltaban 27 s (< 30) · 60 revisiones, última: sin precio en el libro"
+2026-12-16 21:37:55,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0230z,UP,0.8046,,,,,,,,,,,,"faltaban 30 s (< 30) · 78 revisiones, última: sin precio en el libro"
+2026-12-16 22:24:17,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0315z,DOWN,0.9615,0.88,0.0056,2,ECBEZVW016TK,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,0.0,0.26,"llenada · prob. calibrada por precio 89.9% (n=121, precio 0.86±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-16 22:59:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0345z,DOWN,0.8049,,,,,,,,,,,,"faltaban 29 s (< 30) · 2 revisiones, última: precio 0.80 < mínimo 0.85 (el mercado no confirma)"
+2026-12-16 23:08:49,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0400z,UP,0.8149,,,,,,,,,,,,"faltaban 27 s (< 30) · 68 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-16 23:24:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0415z,UP,0.9197,,,,,,,,,,,,"faltaban 27 s (< 30) · 66 revisiones, última: sin precio en el libro"
+2026-12-16 23:39:38,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0430z,UP,0.8288,,,,,,,,,,,,"faltaban 29 s (< 30) · 58 revisiones, última: sin precio en el libro"
+2026-12-16 23:53:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0445z,DOWN,0.8097,,,,,,,,,,,,"faltaban 30 s (< 30) · 77 revisiones, última: sin precio en el libro"
+2026-12-17 00:14:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0500z,DOWN,0.8011,,,,,,,,,,,,faltaban 27 s (< 30)
+2026-12-17 00:20:32,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0515z,UP,0.8008,0.89,0.0096,2,ECD46MEG16MW,ORDER_STATE_FILLED,2.0,0.88,1.77,0.01,1.0,0.23,"llenada · prob. calibrada por precio 91.3% (n=113, precio 0.88±0.025, acierto 95%) vs 0.89"
+2026-12-17 00:39:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0530z,DOWN,0.8032,,,,,,,,,,,,"faltaban 26 s (< 30) · 66 revisiones, última: ventaja -4.4 pts < mínimo 0.0 · prob. calibrada por precio 88.0% (n=81, precio 0.91±0.025, acierto 93%) vs precio 0.91"
+2026-12-17 00:54:32,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0545z,DOWN,0.8281,0.86,0.003,2,ECDKRQJG16TP,ORDER_STATE_FILLED,2.0,0.82,1.66,0.02,1.0,-0.55,"llenada · prob. calibrada por precio 87.6% (n=127, precio 0.85±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14 · STOP vendió 2 por 1.11 (Narrador p 0.49 < 0.50)"
+2026-12-17 01:22:20,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0615z,DOWN,0.8132,0.87,0.0069,2,ECE0G17016T7,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,0.0,-0.87,"llenada · prob. calibrada por precio 89.0% (n=122, precio 0.86±0.025, acierto 93%) vs 0.87 · BUY_SHORT YES 0.13 · STOP vendió 2 por 0.87 (Narrador p 0.39 < 0.50)"
+2026-12-17 01:57:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0645z,UP,0.8359,,,,,,,,,,,,"faltaban 26 s (< 30) · 31 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-17 02:11:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0700z,UP,0.8111,,,,,,,,,,,,"faltaban 29 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-17 02:21:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0715z,UP,0.8178,,,,,,,,,,,,"faltaban 26 s (< 30) · 98 revisiones, última: sin precio en el libro"
+2026-12-17 02:44:22,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0730z,UP,0.8601,,,,,,,,,,,,"faltaban 27 s (< 30) · 3 revisiones, última: precio 0.36 < mínimo 0.85 (el mercado no confirma)"
+2026-12-17 02:58:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0745z,DOWN,0.8053,0.85,0.0052,2,ECFCHEE016T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.8% (n=128, precio 0.85±0.025, acierto 91%) vs 0.85 · BUY_SHORT YES 0.15"
+2026-12-17 02:58:39,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0745z,DOWN,0.8053,0.85,0.0052,2,ECFCJVEG56TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.8% (n=128, precio 0.85±0.025, acierto 91%) vs 0.85 · BUY_SHORT YES 0.15"
+2026-12-17 02:58:45,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0745z,DOWN,0.8053,0.85,0.0052,2,ECFCM8X016T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 86.8% (n=128, precio 0.85±0.025, acierto 91%) vs 0.85 · BUY_SHORT YES 0.15"
+2026-12-17 03:29:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0815z,UP,0.8256,,,,,,,,,,,,"faltaban 28 s (< 30) · 4 revisiones, última: precio 0.71 < mínimo 0.85 (el mercado no confirma)"
+2026-12-17 03:40:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0830z,UP,0.8142,0.87,0.0069,2,ECFZRMQG16TC,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.0% (n=122, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-17 03:40:39,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0830z,UP,0.8142,0.87,0.0069,2,ECFZT2N016TC,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,1.0,0.26,"llenada · prob. calibrada por precio 89.0% (n=122, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-17 04:26:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0915z,UP,0.8049,0.89,0.0096,2,ECGMKCQG16TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.3% (n=113, precio 0.88±0.025, acierto 95%) vs 0.89"
+2026-12-17 04:26:10,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0915z,UP,0.8049,0.89,0.0096,2,ECGMMT4G16MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.3% (n=113, precio 0.88±0.025, acierto 95%) vs 0.89"
+2026-12-17 04:26:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0915z,UP,0.8049,0.89,0.0096,2,ECGMP7AG16TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.3% (n=113, precio 0.88±0.025, acierto 95%) vs 0.89"
+2026-12-17 04:42:14,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-0930z,UP,0.8006,0.87,0.0078,2,ECGW044016T5,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,1.0,0.26,"llenada · prob. calibrada por precio 89.1% (n=123, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-17 05:25:23,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1015z,UP,0.8015,,,,,,,,,,,,"faltaban 26 s (< 30) · 50 revisiones, última: sin precio en el libro"
+2026-12-17 05:55:24,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1045z,DOWN,0.8079,0.89,0.0096,2,ECHXFW9016TE,ORDER_STATE_FILLED,2.0,0.84,1.7,0.02,0.0,0.3,"llenada · prob. calibrada por precio 91.3% (n=113, precio 0.88±0.025, acierto 95%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-17 08:13:19,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1300z,UP,0.8017,,,,,,,,,,,,"faltaban 29 s (< 30) · 15 revisiones, última: precio 0.98 > máximo 0.93"
+2026-12-17 08:25:58,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1315z,DOWN,0.8076,0.87,0.0086,2,ECM2DKK016TR,ORDER_STATE_FILLED,2.0,0.87,1.76,0.02,0.0,0.24,"llenada · prob. calibrada por precio 89.2% (n=124, precio 0.87±0.025, acierto 93%) vs 0.87 · BUY_SHORT YES 0.13"
+2026-12-17 08:36:17,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1330z,DOWN,0.8033,,,,,,,,,,,,"faltaban 29 s (< 30) · 97 revisiones, última: sin precio en el libro"
+2026-12-17 08:53:50,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1345z,UP,0.8009,0.87,0.0086,2,ECMF5PVG16T5,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,1.0,0.26,"llenada · prob. calibrada por precio 89.2% (n=124, precio 0.87±0.025, acierto 93%) vs 0.87"
+2026-12-17 09:37:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1430z,DOWN,0.8155,,,,,,,,,,,,"faltaban 26 s (< 30) · 88 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-17 10:13:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1500z,DOWN,0.9764,,,,,,,,,,,,"faltaban 26 s (< 30) · 19 revisiones, última: sin precio en el libro"
+2026-12-17 10:56:30,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1545z,DOWN,0.8012,,,,,,,,,,,,"faltaban 30 s (< 30) · 36 revisiones, última: precio 0.47 < mínimo 0.85 (el mercado no confirma)"
+2026-12-17 11:09:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1600z,UP,0.8035,,,,,,,,,,,,"faltaban 29 s (< 30) · 60 revisiones, última: precio 0.69 < mínimo 0.85 (el mercado no confirma)"
+2026-12-17 11:25:58,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1615z,UP,0.8082,0.85,0.0072,2,ECPMT9H016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.0% (n=130, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-17 11:26:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1615z,UP,0.8082,0.85,0.0072,2,ECPMVQ5016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.0% (n=130, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-17 11:26:10,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1615z,UP,0.8082,0.85,0.0072,2,ECPMX4T016T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.0% (n=130, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-17 11:40:49,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1630z,UP,0.8099,0.9,0.0002,2,ECPVKTR016T9,ORDER_STATE_FILLED,2.0,0.88,1.77,0.01,1.0,0.23,"llenada · prob. calibrada por precio 91.4% (n=114, precio 0.88±0.025, acierto 95%) vs 0.90"
+2026-12-17 11:56:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1645z,UP,0.9073,0.87,0.0086,2,ECQ2JRMG16TR,ORDER_STATE_FILLED,2.0,0.81,1.64,0.02,1.0,0.36,"llenada · prob. calibrada por precio 89.2% (n=124, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-17 12:23:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1715z,UP,0.8043,0.9,0.0002,2,ECQEY4C016T7,ORDER_STATE_FILLED,2.0,0.88,1.77,0.01,1.0,0.23,"llenada · prob. calibrada por precio 91.4% (n=114, precio 0.88±0.025, acierto 95%) vs 0.90"
+2026-12-17 12:43:30,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1730z,DOWN,0.8097,0.87,0.0086,2,ECQR9XEG16TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.2% (n=124, precio 0.86±0.025, acierto 93%) vs 0.87 · BUY_SHORT YES 0.13"
+2026-12-17 12:43:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1730z,DOWN,0.8097,0.87,0.0086,2,ECQRBB3016T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.2% (n=124, precio 0.86±0.025, acierto 93%) vs 0.87 · BUY_SHORT YES 0.13"
+2026-12-17 12:43:41,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1730z,DOWN,0.8097,0.87,0.0086,2,ECQRCRKG16TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.2% (n=124, precio 0.86±0.025, acierto 93%) vs 0.87 · BUY_SHORT YES 0.13"
+2026-12-17 12:56:30,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1745z,UP,0.8356,0.85,0.0072,2,ECQY8AB016TR,ORDER_STATE_FILLED,2.0,0.83,1.68,0.02,1.0,0.32,"llenada · prob. calibrada por precio 87.0% (n=130, precio 0.85±0.025, acierto 91%) vs 0.85"
+2026-12-17 13:23:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1815z,DOWN,0.931,,,,,,,,,,,,"faltaban 28 s (< 30) · 77 revisiones, última: sin precio en el libro"
+2026-12-17 13:52:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1845z,UP,0.8286,0.9,0.0002,2,ECRQNCK016MW,ORDER_STATE_FILLED,2.0,0.87,1.76,0.02,1.0,0.24,"llenada · prob. calibrada por precio 91.4% (n=114, precio 0.88±0.025, acierto 95%) vs 0.90"
+2026-12-17 14:12:32,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1900z,DOWN,0.8325,0.9,0.0009,2,ECS126KG16T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 91.4% (n=115, precio 0.88±0.025, acierto 95%) vs 0.90 · BUY_SHORT YES 0.10"
+2026-12-17 14:12:38,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1900z,DOWN,0.8325,0.9,0.0009,2,ECS13MDG16TC,ORDER_STATE_FILLED,2.0,0.88,1.77,0.01,0.0,0.23,"llenada · prob. calibrada por precio 91.4% (n=115, precio 0.88±0.025, acierto 95%) vs 0.90 · BUY_SHORT YES 0.10"
+2026-12-17 14:41:59,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1930z,UP,0.8736,0.87,0.0086,2,ECSEHNCG16T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.2% (n=124, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-17 14:42:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1930z,UP,0.8736,0.87,0.0086,2,ECSEK3B016TC,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.2% (n=124, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-17 14:42:11,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1930z,UP,0.8736,0.87,0.0086,2,ECSEMHFG16T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.2% (n=124, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-17 14:54:31,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-1945z,DOWN,0.8384,0.87,0.0095,2,ECSM954G16T7,ORDER_STATE_FILLED,2.0,0.87,1.76,0.02,0.0,0.24,"llenada · prob. calibrada por precio 89.3% (n=125, precio 0.87±0.025, acierto 93%) vs 0.87 · BUY_SHORT YES 0.13"
+2026-12-17 15:11:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-2000z,DOWN,0.8469,,,,,,,,,,,,"faltaban 28 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-17 15:40:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-2030z,UP,0.8234,,,,,,,,,,,,"faltaban 26 s (< 30) · 47 revisiones, última: sin precio en el libro"
+2026-12-17 15:57:53,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-2045z,DOWN,0.8293,0.87,0.0086,2,ECTH9DD016TG,ORDER_STATE_FILLED,2.0,0.8,1.62,0.02,0.0,-0.69,"llenada · prob. calibrada por precio 89.2% (n=124, precio 0.86±0.025, acierto 93%) vs 0.87 · BUY_SHORT YES 0.13 · STOP vendió 2 por 0.93 (Narrador p 0.40 < 0.50)"
+2026-12-17 16:08:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-2100z,UP,0.8291,,,,,,,,,,,,"faltaban 26 s (< 30) · 77 revisiones, última: precio 0.08 < mínimo 0.85 (el mercado no confirma)"
+2026-12-17 16:26:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-2115z,DOWN,0.9514,,,,,,,,,,,,"faltaban 27 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-17 16:51:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-2145z,UP,0.8703,0.87,0.0086,2,ECV9WAK016TR,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,1.0,0.28,"llenada · prob. calibrada por precio 89.2% (n=124, precio 0.86±0.025, acierto 93%) vs 0.87"
+2026-12-17 17:57:41,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-2245z,DOWN,0.884,,,,,,,,,,,,"faltaban 26 s (< 30) · 23 revisiones, última: sin precio en el libro"
+2026-12-17 18:59:10,real,BTC,15m,cpc-btc-updown-15m-2026-12-17-2345z,UP,0.8232,,,,,,,,,,,,"faltaban 28 s (< 30) · 5 revisiones, última: sin precio en el libro"
+2026-12-17 19:41:25,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0030z,DOWN,0.8544,0.87,0.0086,2,ECXQKY1G36TG,ORDER_STATE_FILLED,2.0,0.85,1.72,0.02,0.0,0.28,"llenada · prob. calibrada por precio 89.2% (n=124, precio 0.86±0.025, acierto 93%) vs 0.87 · BUY_SHORT YES 0.13"
+2026-12-17 19:58:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0045z,DOWN,0.84,,,,,,,,,,,,"faltaban 27 s (< 30) · 16 revisiones, última: precio 0.20 < mínimo 0.85 (el mercado no confirma)"
+2026-12-17 20:11:41,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0100z,DOWN,0.803,,,,,,,,,,,,"faltaban 29 s (< 30) · 34 revisiones, última: precio 0.26 < mínimo 0.85 (el mercado no confirma)"
+2026-12-17 20:24:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0115z,UP,0.8289,,,,,,,,,,,,"faltaban 28 s (< 30) · 65 revisiones, última: sin precio en el libro"
+2026-12-17 20:41:34,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0130z,UP,0.8016,0.87,0.0011,2,ECYK4X0016TK,ORDER_STATE_FILLED,2.0,0.8,1.62,0.02,0.0,-0.25,"llenada · prob. calibrada por precio 88.4% (n=126, precio 0.86±0.025, acierto 92%) vs 0.87 · STOP vendió 2 por 1.37 (Narrador p 0.44 < 0.50)"
+2026-12-17 21:37:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0230z,DOWN,0.9199,,,,,,,,,,,,"faltaban 26 s (< 30) · 89 revisiones, última: sin precio en el libro"
+2026-12-17 21:50:35,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0245z,UP,0.8061,,,,,,,,,,,,"faltaban 25 s (< 30) · 106 revisiones, última: sin precio en el libro"
+2026-12-17 22:13:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0300z,DOWN,0.8115,0.86,0.003,2,ECZX74M016T7,ORDER_STATE_FILLED,2.0,0.78,1.58,0.02,0.0,0.42,"llenada · prob. calibrada por precio 87.6% (n=127, precio 0.86±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-17 22:29:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0315z,DOWN,0.9001,,,,,,,,,,,,"faltaban 28 s (< 30) · 2 revisiones, última: precio 0.47 < mínimo 0.85 (el mercado no confirma)"
+2026-12-17 22:36:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0330z,UP,0.8979,,,,,,,,,,,,"faltaban 25 s (< 30) · 101 revisiones, última: sin precio en el libro"
+2026-12-17 23:08:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0400z,UP,0.8141,0.86,0.003,2,ED0P6EDG16T7,ORDER_STATE_FILLED,2.0,0.86,1.74,0.02,1.0,0.26,"llenada · prob. calibrada por precio 87.6% (n=127, precio 0.86±0.025, acierto 91%) vs 0.86"
+2026-12-17 23:26:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0415z,DOWN,0.8018,0.86,0.003,2,ED0YHY9G16T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.6% (n=127, precio 0.86±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-17 23:26:24,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0415z,DOWN,0.8018,0.86,0.003,2,ED0YKBS016TC,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.6% (n=127, precio 0.86±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-17 23:26:29,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0415z,DOWN,0.8018,0.86,0.003,2,ED0YMS1G16TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 87.6% (n=127, precio 0.86±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-17 23:37:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0430z,DOWN,0.809,,,,,,,,,,,,"faltaban 25 s (< 30) · 89 revisiones, última: sin precio en el libro"
+2026-12-17 23:56:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0445z,DOWN,0.8039,,,,,,,,,,,,"faltaban 27 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-18 00:09:58,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0500z,DOWN,0.8046,0.89,0.003,5,ED1JHMNG16TC,ORDER_STATE_FILLED,5.0,0.82,4.15,0.05,0.0,0.85,"llenada · prob. calibrada por precio 90.6% (n=118, precio 0.88±0.025, acierto 94%) vs 0.89 · BUY_SHORT YES 0.11"
+2026-12-18 00:56:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0545z,DOWN,0.8097,0.86,0.003,23,ED27M7DG36T9,ORDER_STATE_FILLED,23.0,0.85,19.75,0.2,1.0,-19.75,"llenada · prob. calibrada por precio 87.6% (n=127, precio 0.86±0.025, acierto 91%) vs 0.86 · BUY_SHORT YES 0.14"
+2026-12-18 01:13:07,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0600z,UP,0.8142,0.89,0.003,22,ED2FEMJ016T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.6% (n=118, precio 0.88±0.025, acierto 94%) vs 0.89"
+2026-12-18 01:13:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0600z,UP,0.8142,0.89,0.003,22,ED2FG21016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.6% (n=118, precio 0.88±0.025, acierto 94%) vs 0.89"
+2026-12-18 01:13:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0600z,UP,0.8142,0.89,0.003,22,ED2FHF4016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 90.6% (n=118, precio 0.88±0.025, acierto 94%) vs 0.89"
+2026-12-18 01:44:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0630z,DOWN,1.0,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-18 02:09:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0700z,UP,0.8381,0.89,0.003,22,ED3959QG16TR,ORDER_STATE_FILLED,22.0,0.87,19.31,0.17,1.0,-8.47,"llenada · prob. calibrada por precio 90.6% (n=118, precio 0.88±0.025, acierto 94%) vs 0.89 · STOP vendió 22 por 10.84 (Narrador p 0.47 < 0.50)"
+2026-12-18 02:29:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0715z,DOWN,0.8164,,,,,,,,,,,,"faltaban 26 s (< 30) · 5 revisiones, última: precio 0.68 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 02:41:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0730z,UP,0.886,,,,,,,,,,,,"faltaban 28 s (< 30) · 42 revisiones, última: precio 0.02 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 02:51:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0745z,UP,0.8695,,,,,,,,,,,,"faltaban 25 s (< 30) · 101 revisiones, última: sin precio en el libro"
+2026-12-18 03:08:34,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0800z,UP,0.8108,,,,,,,,,,,,"faltaban 26 s (< 30) · 71 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 03:44:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-0830z,DOWN,0.8074,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-18 05:29:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1015z,UP,0.811,,,,,,,,,,,,"faltaban 26 s (< 30) · 7 revisiones, última: precio 0.03 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 06:13:46,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1100z,DOWN,0.848,,,,,,,,,,,,"faltaban 27 s (< 30) · 10 revisiones, última: sin precio en el libro"
+2026-12-18 06:28:23,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1115z,DOWN,0.8376,0.88,0.0039,22,ED6ZRZK016TC,ORDER_STATE_FILLED,22.0,0.86,19.1,0.18,0.0,2.9,"llenada · prob. calibrada por precio 89.7% (n=119, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-18 06:40:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1130z,DOWN,0.8014,,,,,,,,,,,,"faltaban 26 s (< 30) · 53 revisiones, última: sin precio en el libro"
+2026-12-18 06:54:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1145z,UP,0.8022,0.88,0.0039,22,ED7BPBMG16T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=119, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-18 06:54:31,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1145z,UP,0.8022,0.88,0.0039,22,ED7BQRZG16TC,ORDER_STATE_FILLED,22.0,0.83,18.48,0.22,1.0,3.52,"llenada · prob. calibrada por precio 89.7% (n=119, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-18 07:14:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1200z,UP,0.9999,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-18 07:20:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1215z,DOWN,0.8053,,,,,,,,,,,,"faltaban 27 s (< 30) · 105 revisiones, última: precio 0.96 > máximo 0.93"
+2026-12-18 07:35:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1230z,DOWN,0.8846,,,,,,,,,,,,"faltaban 28 s (< 30) · 109 revisiones, última: sin precio en el libro"
+2026-12-18 08:09:53,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1300z,DOWN,0.8157,,,,,,,,,,,,"faltaban 29 s (< 30) · 55 revisiones, última: sin precio en el libro"
+2026-12-18 08:29:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1315z,DOWN,0.9998,,,,,,,,,,,,"faltaban 29 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-18 08:40:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1330z,DOWN,0.8056,,,,,,,,,,,,"faltaban 26 s (< 30) · 54 revisiones, última: sin precio en el libro"
+2026-12-18 08:56:39,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1345z,UP,0.8143,,,,,,,,,,,,"faltaban 26 s (< 30) · 35 revisiones, última: sin precio en el libro"
+2026-12-18 09:08:56,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1400z,DOWN,0.8139,,,,,,,,,,,,"faltaban 27 s (< 30) · 66 revisiones, última: sin precio en el libro"
+2026-12-18 09:21:54,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1415z,UP,0.8065,0.88,0.0039,22,ED9F6NS036TR,ORDER_STATE_FILLED,22.0,0.88,19.52,0.16,1.0,2.48,"llenada · prob. calibrada por precio 89.7% (n=119, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-18 10:09:57,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1500z,UP,0.8013,,,,,,,,,,,,"faltaban 29 s (< 30) · 54 revisiones, última: sin precio en el libro"
+2026-12-18 10:38:20,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1530z,DOWN,0.8358,,,,,,,,,,,,"faltaban 28 s (< 30) · 73 revisiones, última: sin precio en el libro"
+2026-12-18 10:53:55,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1545z,UP,0.9194,0.88,0.0039,22,EDASADRG16TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=119, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-18 10:54:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1545z,UP,0.9194,0.88,0.0039,22,EDASBKZG16T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=119, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-18 10:54:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1545z,UP,0.9194,0.88,0.0039,22,EDASD27016T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=119, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-18 11:08:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1600z,DOWN,0.8926,,,,,,,,,,,,"faltaban 26 s (< 30) · 77 revisiones, última: sin precio en el libro"
+2026-12-18 11:39:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1630z,DOWN,0.8011,,,,,,,,,,,,"faltaban 26 s (< 30) · 65 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 11:56:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1645z,DOWN,0.9506,,,,,,,,,,,,"faltaban 27 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-18 12:22:54,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1715z,UP,0.8086,,,,,,,,,,,,"faltaban 29 s (< 30) · 78 revisiones, última: sin precio en el libro"
+2026-12-18 12:59:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1745z,DOWN,0.9559,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-18 13:07:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1800z,UP,0.8602,,,,,,,,,,,,"faltaban 25 s (< 30) · 89 revisiones, última: sin precio en el libro"
+2026-12-18 13:21:42,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1815z,UP,0.8143,0.88,0.0039,22,EDCWZ9C016TK,ORDER_STATE_FILLED,22.0,0.88,19.52,0.16,1.0,2.48,"llenada · prob. calibrada por precio 89.7% (n=119, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-18 13:43:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1830z,DOWN,0.8264,,,,,,,,,,,,"faltaban 26 s (< 30) · 19 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 13:56:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1845z,DOWN,0.9732,,,,,,,,,,,,"faltaban 27 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-18 14:05:45,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1900z,UP,0.8118,,,,,,,,,,,,"faltaban 29 s (< 30) · 103 revisiones, última: precio 0.97 > máximo 0.93"
+2026-12-18 14:26:48,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1915z,DOWN,0.8083,,,,,,,,,,,,"faltaban 27 s (< 30) · 33 revisiones, última: precio 0.99 > máximo 0.93"
+2026-12-18 14:42:51,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-1930z,DOWN,0.8013,,,,,,,,,,,,"faltaban 26 s (< 30) · 21 revisiones, última: sin precio en el libro"
+2026-12-18 15:11:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2000z,DOWN,0.8141,,,,,,,,,,,,"faltaban 27 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-18 15:29:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2015z,UP,0.874,,,,,,,,,,,,"faltaban 29 s (< 30) · 6 revisiones, última: sin precio en el libro"
+2026-12-18 15:37:58,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2030z,DOWN,0.819,,,,,,,,,,,,"faltaban 25 s (< 30) · 78 revisiones, última: sin precio en el libro"
+2026-12-18 16:29:19,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2115z,DOWN,0.808,,,,,,,,,,,,"faltaban 30 s (< 30) · 3 revisiones, última: precio 0.54 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 16:36:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2130z,UP,0.8475,,,,,,,,,,,,"faltaban 30 s (< 30) · 100 revisiones, última: sin precio en el libro"
+2026-12-18 17:12:14,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2200z,DOWN,0.8125,,,,,,,,,,,,"faltaban 27 s (< 30) · 28 revisiones, última: sin precio en el libro"
+2026-12-18 17:24:45,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2215z,DOWN,0.8084,,,,,,,,,,,,"faltaban 27 s (< 30) · 57 revisiones, última: sin precio en el libro"
+2026-12-18 17:55:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2245z,DOWN,0.8008,,,,,,,,,,,,"faltaban 27 s (< 30) · 54 revisiones, última: sin precio en el libro"
+2026-12-18 18:14:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2300z,DOWN,0.9388,,,,,,,,,,,,"faltaban 29 s (< 30) · 3 revisiones, última: precio 0.57 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 18:22:37,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2315z,DOWN,0.8022,,,,,,,,,,,,"faltaban 26 s (< 30) · 82 revisiones, última: precio 0.56 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 18:54:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-18-2345z,DOWN,0.8056,,,,,,,,,,,,"faltaban 26 s (< 30) · 59 revisiones, última: sin precio en el libro"
+2026-12-18 19:07:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0000z,UP,0.8972,,,,,,,,,,,,"faltaban 27 s (< 30) · 89 revisiones, última: sin precio en el libro"
+2026-12-18 19:57:47,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0045z,DOWN,0.8153,,,,,,,,,,,,"faltaban 29 s (< 30) · 21 revisiones, última: precio 0.22 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 20:09:42,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0100z,UP,0.8253,,,,,,,,,,,,"faltaban 30 s (< 30) · 57 revisiones, última: ventaja -2.2 pts < mínimo 0.0 · prob. calibrada por precio 89.1% (n=101, precio 0.90±0.025, acierto 93%) vs precio 0.90"
+2026-12-18 20:29:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0115z,UP,0.9808,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-18 20:53:58,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0145z,DOWN,0.8037,,,,,,,,,,,,"faltaban 28 s (< 30) · 66 revisiones, última: sin precio en el libro"
+2026-12-18 21:21:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0215z,DOWN,0.8519,,,,,,,,,,,,"faltaban 25 s (< 30) · 101 revisiones, última: sin precio en el libro"
+2026-12-18 21:44:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0230z,DOWN,0.9955,,,,,,,,,,,,"faltaban 29 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-18 22:11:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0300z,UP,0.824,,,,,,,,,,,,"faltaban 29 s (< 30) · 35 revisiones, última: precio 0.10 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 22:22:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0315z,UP,0.8075,,,,,,,,,,,,"faltaban 25 s (< 30) · 87 revisiones, última: sin precio en el libro"
+2026-12-18 22:42:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0330z,DOWN,0.8106,,,,,,,,,,,,"faltaban 26 s (< 30) · 28 revisiones, última: precio 0.07 < mínimo 0.85 (el mercado no confirma)"
+2026-12-18 22:59:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0345z,UP,0.901,,,,,,,,,,,,"faltaban 29 s (< 30) · 7 revisiones, última: ventaja -5.3 pts < mínimo 0.0 · prob. calibrada por precio 89.1% (n=90, precio 0.93±0.025, acierto 93%) vs precio 0.93"
+2026-12-18 23:10:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0400z,UP,0.8002,,,,,,,,,,,,"faltaban 29 s (< 30) · 53 revisiones, última: sin precio en el libro"
+2026-12-18 23:29:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0415z,DOWN,0.9857,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-18 23:52:56,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0445z,DOWN,0.8261,,,,,,,,,,,,"faltaban 27 s (< 30) · 78 revisiones, última: precio 0.97 > máximo 0.93"
+2026-12-19 00:10:50,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0500z,DOWN,0.8003,,,,,,,,,,,,hora bloqueada (00:00 ET)
+2026-12-19 00:20:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0515z,UP,0.8162,,,,,,,,,,,,hora bloqueada (00:00 ET)
+2026-12-19 01:09:34,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0600z,UP,0.8457,,,,,,,,,,,,hora bloqueada (01:00 ET)
+2026-12-19 01:42:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0630z,UP,0.838,,,,,,,,,,,,hora bloqueada (01:00 ET)
+2026-12-19 01:57:52,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0645z,DOWN,0.8176,,,,,,,,,,,,hora bloqueada (01:00 ET)
+2026-12-19 02:10:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0700z,UP,0.8017,,,,,,,,,,,,hora bloqueada (02:00 ET)
+2026-12-19 02:25:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0715z,UP,0.8123,,,,,,,,,,,,hora bloqueada (02:00 ET)
+2026-12-19 02:39:39,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0730z,UP,0.8063,,,,,,,,,,,,hora bloqueada (02:00 ET)
+2026-12-19 02:55:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0745z,UP,0.9858,,,,,,,,,,,,hora bloqueada (02:00 ET)
+2026-12-19 03:12:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0800z,UP,0.8573,,,,,,,,,,,,"faltaban 29 s (< 30) · 30 revisiones, última: sin precio en el libro"
+2026-12-19 03:25:29,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0815z,DOWN,0.8216,,,,,,,,,,,,"faltaban 29 s (< 30) · 48 revisiones, última: sin precio en el libro"
+2026-12-19 03:57:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0845z,DOWN,0.8462,,,,,,,,,,,,"faltaban 30 s (< 30) · 30 revisiones, última: sin precio en el libro"
+2026-12-19 04:14:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0900z,DOWN,0.8362,,,,,,,,,,,,"faltaban 29 s (< 30) · 7 revisiones, última: precio 0.98 > máximo 0.93"
+2026-12-19 04:27:33,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0915z,UP,0.8067,,,,,,,,,,,,"faltaban 28 s (< 30) · 24 revisiones, última: sin precio en el libro"
+2026-12-19 04:42:25,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0930z,UP,0.8211,0.88,0.001,22,EDT2EFTG16MW,ORDER_STATE_FILLED,22.0,0.86,19.1,0.18,0.0,-16.62,"llenada · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88 · STOP vendió 22 por 2.48 (Narrador p 0.32 < 0.50)"
+2026-12-19 04:56:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-0945z,UP,0.9206,,,,,,,,,,,,"faltaban 28 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-19 05:07:43,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1000z,DOWN,0.8,0.88,0.001,22,EDTE0YSG16MW,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-19 05:07:59,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1000z,DOWN,0.8,0.88,0.001,22,EDTE4WQG36T7,ORDER_STATE_FILLED,22.0,0.84,18.68,0.2,0.0,3.32,"llenada · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-19 06:14:10,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1100z,UP,0.822,,,,,,,,,,,,"faltaban 29 s (< 30) · 5 revisiones, última: precio 0.98 > máximo 0.93"
+2026-12-19 06:24:45,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1115z,UP,0.8126,0.88,0.001,22,EDVH9EZG16T5,ORDER_STATE_FILLED,22.0,0.88,19.52,0.16,1.0,2.48,"llenada · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-19 06:54:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1145z,UP,0.8044,0.88,0.001,22,EDVYQ22016TC,ORDER_STATE_EXPIRED,19.77,0.88,17.5476,0.15,1.0,2.2224,"llenada · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-19 07:11:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1200z,DOWN,0.8918,,,,,,,,,,,,"faltaban 28 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-19 07:27:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1215z,DOWN,0.8347,,,,,,,,,,,,"faltaban 26 s (< 30) · 30 revisiones, última: sin precio en el libro"
+2026-12-19 07:35:42,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1230z,UP,0.8164,,,,,,,,,,,,"faltaban 27 s (< 30) · 104 revisiones, última: ventaja -2.0 pts < mínimo 0.0 · prob. calibrada por precio 84.3% (n=151, precio 0.85±0.025, acierto 88%) vs precio 0.85"
+2026-12-19 07:50:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1245z,UP,0.9347,0.88,0.001,22,EDWRDVHG16TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-19 07:50:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1245z,UP,0.9347,0.88,0.001,22,EDWRF98016TE,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-19 07:50:27,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1245z,UP,0.9347,0.88,0.001,22,EDWRGQB016TR,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-19 08:29:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1315z,UP,0.8777,,,,,,,,,,,,"faltaban 26 s (< 30) · 2 revisiones, última: precio 0.56 < mínimo 0.85 (el mercado no confirma)"
+2026-12-19 08:44:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1330z,DOWN,1.0,,,,,,,,,,,,"faltaban 28 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-19 09:28:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1415z,DOWN,0.8022,,,,,,,,,,,,"faltaban 28 s (< 30) · 18 revisiones, última: precio 0.98 > máximo 0.93"
+2026-12-19 09:41:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1430z,UP,0.8736,,,,,,,,,,,,"faltaban 27 s (< 30) · 42 revisiones, última: sin precio en el libro"
+2026-12-19 09:52:51,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1445z,DOWN,0.8157,0.88,0.001,22,EDYGHRXG16TG,ORDER_STATE_FILLED,22.0,0.87,19.31,0.17,0.0,2.69,"llenada · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-19 10:13:39,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1500z,UP,0.8444,0.88,0.001,22,EDYT2F8G16TR,ORDER_STATE_FILLED,22.0,0.87,19.31,0.17,1.0,2.69,"llenada · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-19 10:26:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1515z,UP,0.8147,0.88,0.001,22,EDZ0222016TK,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-19 10:26:50,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1515z,UP,0.8147,0.88,0.001,22,EDZ03FKG16T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-19 10:26:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1515z,UP,0.8147,,,,,,,,,,,,faltaban 29 s (< 30)
+2026-12-19 10:41:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1530z,DOWN,0.8018,,,,,,,,,,,,"faltaban 25 s (< 30) · 34 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-19 10:52:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1545z,DOWN,0.8255,0.88,0.001,22,EDZBWZ8G16TG,ORDER_STATE_FILLED,22.0,0.86,19.1,0.18,0.0,2.9,"llenada · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-19 11:26:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1615z,DOWN,0.8842,,,,,,,,,,,,"faltaban 29 s (< 30) · 37 revisiones, última: precio 0.45 < mínimo 0.85 (el mercado no confirma)"
+2026-12-19 11:42:43,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1630z,UP,0.8758,,,,,,,,,,,,"faltaban 28 s (< 30) · 22 revisiones, última: precio 0.98 > máximo 0.93"
+2026-12-19 11:56:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1645z,DOWN,0.8001,,,,,,,,,,,,"faltaban 29 s (< 30) · 39 revisiones, última: sin precio en el libro"
+2026-12-19 12:25:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1715z,DOWN,0.823,,,,,,,,,,,,"faltaban 26 s (< 30) · 49 revisiones, última: sin precio en el libro"
+2026-12-19 12:57:05,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1745z,DOWN,0.8319,,,,,,,,,,,,"faltaban 25 s (< 30) · 30 revisiones, última: sin precio en el libro"
+2026-12-19 13:07:51,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1800z,DOWN,0.8154,,,,,,,,,,,,"faltaban 26 s (< 30) · 79 revisiones, última: sin precio en el libro"
+2026-12-19 13:29:25,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1815z,DOWN,0.8164,,,,,,,,,,,,"faltaban 30 s (< 30) · 2 revisiones, última: precio 0.16 < mínimo 0.85 (el mercado no confirma)"
+2026-12-19 13:38:54,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1830z,UP,0.8218,0.88,0.001,22,EE1R0YP016T7,ORDER_STATE_FILLED,22.0,0.88,19.52,0.16,1.0,2.48,"llenada · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-19 13:54:42,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1845z,UP,0.8079,,,,,,,,,,,,"faltaban 29 s (< 30) · 57 revisiones, última: sin precio en el libro"
+2026-12-19 14:05:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1900z,UP,0.8294,,,,,,,,,,,,"faltaban 28 s (< 30) · 109 revisiones, última: sin precio en el libro"
+2026-12-19 14:55:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-1945z,DOWN,0.8008,,,,,,,,,,,,"faltaban 29 s (< 30) · 50 revisiones, última: sin precio en el libro"
+2026-12-19 15:12:47,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2000z,DOWN,0.8167,0.88,0.001,22,EE330BPG16TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-19 15:13:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2000z,DOWN,0.8167,0.88,0.001,22,EE334A1G16TC,ORDER_STATE_FILLED,22.0,0.73,16.36,0.3,1.0,-11.78,"llenada · prob. calibrada por precio 89.4% (n=127, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12 · STOP vendió 22 por 4.58 (Narrador p 0.30 < 0.40)"
+2026-12-19 15:39:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2030z,UP,0.8027,,,,,,,,,,,,"faltaban 28 s (< 30) · 62 revisiones, última: sin precio en el libro"
+2026-12-19 15:58:10,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2045z,DOWN,0.8072,,,,,,,,,,,,"faltaban 26 s (< 30) · 17 revisiones, última: sin precio en el libro"
+2026-12-19 16:41:51,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2130z,UP,0.8039,,,,,,,,,,,,"faltaban 29 s (< 30) · 32 revisiones, última: sin precio en el libro"
+2026-12-19 16:58:48,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2145z,DOWN,0.812,,,,,,,,,,,,"faltaban 25 s (< 30) · 10 revisiones, última: ventaja -0.5 pts < mínimo 0.0 · prob. calibrada por precio 87.8% (n=139, precio 0.87±0.025, acierto 91%) vs precio 0.87"
+2026-12-19 17:21:30,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2215z,UP,0.8039,,,,,,,,,,,,"faltaban 30 s (< 30) · 94 revisiones, última: sin precio en el libro"
+2026-12-19 17:38:53,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2230z,DOWN,0.8019,,,,,,,,,,,,"faltaban 27 s (< 30) · 67 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-19 17:54:04,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2245z,DOWN,0.8014,,,,,,,,,,,,"faltaban 25 s (< 30) · 65 revisiones, última: sin precio en el libro"
+2026-12-19 18:25:27,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2315z,DOWN,0.8381,,,,,,,,,,,,"faltaban 26 s (< 30) · 49 revisiones, última: precio 0.99 > máximo 0.93"
+2026-12-19 18:43:29,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2330z,UP,0.8013,,,,,,,,,,,,"faltaban 28 s (< 30) · 13 revisiones, última: sin precio en el libro"
+2026-12-19 18:57:06,real,BTC,15m,cpc-btc-updown-15m-2026-12-19-2345z,DOWN,0.8317,,,,,,,,,,,,"compresión 15m (4 velas, rango 49% de lo normal)"
+2026-12-19 19:28:20,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0015z,DOWN,0.8263,,,,,,,,,,,,"faltaban 28 s (< 30) · 15 revisiones, última: sin precio en el libro"
+2026-12-19 19:38:35,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0030z,UP,0.8358,0.88,0.0018,22,EE6WNXQ016T9,ORDER_STATE_FILLED,22.0,0.88,19.52,0.16,1.0,2.48,"llenada · prob. calibrada por precio 89.5% (n=128, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-19 19:54:18,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0045z,DOWN,0.807,,,,,,,,,,,,"faltaban 27 s (< 30) · 62 revisiones, última: sin precio en el libro"
+2026-12-19 20:09:57,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0100z,UP,0.8006,,,,,,,,,,,,"faltaban 29 s (< 30) · 54 revisiones, última: sin precio en el libro"
+2026-12-19 20:25:29,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0115z,DOWN,0.8141,0.88,0.0018,22,EE7J4S3016TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.5% (n=128, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-19 20:22:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0115z,DOWN,0.8141,,,,,,,,,,,,faltaban 28 s (< 30)
+2026-12-19 20:58:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0145z,UP,0.9688,,,,,,,,,,,,"compresión 15m (3 velas, rango 43% de lo normal)"
+2026-12-19 21:39:36,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0230z,UP,0.8039,,,,,,,,,,,,"faltaban 29 s (< 30) · 58 revisiones, última: ventaja -4.6 pts < mínimo 0.0 · prob. calibrada por precio 89.8% (n=96, precio 0.93±0.025, acierto 94%) vs precio 0.93"
+2026-12-19 21:58:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0245z,DOWN,0.8828,,,,,,,,,,,,"faltaban 26 s (< 30) · 19 revisiones, última: sin precio en el libro"
+2026-12-19 22:44:21,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0330z,UP,0.8101,,,,,,,,,,,,"faltaban 28 s (< 30) · 3 revisiones, última: ventaja -4.8 pts < mínimo 0.0 · prob. calibrada por precio 88.5% (n=96, precio 0.92±0.025, acierto 93%) vs precio 0.92"
+2026-12-19 22:56:51,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0345z,UP,0.8068,,,,,,,,,,,,"faltaban 29 s (< 30) · 32 revisiones, última: sin precio en el libro"
+2026-12-19 23:10:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0400z,DOWN,0.8517,0.88,0.0018,22,EE9XJB4036TK,ORDER_STATE_FILLED,22.0,0.88,19.52,0.16,0.0,2.48,"llenada · prob. calibrada por precio 89.5% (n=128, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-19 23:25:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0415z,UP,0.807,,,,,,,,,,,,"faltaban 28 s (< 30) · 51 revisiones, última: precio 0.30 < mínimo 0.85 (el mercado no confirma)"
+2026-12-19 23:43:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0430z,DOWN,0.9362,,,,,,,,,,,,"faltaban 29 s (< 30) · 16 revisiones, última: sin precio en el libro"
+2026-12-20 00:12:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0500z,UP,0.8552,,,,,,,,,,,,hora bloqueada (00:00 ET)
+2026-12-20 00:57:48,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0545z,UP,0.8323,,,,,,,,,,,,hora bloqueada (00:00 ET)
+2026-12-20 01:28:23,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0615z,UP,0.8019,,,,,,,,,,,,hora bloqueada (01:00 ET)
+2026-12-20 01:39:08,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0630z,DOWN,0.8015,,,,,,,,,,,,hora bloqueada (01:00 ET)
+2026-12-20 01:51:15,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0645z,DOWN,0.8136,,,,,,,,,,,,hora bloqueada (01:00 ET)
+2026-12-20 02:11:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0700z,DOWN,0.8866,,,,,,,,,,,,hora bloqueada (02:00 ET)
+2026-12-20 02:28:26,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0715z,DOWN,0.8126,,,,,,,,,,,,hora bloqueada (02:00 ET)
+2026-12-20 02:40:51,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0730z,UP,0.8033,,,,,,,,,,,,hora bloqueada (02:00 ET)
+2026-12-20 02:56:17,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0745z,UP,0.8006,,,,,,,,,,,,hora bloqueada (02:00 ET)
+2026-12-20 03:22:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0815z,DOWN,0.9363,,,,,,,,,,,,"compresión 15m (3 velas, rango 67% de lo normal)"
+2026-12-20 03:59:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0845z,UP,0.9813,,,,,,,,,,,,"compresión 15m (5 velas, rango 51% de lo normal)"
+2026-12-20 04:24:28,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0915z,UP,0.838,,,,,,,,,,,,"faltaban 27 s (< 30) · 60 revisiones, última: sin precio en el libro"
+2026-12-20 04:57:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-0945z,DOWN,0.8445,,,,,,,,,,,,"faltaban 30 s (< 30) · 30 revisiones, última: sin precio en el libro"
+2026-12-20 05:28:00,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1015z,DOWN,0.9223,,,,,,,,,,,,"faltaban 27 s (< 30) · 19 revisiones, última: precio 0.99 > máximo 0.93"
+2026-12-20 05:42:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1030z,UP,0.8132,,,,,,,,,,,,"faltaban 27 s (< 30) · 28 revisiones, última: sin precio en el libro"
+2026-12-20 05:55:29,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1045z,DOWN,0.8209,0.88,0.0042,22,EEFQ2EPG16T7,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=131, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-20 05:55:35,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1045z,DOWN,0.8209,0.88,0.0042,22,EEFQ3WC016T9,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=131, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-20 05:55:41,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1045z,DOWN,0.8209,0.88,0.0042,22,EEFQ59YG16TG,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=131, precio 0.88±0.025, acierto 93%) vs 0.88 · BUY_SHORT YES 0.12"
+2026-12-20 06:23:11,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1115z,UP,0.9017,0.88,0.0042,22,EEG3R4XG16TP,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=131, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-20 06:23:17,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1115z,UP,0.9017,0.88,0.0042,22,EEG3SJQG16T5,ORDER_STATE_EXPIRED,0.0,,,0,,,"IOC sin llenar · prob. calibrada por precio 89.7% (n=131, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-20 06:23:23,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1115z,UP,0.9017,0.88,0.0042,22,EEG3V0B036TG,ORDER_STATE_FILLED,22.0,0.88,19.52,0.16,1.0,2.48,"llenada · prob. calibrada por precio 89.7% (n=131, precio 0.88±0.025, acierto 93%) vs 0.88"
+2026-12-20 06:42:25,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1130z,UP,0.8062,,,,,,,,,,,,"compresión 15m (3 velas, rango 66% de lo normal)"
+2026-12-20 06:55:35,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1145z,DOWN,0.8024,,,,,,,,,,,,"compresión 15m (4 velas, rango 64% de lo normal)"
+2026-12-20 07:10:52,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1200z,DOWN,0.8096,,,,,,,,,,,,"compresión 15m (5 velas, rango 62% de lo normal)"
+2026-12-20 07:22:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1215z,UP,0.8282,,,,,,,,,,,,"compresión 15m (6 velas, rango 49% de lo normal)"
+2026-12-20 07:56:13,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1245z,UP,0.8417,,,,,,,,,,,,"compresión 15m (8 velas, rango 55% de lo normal)"
+2026-12-20 08:07:01,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1300z,UP,0.8554,,,,,,,,,,,,"compresión 15m (9 velas, rango 56% de lo normal)"
+2026-12-20 08:27:22,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1315z,UP,0.8023,,,,,,,,,,,,"faltaban 29 s (< 30) · 26 revisiones, última: sin precio en el libro"
+2026-12-20 08:43:47,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1330z,DOWN,0.8063,,,,,,,,,,,,"faltaban 26 s (< 30) · 10 revisiones, última: sin precio en el libro"
+2026-12-20 08:55:44,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1345z,UP,0.8032,,,,,,,,,,,,"faltaban 28 s (< 30) · 45 revisiones, última: precio 0.01 < mínimo 0.85 (el mercado no confirma)"
+2026-12-20 09:29:16,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1415z,DOWN,0.8171,,,,,,,,,,,,"faltaban 28 s (< 30) · 4 revisiones, última: precio 0.98 > máximo 0.93"
+2026-12-20 09:38:02,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1430z,DOWN,0.8004,,,,,,,,,,,,"faltaban 29 s (< 30) · 76 revisiones, última: sin precio en el libro"
+2026-12-20 09:52:11,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1445z,DOWN,0.8023,,,,,,,,,,,,"faltaban 29 s (< 30) · 86 revisiones, última: sin precio en el libro"
+2026-12-20 10:14:03,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1500z,UP,0.8467,,,,,,,,,,,,"faltaban 25 s (< 30) · 7 revisiones, última: sin precio en el libro"
+2026-12-20 10:39:42,real,BTC,15m,cpc-btc-updown-15m-2026-12-20-1530z,UP,0.8037,,,,,,,,,,,,"faltaban 28 s (< 30) · 57 revisiones, última: precio 0.60 < mínimo 0.85 (el mercado no confirma)"

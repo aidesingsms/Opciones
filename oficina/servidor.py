@@ -40,6 +40,7 @@ BOTS_ARCHIVOS = {  # bots-app v1: lo único que sirve /oficina/bots/
 }
 CODIGO_ARCHIVOS = {  # codigo v1: lo único que sirve /oficina/codigo/ (el código se muestra como texto, no se ejecuta)
     "index.html": "text/html; charset=utf-8", "aidesing.html": "text/plain; charset=utf-8", "sombra.py": "text/plain; charset=utf-8",
+    "bot_operaciones.csv": "text/csv; charset=utf-8", "kalshi_operaciones.csv": "text/csv; charset=utf-8",   # codigo v2
 }
 _bloqueo = {}
 PIN_F = os.environ.get("LAB_PIN_FILE", os.path.join(AQUI, ".lab_pin"))
