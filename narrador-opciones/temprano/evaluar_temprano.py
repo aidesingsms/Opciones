@@ -18,9 +18,10 @@ from datetime import datetime, timedelta, timezone
 CARPETA = sys.argv[1] if len(sys.argv) > 1 else "/opt/polymarket/datos/temprano"
 Z, NMIN, MARGEN, N = 1.28, 40, 0.0, 22
 NARR_MAX_S, LIBRO_MAX_S, DIF_MAX = 10, 10, 0.02
-TRAMOS = {"A": (180, 315), "B": (315, 480)}
+TRAMOS = {"A": (180, 315), "B": (315, 480), "C": (480, 870)}   # temprano v2: C = control 8:00–14:29
+FIJA_P, STOP_P, STOP_ULT_S, VENTANA_S = 0.80, 0.40, 15, 900     # temprano v2: regla fija y stop por p del lado
 REF_DESDE, REF_P, REF_MIN, REF_MAX, REF_HASTA = 315, 0.80, 0.85, 0.93, 870
-VARIANTES = ["REF", "A-modelo", "B-modelo", "A-mercado", "B-mercado"]
+VARIANTES = ["REF"] + [f"{t}-{v}" for v in ("fija", "modelo", "mercado") for t in TRAMOS]
 
 
 def f(x):
@@ -74,17 +75,39 @@ def lectura(plat, r):
         if qa is None or qb is None:
             return "sin liquidez", None
         up, down = max(up, qa), max(down, 1 - qb)
+        v_up, v_down = min(bid, lb, qb), 1 - max(ask, la, qa)   # temprano v2: venta prudente para N
     else:
         an, bn = f(r["ask_n"]), f(r["bid_n"])
         if an is None or bn is None:
             return "sin liquidez", None
         up, down = an, 1 - bn
-    return None, {"p": p, "up": round(up, 4), "down": round(down, 4), "mid": (bid + ask) / 2}
+        v_up, v_down = bn, 1 - an
+    return None, {"p": p, "up": round(up, 4), "down": round(down, 4), "mid": (bid + ask) / 2,
+                  "v_up": round(v_up, 4), "v_down": round(v_down, 4)}
 
 
 def lado(d, por_mercado):
     sube = d["mid"] >= 0.5 if por_mercado else d["p"] >= 0.5
     return ("UP", d["up"], d["p"]) if sube else ("DOWN", d["down"], 1 - d["p"])
+
+
+def comision_venta(plat, v):
+    return v * 0.015 if plat == "pm" else 0.07 * v * (1 - v)
+
+
+def resultado(plat, c, ld, px, seg_entrada):
+    """temprano v2: (pnl sin stop, pnl con stop, ¿salió por stop?) por contrato. Stop si la p del lado baja de 40 %
+    (no en los últimos 15 s); vende al precio prudente para N contratos en esa lectura."""
+    gano = (c["s"] == 1) == (ld == "UP")
+    sin = gano - costo(plat, px)
+    for seg, motivo, d in c["filas"]:
+        if seg <= seg_entrada or motivo or seg >= VENTANA_S - STOP_ULT_S:
+            continue
+        pl = d["p"] if ld == "UP" else 1 - d["p"]
+        if pl < STOP_P:
+            v = d["v_up"] if ld == "UP" else d["v_down"]
+            return sin, v - comision_venta(plat, v) - costo(plat, px), True
+    return sin, sin, False
 
 
 def cargar(carpeta):
@@ -131,7 +154,7 @@ def entrada_sombra(seg, inicio, fin, p_cons, costo_total, margen, datos_ok, ya_r
 
 
 def decidir(plat, c, cal):
-    """{variante: (lado, precio, pnl_por_contrato, seg) | motivo de «Sin entrada»}."""
+    """{variante: (lado, precio, pnl_sin_stop, seg, pnl_con_stop, stop) | motivo de «Sin entrada»}."""
     out = {}
     lock = None                                          # REF
     for seg, motivo, d in c["filas"]:
@@ -141,9 +164,26 @@ def decidir(plat, c, cal):
         if lock is None and pl >= REF_P:
             lock = ld
         if lock and ld == lock and REF_MIN <= px <= REF_MAX:
-            out["REF"] = (ld, px, ((c["s"] == 1) == (ld == "UP")) - costo(plat, px), seg)
+            r = resultado(plat, c, ld, px, seg)
+            out["REF"] = (ld, px, r[0], seg, r[1], r[2])
             break
     out.setdefault("REF", "sin bloqueo" if lock is None else "precio fuera de 0.85–0.93")
+    for tr, (a, b) in TRAMOS.items():   # temprano v2: regla fija de Orlando dentro de cada tramo
+        nombre, motivos = f"{tr}-fija", collections.Counter()
+        for seg, motivo, d in c["filas"]:
+            if not a <= seg < b:
+                continue
+            if motivo:
+                motivos[motivo] += 1
+                continue
+            ld, px, pl = lado(d, False)
+            if pl >= FIJA_P and REF_MIN <= px <= REF_MAX:
+                r = resultado(plat, c, ld, px, seg)
+                out[nombre] = (ld, px, r[0], seg, r[1], r[2])
+                break
+            motivos["p o precio fuera de rango"] += 1
+        if nombre not in out:
+            out[nombre] = motivos.most_common(1)[0][0] if motivos else "sin lecturas en el tramo"
     for var in ("modelo", "mercado"):
         for tr, (a, b) in TRAMOS.items():
             nombre, motivos = f"{tr}-{var}", collections.Counter()
@@ -159,7 +199,8 @@ def decidir(plat, c, cal):
                     motivos["sin calibración"] += 1
                     continue
                 if entrada_sombra(seg, a, b, pc, costo(plat, px), MARGEN, True, nombre in out):
-                    out[nombre] = (ld, px, ((c["s"] == 1) == (ld == "UP")) - costo(plat, px), seg)
+                    r = resultado(plat, c, ld, px, seg)
+                    out[nombre] = (ld, px, r[0], seg, r[1], r[2])
                     break
                 motivos["sin ventaja"] += 1
             if nombre not in out:
@@ -182,25 +223,28 @@ def evaluar(carpeta):
 
 def informe(contratos, dec):
     L = [f"Entrada temprana EN SOMBRA · generado {datetime.now(timezone.utc) - timedelta(hours=5):%Y-%m-%d %H:%M} ET",
-         "1 contrato por entrada, sin stop, precio para 22 contratos + comisión. ¢ = centavos netos por contrato."]
+         "1 contrato por entrada, precio para 22 contratos + comisión. ¢ = centavos netos por contrato.",
+         "Grupos: A 3:00–5:14 · B 5:15–7:59 · C 8:00–14:29 (control). fija = p ≥ 80 % y precio 0.85–0.93; modelo/mercado = calibradas.",
+         "Stop: p del lado < 40 % (no en los últimos 15 s), venta al bid para 22."]
     for plat, nom in (("pm", "Polymarket"), ("kalshi", "Kalshi")):
         ks = [k for k in contratos if k[0] == plat]
         dias = sorted({contratos[k]["dia"] for k in ks})
         L.append(f"\n== {nom}: {len(ks)} contratos liquidados" + (f" · {dias[0]} a {dias[-1]}" if dias else ""))
-        L.append(f"{'variante':10} {'ops':>4} {'acierto':>8} {'precio':>7} {'¢/contr':>8} {'total ¢':>8} {'peor día ¢':>11}  sin entrada (motivo principal)")
+        L.append(f"{'variante':10} {'ops':>4} {'acierto':>8} {'precio':>7} {'¢ sin stop':>10} {'¢ con stop':>10} {'stops':>5} {'peor día ¢':>10}  sin entrada (motivo principal)")
         for v in VARIANTES:
             ops = [dec[k][v] for k in ks if isinstance(dec[k][v], tuple)]
             sin = collections.Counter(dec[k][v] for k in ks if isinstance(dec[k][v], str))
             motivo = ", ".join(f"{m} {n}" for m, n in sin.most_common(2))
             if not ops:
-                L.append(f"{v:10} {0:4}  {'':>48} {motivo}")
+                L.append(f"{v:10} {0:4}  {'':>57} {motivo}")
                 continue
             por_dia = collections.defaultdict(float)
             for k in ks:
                 if isinstance(dec[k][v], tuple):
-                    por_dia[contratos[k]["dia"]] += dec[k][v][2]
+                    por_dia[contratos[k]["dia"]] += dec[k][v][4]   # peor día con stop
             L.append(f"{v:10} {len(ops):4} {sum(o[2] > 0 for o in ops) / len(ops):8.1%} {statistics.mean(o[1] for o in ops):7.3f} "
-                     f"{100 * statistics.mean(o[2] for o in ops):+8.1f} {100 * sum(o[2] for o in ops):+8.0f} {100 * min(por_dia.values()):+11.0f}  {motivo}")
+                     f"{100 * statistics.mean(o[2] for o in ops):+10.1f} {100 * statistics.mean(o[4] for o in ops):+10.1f} {sum(o[5] for o in ops):5} "
+                     f"{100 * min(por_dia.values()):+10.0f}  {motivo}")
     L.append("\nCriterio (Orlando, 20-dic): elegir por ¢/contrato neto y peor día; el modelo debe superar a «mercado» en días nuevos.")
     return "\n".join(L)
 
@@ -210,11 +254,12 @@ def guardar(carpeta, contratos, dec, texto):
         fh.write(texto + "\n")
     with open(os.path.join(carpeta, "decisiones.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["dia_et", "plataforma", "mercado", "settlement", "variante", "entra", "lado", "precio", "pnl_contrato", "seg", "motivo"])
+        w.writerow(["dia_et", "plataforma", "mercado", "settlement", "variante", "entra", "lado", "precio", "pnl_contrato", "seg", "pnl_con_stop", "stop", "motivo"])
         for (plat, mid), c in sorted(contratos.items(), key=lambda t: (t[1]["dia"], t[0])):
             for v in VARIANTES:
                 x = dec[(plat, mid)][v]
-                fila = [1, x[0], x[1], round(x[2], 4), x[3], ""] if isinstance(x, tuple) else [0, "", "", "", "", x]
+                fila = ([1, x[0], x[1], round(x[2], 4), x[3], round(x[4], 4), int(x[5]), ""] if isinstance(x, tuple)
+                        else [0, "", "", "", "", "", "", x])
                 w.writerow([c["dia"], plat, mid, c["s"], v] + fila)
 
 

@@ -69,5 +69,28 @@ class Archivo(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(t, "decisiones.csv")))
 
 
+class Grupos(unittest.TestCase):   # temprano v2
+    def test_fija_c_y_stop(self):
+        _, d = E.lectura("kalshi", BASE)
+        bien = {**d, "p": 0.85, "up": 0.88}
+        cae = {**d, "p": 0.30, "v_up": 0.20}
+        c = {"dia": "2026-12-22", "s": 1.0, "filas": [(500, None, bien), (600, None, cae), (890, None, cae)]}
+        out = E.decidir("kalshi", c, {})
+        lado, px, sin, seg, con, stop = out["C-fija"]
+        self.assertEqual((lado, px, seg, stop), ("UP", 0.88, 500, True))
+        self.assertAlmostEqual(sin, 1 - E.costo("kalshi", 0.88))                       # ganó al cierre
+        self.assertAlmostEqual(con, 0.20 - E.comision_venta("kalshi", 0.20) - E.costo("kalshi", 0.88))
+        self.assertEqual(out["A-fija"], "sin lecturas en el tramo")
+
+    def test_sin_stop_en_los_ultimos_15s(self):
+        _, d = E.lectura("kalshi", BASE)
+        c = {"dia": "2026-12-22", "s": 1.0, "filas": [(500, None, {**d, "p": 0.85, "up": 0.88}), (890, None, {**d, "p": 0.1})]}
+        self.assertFalse(E.decidir("kalshi", c, {})["C-fija"][5])
+
+    def test_venta_prudente_pm(self):
+        _, d = E.lectura("pm", BASE)
+        self.assertEqual((d["v_up"], d["v_down"]), (0.59, 0.38))   # min(0.60, 0.60, 0.59) · 1 − max(0.61, 0.61, 0.62)
+
+
 if __name__ == "__main__":
     unittest.main()
