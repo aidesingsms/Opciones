@@ -11,12 +11,13 @@ NECESARIO = 20.5   # ~usd_por_op (20) + comisión
 
 
 def dinero(x: dict, campo: str):
-    """Lee un monto en dólares: prefiere <campo>_dollars (texto), si no <campo> en centavos."""
+    """Lee un monto en dólares: <campo>_dollars; si no, <campo> (texto = dólares, entero = centavos)."""
     if x.get(campo + "_dollars") not in (None, ""):
         return float(x[campo + "_dollars"])
-    if x.get(campo) not in (None, ""):
-        return float(x[campo]) / 100
-    return None
+    v = x.get(campo)
+    if v in (None, ""):
+        return None
+    return float(v) if isinstance(v, str) else float(v) / 100   # texto "58.8000" = dólares; entero = centavos
 
 
 def filas_shards(d: dict) -> list:

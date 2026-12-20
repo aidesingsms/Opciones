@@ -9,6 +9,7 @@ class Shards(unittest.TestCase):
     def test_dinero_prefiere_dolares(self):
         self.assertEqual(R.dinero({"balance_dollars": "12.34", "balance": 999}, "balance"), 12.34)
         self.assertEqual(R.dinero({"balance": 6985}, "balance"), 69.85)
+        self.assertEqual(R.dinero({"balance": "11.0590"}, "balance"), 11.059)   # subaccounts/balances real (20-dic)
         self.assertIsNone(R.dinero({}, "balance"))
 
     def test_filas_y_veredicto(self):
