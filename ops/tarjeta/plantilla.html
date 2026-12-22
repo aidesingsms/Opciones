@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Prototipo · Tarjeta de gatillo</title><style>
+<title>Prueba del premercado · Tarjeta de gatillo</title><style>
 :root{color-scheme:dark;--bg:#061210;--panel:#0b1c18;--ink:#e8f5ef;--muted:#86a89c;--line:#1d3a33;--up:#3fe08f;--down:#ff5f7e;--accent:#4fd1c5;--warn:#f0b04a;--num:"IBM Plex Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;padding:16px}
 main{max-width:430px;margin:auto}.proto{color:var(--muted);font-size:13px;margin:0 0 12px}
@@ -14,8 +14,14 @@ h2{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 12px}.plan{displ
 .plan b{font:600 16px var(--num);text-align:right}.plan em{font:13px var(--num);color:var(--muted);text-align:right;min-width:62px}.nota{color:var(--muted);font-size:13px;margin:12px 0 0}
 .puntos{display:flex;gap:6px;margin:0 0 10px}.puntos i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}.puntos i.si{background:var(--accent);border-color:var(--accent)}
 .grande{font-size:17px;font-weight:600;margin:0 0 4px}
+.marca{margin-bottom:28px}.cuenta{font:600 30px/1.1 var(--num)}.cuenta small{font-size:16px;color:var(--muted)}.tabla{display:grid;grid-template-columns:1fr auto auto;gap:9px 18px;font-size:14px}
+.tabla b{font:600 15px var(--num);text-align:right}.tabla .cab{color:var(--muted);font-size:13px;text-align:right}h1{font-size:17px;margin:0 0 12px}
 </style></head><body><main>
-<p class="proto">Prototipo con gatillos reales ya cerrados. No está publicado.</p>
+<h1>Prueba: premercado en SPY, QQQ e IWM</h1>
+<article class="card marca"><section class="sec"><div class="fila"><span class="cuenta"><span id="mn"></span> <small id="mm"></small></span><span class="estado" id="me"></span></div><div class="barra"><i id="mb"></i></div><div class="sub" id="ms" style="margin:0"></div></section>
+<section class="sec"><h2>Lo que debe cumplir, en US$ con comisión</h2><div class="tabla" id="mt"></div><p class="nota">Al llegar a 30, todas las cifras deben ser positivas en las dos salidas. En papel, 1 contrato.</p></section>
+<section class="sec" id="mu"><h2>Últimas operaciones</h2><div class="tabla" id="ml"></div></section></article>
+<h1>Tarjeta de gatillo</h1><p class="proto">Prototipo con gatillos reales ya cerrados. Los miembros no la ven.</p>
 <div class="demo"><div class="tabs" id="tabs"></div><label for="t">Minutos desde el gatillo: <b id="tv"></b></label><input id="t" type="range" min="0" max="60" step="0.5" value="4"></div>
 <article class="card"><section class="sec"><div class="top"><div><span class="tk" id="tk"></span><span class="lado" id="lado"></span></div><div class="sub" id="cuando" style="margin:4px 0 0"></div></div><div class="sub" id="contrato"></div></section>
 <section class="sec" aria-live="polite"><div class="fila"><span class="estado" id="estado"></span><span class="reloj" id="reloj"></span></div><div class="barra"><i id="barra"></i></div><div class="sub" id="estadoSub" style="margin:0"></div></section>
@@ -50,4 +56,13 @@ function pinta(){const g=G[k],t=+$('t').value,e=estado(g,t),a=g.acierto;
   $('ac').textContent=`${a.parcial} de ${a.n} llegaron a la parcial (${Math.round(a.parcial/a.n*100)} %)`;
   $('acSub').textContent=`Resultado medio: ${dolares(a.por100)} por cada US$100 arriesgados, con costo. Medido en la acción, no en la prima. Parecidos: ${g.lado} ${g.franja}, desde el ${a.desde.slice(8)}/${a.desde.slice(5,7)}.`}
 $('t').oninput=pinta;pinta();
+const K=/*MARCADOR*/{};
+(function(){const usd=v=>v==null?'—':(v<0?'−':'+')+Math.abs(Math.round(v)).toLocaleString('en-US'),col=v=>v==null||v===0?'':v>0?'var(--up)':'var(--down)';
+  const celda=(P,t,x,c,k)=>{const e=document.createElement(x);e.textContent=t;if(c)e.style.color=c;if(k)e.className=k;P.append(e)};
+  $('mn').textContent=K.n;$('mm').textContent='de '+K.meta;$('mb').style.cssText=`width:${K.n/K.meta*100}%;background:var(--accent)`;
+  const E={'EN CURSO':['En curso','--accent'],'APROBADA':['Aprobada','--up'],'NO APROBADA':['No aprobada','--down']}[K.estado];$('me').textContent=E[0];$('me').style.color=`var(${E[1]})`;
+  $('ms').textContent=`Cuenta desde el 22/12. Actualizado ${K.hora}.`;
+  const T=$('mt'),[p,m]=K.pruebas,hay=K.n>0;celda(T,'','span');celda(T,'Parcial','span','','cab');celda(T,'Motor','span','','cab');
+  for(const [n,k] of [['Total','total'],['Primeras 15','mitad1'],['Últimas 15','mitad2'],['Sin las 3 mejores','sinMejores']]){celda(T,n,'span');for(const q of [p,m]){const v=hay?q[k]:null;celda(T,usd(v),'b',col(v))}}
+  $('mu').hidden=!K.ultimas.length;const U=$('ml');for(const o of K.ultimas){celda(U,`${o.dia.slice(8)}/${o.dia.slice(5,7)} ${o.tk} ${o.lado}`,'span');celda(U,usd(o.parcial),'b',col(o.parcial));celda(U,usd(o.motor),'b',col(o.motor))}})();
 </script></body></html>
