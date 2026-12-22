@@ -23,3 +23,6 @@ mejorador/datos/
 
 # tarjeta v1: página generada por ops/tarjeta/generar.py
 oficina/tarjeta/index.html
+
+# porque v1: página generada por ops/porque/generar.py
+oficina/porque/index.html

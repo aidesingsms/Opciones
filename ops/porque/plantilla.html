@@ -1,0 +1,62 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Por qué este gatillo</title><style>
+:root{color-scheme:dark;--bg:#061210;--panel:#0b1c18;--ink:#e8f5ef;--muted:#86a89c;--line:#1d3a33;--up:#3fe08f;--down:#ff5f7e;--accent:#4fd1c5;--warn:#f0b04a;--num:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;padding:16px}main{max-width:430px;margin:auto}
+.aviso{border:1px dashed var(--warn);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:6px 0 10px}.tabs button{flex:none;padding:4px 10px;line-height:1.3;text-align:left}.tabs small{display:block;font:12px var(--num)}button{min-height:44px;background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+button[aria-pressed=true]{color:var(--ink);border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:12px}.sec{padding:16px;border-top:1px solid var(--line)}.sec:first-child{border:0}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:12px}.tk{font:600 20px var(--num)}.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.centro{text-align:center}.lado{font:600 52px/1.1 var(--num)}.no{font-size:38px}.reloj{font:600 34px/1.2 var(--num)}.barra{height:6px;background:var(--line);border-radius:3px;margin:12px 0 0;overflow:hidden}.barra i{display:block;height:100%}
+h2{font-size:13px;font-weight:600;color:var(--muted);margin:0}.chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.c{border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-width:0}.c b{font-size:13px;display:flex;justify-content:space-between}.c span{font:12px var(--num);color:var(--muted)}
+.c.si{border-color:#25694b}.c.si em{color:var(--up)}.c.mal{border-color:var(--down)}.c.mal em{color:var(--down)}em{font-style:normal}.c.esp em{color:var(--muted)}
+.why{width:100%;margin-top:12px;color:var(--ink)}ul{margin:12px 0 0;padding-left:18px;font-size:14px}li{margin:7px 0}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;text-align:center}.dos div{border:1px solid var(--line);border-radius:9px;padding:10px;font-size:13px;color:var(--muted)}.dos b{display:block;font:600 34px/1.1 var(--num)}
+h1{font-size:18px;margin:0}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Por qué este gatillo</h1><p class="sub" id="act"></p><div class="aviso" id="aviso" hidden></div>
+<p class="sub" id="ta"></p><div class="tabs" id="activos"></div><p class="sub" id="td"></p><div class="tabs" id="descartes"></div>
+<article class="card" id="card"><section class="sec"><div class="fila"><span class="tk" id="tk"></span><span class="sub" id="hora"></span></div><p class="sub" id="con"></p></section>
+<section class="sec centro" aria-live="off"><div id="gran"></div><p class="sub" id="det"></p><div class="barra"><i id="bar"></i></div></section>
+<section class="sec"><div class="fila"><h2>Lo que revisó el motor</h2><h2 id="cta"></h2></div><div class="chk" id="chk"></div>
+<button class="why" id="why" aria-expanded="false" aria-controls="exp"></button><ul id="exp" hidden></ul></section>
+<section class="sec" id="hist"><h2>Gatillos parecidos, ganen o pierdan</h2><div class="dos"><div><b id="si" style="color:var(--up)"></b>llegaron a la parcial</div><div><b id="nop" style="color:var(--down)"></b>no llegaron</div></div><p class="sub" id="med"></p></section>
+<section class="sec"><p class="sub" style="margin:0">Contenido educativo. No es asesoría financiera.</p></section></article></main>
+<script type="application/json" id="datos">__DATOS__</script>
+<script>
+const $=i=>document.getElementById(i),n2=x=>x==null?'—':x.toFixed(2),usd=v=>(v<0?'−':v>0?'+':'')+'US$'+Math.abs(v),dm=d=>d.slice(8)+'/'+d.slice(5,7);
+const RECARGA=30000,VIEJO=180;let D=JSON.parse($('datos').textContent),sel=null;
+const actual=()=>D.fichas.find(f=>f.id===sel),rel=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+// Estado que se muestra en grande; solo "vigente" es una entrada.
+function estado(f){const col=f.lado==='CALL'?'--up':'--down';
+ if(f.bloq){const n=f.chk.filter(x=>x.ok===false).length;return{x:'NO ENTRAR',c:'--warn',no:1,s:`${n===1?'1 chequeo falló':n+' chequeos fallaron'}. El motor no activó el gatillo.`,p:0}}
+ if(!f.abierto){const v=f.por100,t=f.alFinal?'Llegó al final.':!f.tocoParcial?'No llegó a la parcial.':f.minParcial==null?'Tocó la parcial.':`Tocó la parcial a los ${f.minParcial} min.`;return v==null?{x:'CERRADO',c:'--muted',no:1,s:t+' Sin resultado registrado.',p:0}:{x:usd(v),c:v>0?'--up':v<0?'--down':'--ink',s:`${f.lado} cerrado. Por cada US$100 arriesgados, con costo (medido en la acción). ${t}`,p:0}}
+ if(f.viejo)return{x:'SIN CIERRE',c:'--muted',no:1,s:'Es de otro día y no tiene cierre registrado.',p:0};
+ if(f.minParcial!=null)return{x:'PARCIAL',c:'--accent',s:`${f.lado}: ya tocó la parcial. Ya no es una entrada.`,p:0};
+ if(f.validez==null)return{x:f.lado,c:col,s:'Abierto. Pocos datos para saber cuánto tiempo dura vigente.',p:0};
+ if(Date.now()/1000-D.generado>VIEJO)return{x:'SIN DATOS',c:'--warn',no:1,s:`${f.lado} abierto, pero la página no está al día. No entres con esto.`,p:0};
+ const q=Math.round(f.inicio+f.validez*60-Date.now()/1000);
+ if(q<=0)return{x:'VENCIDO',c:'--muted',no:1,s:`${f.lado} sigue abierto, pero pasó el tiempo en que suele funcionar. No entres tarde.`,p:0};
+ return{x:f.lado+(f.lado==='CALL'?' ↑':' ↓'),c:col,s:`Vigente ${rel(q)} más. Después, no entres tarde.`,p:q/(f.validez*60)}}
+function centro(){const v=Date.now()/1000-D.generado;
+ const viejo=D.dia===D.hoy&&v>VIEJO&&D.fichas.some(f=>f.abierto);$('aviso').hidden=!viejo;if(viejo)$('aviso').textContent=`Datos de hace ${Math.round(v/60)} min. No los uses para entrar.`;
+ const f=actual();if(!f)return;const e=estado(f),d=document.createElement('div');d.className='lado'+(e.no?' no':'');d.textContent=e.x;d.style.color=`var(${e.c})`;$('gran').replaceChildren(d);$('det').textContent=e.s;$('bar').style.cssText=`width:${e.p*100}%;background:var(${e.c})`}
+function boton(f){const b=document.createElement('button'),s=document.createElement('small');b.textContent=`${f.tk} ${f.lado}`;s.textContent=f.hora+(f.bloq?'':f.abierto?' · abierto':f.por100==null?'':' · '+usd(f.por100));if(!f.bloq&&f.por100)s.style.color=f.por100>0?'var(--up)':'var(--down)';b.append(s);b.setAttribute('aria-pressed',f.id===sel);b.onclick=()=>{sel=f.id;abre(false);pinta()};return b}
+function pinta(){const A=D.fichas.filter(f=>!f.bloq),B=D.fichas.filter(f=>f.bloq);if(!actual())sel=(A[0]||B[0]||{}).id;
+ $('act').textContent=(D.dia===D.hoy?'Gatillos de hoy, ':'Hoy todavía no hay gatillos. Se ven los del ')+dm(D.dia)+'. Actualizado '+new Date(D.generado*1000).toLocaleTimeString('es',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hour12:false})+' ET.';
+ $('ta').textContent=`Activados: ${A.length}`;$('td').textContent=`Descartados por el filtro: ${B.length}`;
+ for(const [i,L] of [['activos',A],['descartes',B]]){const x=$(i).scrollLeft;$(i).replaceChildren(...L.map(boton));$(i).scrollLeft=x}
+ const f=actual();$('card').hidden=!f;if(!f)return;
+ $('tk').textContent=f.tk;$('hora').textContent=`${dm(D.dia)} · ${f.hora} ET`;
+ $('con').textContent=f.bloq?`${f.lado} · el retesteo cerró en ${n2(f.precio)}`:`${f.contrato||'Sin contrato registrado'} · entrada ${n2(f.entrada)} · stop ${n2(f.stop)} · parcial ${n2(f.parcial)} · final ${n2(f.final)}`;
+ const R=f.chk.filter(x=>x.ok!==null);$('cta').textContent=`${R.filter(x=>x.ok).length} de ${R.length} pasan`;
+ $('chk').replaceChildren(...f.chk.map(q=>{const x=document.createElement('div'),b=document.createElement('b'),e=document.createElement('em'),s=document.createElement('span');x.className='c '+(q.ok===null?'esp':q.ok?'si':'mal');b.textContent=q.n;e.textContent=q.ok===null?'dato':q.ok?'✓':'✕';s.textContent=q.v;b.append(e);x.append(b,s);return x}));
+ $('why').textContent=f.bloq?'¿Por qué no entrar?':'¿Por qué esta señal?';
+ $('exp').replaceChildren(...[...f.chk].sort((a,b)=>(a.ok===false?0:1)-(b.ok===false?0:1)).map(q=>{const l=document.createElement('li');l.textContent=q.t;if(q.ok===false)l.style.color='var(--down)';return l}));
+ const a=f.acierto,ok=a&&a.parcial!=null;$('hist').hidden=!ok;if(ok){$('si').textContent=a.parcial;$('nop').textContent=a.n-a.parcial;$('med').textContent=`Resultado medio: ${usd(a.por100)} por cada US$100 arriesgados, con costo. Medido en la acción, no en la prima. ${f.lado} de ${f.modo}, ${f.franja}, desde el ${dm(a.desde)}.`}
+ centro()}
+function abre(v){$('exp').hidden=!v;$('why').setAttribute('aria-expanded',v)}
+async function recarga(){try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const x=new DOMParser().parseFromString(await r.text(),'text/html').getElementById('datos');if(!x)throw new Error('sin datos');D=JSON.parse(x.textContent);pinta()}catch(e){console.warn('No se pudo actualizar:',e.message);centro()}}
+$('why').onclick=()=>abre($('exp').hidden);setInterval(centro,1000);if(location.protocol!=='file:')setInterval(recarga,RECARGA);pinta();
+</script></body></html>

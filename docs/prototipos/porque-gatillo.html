@@ -1,0 +1,64 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta · Por qué este gatillo</title><style>
+:root{color-scheme:dark;--bg:#061210;--panel:#0b1c18;--ink:#e8f5ef;--muted:#86a89c;--line:#1d3a33;--up:#3fe08f;--down:#ff5f7e;--accent:#4fd1c5;--warn:#f0b04a;--num:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;padding:16px}main{max-width:430px;margin:auto}
+.aviso{border:1px dashed var(--warn);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}button{min-height:44px;background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+button[aria-pressed=true]{color:var(--ink);border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:12px}.sec{padding:16px;border-top:1px solid var(--line)}.sec:first-child{border:0}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:12px}.tk{font:600 20px var(--num)}.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.centro{text-align:center}.lado{font:600 52px/1.1 var(--num)}.no{font-size:38px}.reloj{font:600 34px/1.2 var(--num)}.barra{height:6px;background:var(--line);border-radius:3px;margin:12px 0 0;overflow:hidden}.barra i{display:block;height:100%}
+h2{font-size:13px;font-weight:600;color:var(--muted);margin:0}.chk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.c{border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-width:0}.c b{font-size:13px;display:flex;justify-content:space-between}.c span{font:12px var(--num);color:var(--muted)}
+.c.si{border-color:#25694b}.c.si em{color:var(--up)}.c.mal{border-color:var(--down)}.c.mal em{color:var(--down)}em{font-style:normal}.c.esp em{color:var(--muted)}
+.why{width:100%;margin-top:12px;color:var(--ink)}ul{margin:12px 0 0;padding-left:18px;font-size:14px}li{margin:7px 0}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;text-align:center}.dos div{border:1px solid var(--line);border-radius:9px;padding:10px;font-size:13px;color:var(--muted)}.dos b{display:block;font:600 34px/1.1 var(--num)}
+</style></head><body><main>
+<div class="aviso"><b>Maqueta.</b> Los precios, el resultado y el historial de NVDA, TSLA y PLTR son reales y ya cerrados. Los valores de los chequeos son de ejemplo. El caso AMD es inventado.</div>
+<div class="tabs" id="tabs"></div><div class="tabs" id="pasos"></div>
+<article class="card"><section class="sec"><div class="fila"><span class="tk" id="tk"></span><span class="sub" id="hora"></span></div><p class="sub" id="con"></p></section>
+<section class="sec centro"><div id="gran"></div><p class="sub" id="det"></p><div class="barra"><i id="bar"></i></div></section>
+<section class="sec"><div class="fila"><h2>Lo que revisa el motor</h2><h2 id="cta"></h2></div><div class="chk" id="chk"></div>
+<button class="why" id="why" aria-expanded="false" aria-controls="exp">¿Por qué esta señal?</button><ul id="exp" hidden></ul></section>
+<section class="sec" id="hist"><h2>Gatillos parecidos, ganen o pierdan</h2><div class="dos"><div><b id="si" style="color:var(--up)"></b>llegaron a la parcial</div><div><b id="nop" style="color:var(--down)"></b>no llegaron</div></div><p class="sub" id="med"></p></section>
+<section class="sec"><p class="sub" style="margin:0">Contenido educativo. No es asesoría financiera.</p></section></article></main>
+<script>
+const G=[{"tk": "NVDA", "lado": "CALL", "fecha": "2026-12-18", "hora": "11:42", "contrato": "NVDA 138 CALL 12/18", "ask": 0.82, "entrada": 137.8733, "stop": 137.0, "parcial": 138.46, "final": 139.0, "rbParcial": 0.6718195350967677, "rbFinal": 1.2901637467078886, "minParcial": 12.164520533333333, "minCierre": 24.17597058333333, "por100": 88, "franja": "de 10:30 a 14:00", "acierto": {"n": 122, "parcial": 56, "por100": -5, "desde": "2026-11-13"}, "validez": 18}, {"tk": "TSLA", "lado": "PUT", "fecha": "2026-12-21", "hora": "13:30", "contrato": "TSLA 392.5 PUT 12/21", "ask": 0.56, "entrada": 393.725, "stop": 395.0, "parcial": 392.9121, "final": 390.0, "rbParcial": 0.6375686274510022, "rbFinal": 2.9215686274510504, "minParcial": null, "minCierre": 6.0839703, "por100": -30, "franja": "de 10:30 a 14:00", "acierto": {"n": 173, "parcial": 69, "por100": -15, "desde": "2026-11-13"}, "validez": 18}, {"tk": "PLTR", "lado": "PUT", "fecha": "2026-12-21", "hora": "11:21", "contrato": "PLTR 205 PUT 12/24", "ask": 3.3, "entrada": 205.135, "stop": 206.3199, "parcial": 204.88, "final": 204.26, "rbParcial": 0.21520803443328188, "rbFinal": 0.7384589416828431, "minParcial": 18.193037333333333, "minCierre": 33.2067641, "por100": -17, "franja": "de 10:30 a 14:00", "acierto": {"n": 172, "parcial": 68, "por100": -15, "desde": "2026-11-13"}, "validez": 18}];
+G.push({tk:'AMD',lado:'CALL',hora:'ejemplo',bloq:true,entrada:200});
+const $=i=>document.getElementById(i),n2=x=>x.toFixed(2),usd=v=>(v<0?'−':'+')+'US$'+Math.abs(v);
+const PASOS=['Retesteo','Decisión','Por vencer','Resultado'];let k=0,p=0,seg=0;
+// Reglas reales de app/private/index.html: stepTrades (retesteo), candleCheck, filtroAB y lastHalfHour. Los valores son de ejemplo.
+function checks(g){const q=!g.bloq,lado=g.lado==='CALL'?'encima':'debajo';return[
+ ['Cruce previo',true,'confirmado',`Antes, una vela de 3 min cerró por ${lado} de la entrada y del VWAP, con el GEX al día.`],
+ ['Retesteo',true,'0.1 ATR','El precio volvió a la entrada (a 0.25 ATR o menos).'],
+ ['Cierre',true,'respetó',`Tras volver, la vela cerró otra vez por ${lado} de la entrada.`],
+ ['Vela',true,'fuerte','La vela cerró con fuerza hacia el lado del gatillo.'],
+ ['Volumen',q,q?'1.1×':'2.1×',q?'Volumen tranquilo, menos de 1.5×: no es una entrada de impulso.':'Volumen de 2.1×, el límite es 1.5×: parece un impulso que ya corrió.'],
+ ['Convicción',true,'media','La convicción no es ALTA. El filtro descarta las ALTA porque suelen entrar tarde.'],
+ ['Puntaje',q,q?'62':'81',q?'El puntaje está por debajo del límite de 75.':'El puntaje es 81 y el límite es 75: suele ser entrar tarde.'],
+ ['Parcial',true,'1.1 ATR','La parcial está cerca, a menos de 1.5 ATR.'],
+ ['Stop',true,'1.6 ATR','El stop está a menos de 2.5 ATR.'],
+ ['Horario',true,'permitido','No es la última media hora del mercado.']]}
+const rel=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function gran(t,cl,col){const d=document.createElement('div');d.className=cl;d.textContent=t;d.style.color=`var(${col})`;$('gran').replaceChildren(d)}
+function centro(g){const col=g.lado==='CALL'?'--up':'--down',fl=g.lado==='CALL'?' ↑':' ↓';let f=0,c=col;
+ if(p===0){const r=Math.max(0,45-seg);gran(rel(r),'reloj','--ink');$('det').textContent='para que cierre la vela de 3 minutos. El precio está volviendo a la entrada; todavía no hay señal.';f=r/180;c='--accent'}
+ else if(g.bloq){gran('NO ENTRAR','lado no','--warn');$('det').textContent='2 chequeos fallaron. El motor no activa el gatillo.';c='--warn';f=0}
+ else if(p===3){gran(usd(g.por100),'lado',g.por100>0?'--up':'--down');$('det').textContent=`por cada US$100 arriesgados, con costo (medido en la acción). ${g.minParcial==null?'No llegó a la parcial.':'Tocó la parcial a los '+Math.round(g.minParcial)+' min.'}`}
+ else{const tot=g.validez*60,r=Math.max(0,(p===1?tot:240)-seg);gran(g.lado+fl,'lado',col);$('det').textContent=r?`Vigente ${rel(r)} más. Después, no entres tarde.`:'Vencido. No entres tarde.';f=r/tot;if(p===2)c='--warn'}
+ $('bar').style.cssText=`width:${f*100}%;background:var(${c})`}
+function pinta(){const g=G[k],L=checks(g),ab=p===0;
+ [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===k));[...$('pasos').children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===p);b.disabled=!!g.bloq&&i>1;b.style.opacity=b.disabled?.35:1});
+ $('tk').textContent=g.tk;$('hora').textContent=g.fecha?`${g.fecha.slice(8)}/${g.fecha.slice(5,7)} · ${g.hora} ET`:g.hora;
+ $('con').textContent=g.bloq?'Caso inventado para mostrar un bloqueo':ab?`Vigilando la entrada ${n2(g.entrada)}`:`${g.contrato} · entrada ${n2(g.entrada)} · stop ${n2(g.stop)} · parcial ${n2(g.parcial)}`;
+ $('cta').textContent=ab?'esperando el cierre':`${L.filter(x=>x[1]).length} de ${L.length} pasan`;
+ $('chk').replaceChildren(...L.map(([n,ok,d])=>{const x=document.createElement('div'),b=document.createElement('b'),e=document.createElement('em'),s=document.createElement('span');x.className='c '+(ab?'esp':ok?'si':'mal');b.textContent=n;e.textContent=ab?'·':ok?'✓':'✕';s.textContent=ab?'pendiente':d;b.append(e);x.append(b,s);return x}));
+ $('why').hidden=ab;$('why').textContent=g.bloq?'¿Por qué no entrar?':'¿Por qué esta señal?';if(ab)abre(false);
+ const E=[...L].sort((a,b)=>a[1]-b[1]);$('exp').replaceChildren(...E.map(([n,ok,,t])=>{const l=document.createElement('li');l.textContent=t;if(!ok)l.style.color='var(--down)';return l}));
+ const a=g.acierto;$('hist').hidden=!a||a.parcial==null;if(a&&a.parcial!=null){$('si').textContent=a.parcial;$('nop').textContent=a.n-a.parcial;$('med').textContent=`Resultado medio: ${usd(a.por100)} por cada US$100 arriesgados, con costo. Medido en la acción, no en la prima. ${g.lado} ${g.franja}, desde el ${a.desde.slice(8)}/${a.desde.slice(5,7)}.`}
+ centro(g)}
+function abre(v){$('exp').hidden=!v;$('why').setAttribute('aria-expanded',v)}
+G.forEach((g,i)=>{const b=document.createElement('button');b.textContent=g.tk;b.onclick=()=>{k=i;p=0;seg=0;abre(false);pinta()};$('tabs').append(b)});
+PASOS.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{p=i;seg=0;pinta()};$('pasos').append(b)});
+$('why').onclick=()=>abre($('exp').hidden);setInterval(()=>{seg++;if(p===0&&seg>=45){p=1;seg=0;pinta()}else centro(G[k])},1000);pinta();
+</script></body></html>
