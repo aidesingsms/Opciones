@@ -20,3 +20,6 @@ data/users.json
 .superpowers/
 oficina/bots/captura.png
 mejorador/datos/
+
+# tarjeta v1: página generada por ops/tarjeta/generar.py
+oficina/tarjeta/index.html
