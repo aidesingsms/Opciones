@@ -235,6 +235,9 @@ class H(BaseHTTPRequestHandler):
             return self._bots(ruta)
         if ruta == "/oficina/codigo" or ruta.startswith("/oficina/codigo/"):  # codigo v1
             return self._codigo(ruta)
+        if ruta in ("/oficina/tarjeta", "/oficina/tarjeta/"):  # tarjeta v1: prototipo de tarjeta de gatillo (archivo fijo, solo lectura)
+            with open(os.path.join(AQUI, "tarjeta", "index.html"), "rb") as f:
+                return self._enviar(200, f.read(), "text/html; charset=utf-8")
         if ruta == "/oficina/nav.js":  # nav-js v1
             with open(os.path.join(AQUI, "nav.js"), "rb") as f:
                 return self._enviar(200, f.read(), "application/javascript; charset=utf-8")

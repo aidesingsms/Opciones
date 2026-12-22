@@ -1,0 +1,53 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipo · Tarjeta de gatillo</title><style>
+:root{color-scheme:dark;--bg:#061210;--panel:#0b1c18;--ink:#e8f5ef;--muted:#86a89c;--line:#1d3a33;--up:#3fe08f;--down:#ff5f7e;--accent:#4fd1c5;--warn:#f0b04a;--num:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;padding:16px}
+main{max-width:430px;margin:auto}.proto{color:var(--muted);font-size:13px;margin:0 0 12px}
+.demo{border:1px dashed var(--line);border-radius:10px;padding:12px;margin-bottom:16px}.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tabs button{flex:1;min-height:44px;background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--accent)}label{font-size:13px;color:var(--muted)}input[type=range]{width:100%;height:32px;accent-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.sec{padding:16px;border-top:1px solid var(--line)}.sec:first-child{border:0}
+.top{display:flex;justify-content:space-between;align-items:flex-start}.tk{font:600 26px/1.1 var(--num)}.lado{font:600 26px/1.1 var(--num);margin-left:8px}
+.CALL{color:var(--up)}.PUT{color:var(--down)}.sub{color:var(--muted);font-size:13px;margin-top:6px}.estado{font-weight:600;font-size:15px}.reloj{font:600 22px var(--num)}
+.fila{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.barra{height:6px;background:var(--line);border-radius:3px;margin:10px 0 8px;overflow:hidden}.barra i{display:block;height:100%}
+h2{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 12px}.plan{display:grid;grid-template-columns:1fr auto auto;gap:9px 14px;align-items:baseline}
+.plan b{font:600 16px var(--num);text-align:right}.plan em{font:13px var(--num);color:var(--muted);text-align:right;min-width:62px}.nota{color:var(--muted);font-size:13px;margin:12px 0 0}
+.puntos{display:flex;gap:6px;margin:0 0 10px}.puntos i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}.puntos i.si{background:var(--accent);border-color:var(--accent)}
+.grande{font-size:17px;font-weight:600;margin:0 0 4px}
+</style></head><body><main>
+<p class="proto">Prototipo con gatillos reales ya cerrados. No está publicado.</p>
+<div class="demo"><div class="tabs" id="tabs"></div><label for="t">Minutos desde el gatillo: <b id="tv"></b></label><input id="t" type="range" min="0" max="60" step="0.5" value="4"></div>
+<article class="card"><section class="sec"><div class="top"><div><span class="tk" id="tk"></span><span class="lado" id="lado"></span></div><div class="sub" id="cuando" style="margin:4px 0 0"></div></div><div class="sub" id="contrato"></div></section>
+<section class="sec" aria-live="polite"><div class="fila"><span class="estado" id="estado"></span><span class="reloj" id="reloj"></span></div><div class="barra"><i id="barra"></i></div><div class="sub" id="estadoSub" style="margin:0"></div></section>
+<section class="sec"><h2>Plan de salida</h2><div class="plan" id="plan"></div><p class="nota" id="rb"></p></section>
+<section class="sec"><h2>Qué pasó con gatillos parecidos</h2><div class="puntos" id="puntos" aria-hidden="true"></div><p class="grande" id="ac"></p><p class="nota" id="acSub" style="margin:0"></p></section>
+<section class="sec"><p class="nota" style="margin:0">Contenido educativo. No es asesoría financiera.</p></section></article></main>
+<script>
+const G=[{"tk": "NVDA", "lado": "CALL", "fecha": "2026-12-18", "hora": "11:42", "contrato": "NVDA 138 CALL 12/18", "ask": 0.82, "entrada": 137.8733, "stop": 137.0, "parcial": 138.46, "final": 139.0, "rbParcial": 0.6718195350967677, "rbFinal": 1.2901637467078886, "minParcial": 12.164520533333333, "minCierre": 24.17597058333333, "por100": 88, "franja": "de 10:30 a 14:00", "acierto": {"n": 122, "parcial": 56, "por100": -5, "desde": "2026-11-13"}, "validez": 18}, {"tk": "TSLA", "lado": "PUT", "fecha": "2026-12-21", "hora": "13:30", "contrato": "TSLA 392.5 PUT 12/21", "ask": 0.56, "entrada": 393.725, "stop": 395.0, "parcial": 392.9121, "final": 390.0, "rbParcial": 0.6375686274510022, "rbFinal": 2.9215686274510504, "minParcial": null, "minCierre": 6.0839703, "por100": -30, "franja": "de 10:30 a 14:00", "acierto": {"n": 173, "parcial": 69, "por100": -15, "desde": "2026-11-13"}, "validez": 18}, {"tk": "PLTR", "lado": "PUT", "fecha": "2026-12-21", "hora": "11:21", "contrato": "PLTR 205 PUT 12/24", "ask": 3.3, "entrada": 205.135, "stop": 206.3199, "parcial": 204.88, "final": 204.26, "rbParcial": 0.21520803443328188, "rbFinal": 0.7384589416828431, "minParcial": 18.193037333333333, "minCierre": 33.2067641, "por100": -17, "franja": "de 10:30 a 14:00", "acierto": {"n": 172, "parcial": 68, "por100": -15, "desde": "2026-11-13"}, "validez": 18}];const $=id=>document.getElementById(id),n2=x=>x.toFixed(2);let k=0;
+const nombres=g=>g.minParcial==null?'Falló':g.minParcial>g.validez?'Llegó tarde':'Llegó al final';
+G.forEach((g,i)=>{const b=document.createElement('button');b.textContent=g.tk+' · '+nombres(g);b.onclick=()=>{k=i;pinta()};$('tabs').append(b)});
+const reloj=m=>{const s=Math.max(0,Math.round(m*60));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const dolares=v=>(v<0?'−':'+')+'US$'+Math.abs(v);
+function estado(g,t){
+  if(t>=g.minCierre)return{c:g.por100>0?'--up':'--down',x:'Cerrado',r:'',p:0,s:`Resultado: ${dolares(g.por100)} por cada US$100 arriesgados, con costo (medido en la acción).`};
+  if(g.minParcial!=null&&t>=g.minParcial)return{c:'--accent',x:'Parcial tocada',r:'',p:0,s:'Ya no es una entrada. Quien está dentro sube la protección a su precio de entrada.'};
+  const q=g.validez-t;
+  if(q<=0)return{c:'--muted',x:'Vencido',r:'',p:0,s:'Pasó el tiempo en que suelen funcionar. No entres tarde.'};
+  if(q<=5)return{c:'--warn',x:'Por vencer',r:reloj(q),p:q/g.validez,s:'Queda poco tiempo. Si el precio ya se alejó de la entrada, déjalo pasar.'};
+  return{c:'--up',x:'Vigente',r:reloj(q),p:q/g.validez,s:`De los que llegan a la parcial, 3 de cada 4 lo hacen en ${g.validez} minutos.`}}
+function fila(P,n,v,e,c){const a=document.createElement('span'),b=document.createElement('b'),d=document.createElement('em');a.textContent=n;b.textContent=n2(v);d.textContent=e;if(c)b.style.color=`var(${c})`;P.append(a,b,d)}
+function pinta(){const g=G[k],t=+$('t').value,e=estado(g,t),a=g.acierto;
+  [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===k));$('tv').textContent=t;
+  $('tk').textContent=g.tk;$('lado').textContent=g.lado;$('lado').className='lado '+g.lado;$('cuando').textContent=`${g.fecha.slice(8)}/${g.fecha.slice(5,7)} · ${g.hora} ET`;
+  $('contrato').textContent=`${g.contrato} · prima US$${n2(g.ask)} al activarse`;
+  $('estado').textContent=e.x;$('estado').style.color=`var(${e.c})`;$('reloj').textContent=e.r;$('barra').style.cssText=`width:${e.p*100}%;background:var(${e.c})`;$('estadoSub').textContent=e.s;
+  const P=$('plan'),pct=v=>{const d=(v/g.entrada-1)*100;return(d<0?'−':'+')+Math.abs(d).toFixed(2)+'%'};P.replaceChildren();
+  fila(P,'Entrada',g.entrada,'');fila(P,'Stop',g.stop,pct(g.stop),'--down');fila(P,'Parcial',g.parcial,pct(g.parcial),'--up');fila(P,'Final',g.final,pct(g.final),'--up');
+  $('rb').textContent=`Por cada US$1 de riesgo buscas US$${n2(g.rbParcial)} en la parcial y US$${n2(g.rbFinal)} en el final.`+(g.rbParcial<1?' La parcial paga menos de lo que arriesgas.':'');
+  const z=$('puntos');z.replaceChildren();
+  if(a.parcial==null){$('ac').textContent='Pocos datos todavía';$('acSub').textContent=`Solo hay ${a.n} casos parecidos; se muestra desde 30.`;return}
+  const d=Math.round(a.parcial/a.n*10);for(let i=0;i<10;i++){const p=document.createElement('i');if(i<d)p.className='si';z.append(p)}
+  $('ac').textContent=`${a.parcial} de ${a.n} llegaron a la parcial (${Math.round(a.parcial/a.n*100)} %)`;
+  $('acSub').textContent=`Resultado medio: ${dolares(a.por100)} por cada US$100 arriesgados, con costo. Medido en la acción, no en la prima. Parecidos: ${g.lado} ${g.franja}, desde el ${a.desde.slice(8)}/${a.desde.slice(5,7)}.`}
+$('t').oninput=pinta;pinta();
+</script></body></html>
