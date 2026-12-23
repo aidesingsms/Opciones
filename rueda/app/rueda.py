@@ -251,13 +251,21 @@ def ciclo(c: sqlite3.Connection, ahora: D.datetime) -> None:
     escribir(c, filas, proy, ahora)
 
 
+def verticales() -> dict[str, Any] | None:
+    """Resumen que deja el servicio `verticales`; None si no existe o está a medias."""
+    try:
+        return json.loads((SALIDA.parent / "verticales.json").read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def escribir(c: sqlite3.Connection, filas: list[dict[str, Any]], proy: dict[str, Any], ahora: D.datetime) -> None:
     ult = [dict(f) for f in c.execute("select * from opcion where cerrada is not null order by cerrada desc limit 12")]
     n = {p: c.execute("select count(*) from opcion o join bolsa b using(clave) where cerrada is not null and plazo=?",
                       (p,)).fetchone()[0] for p in PLAZOS}
     lim = {k[0]: v for k, v in _earnings.items() if k[1] == ahora.date().isoformat()}
     d = dict(hora=ahora.strftime("%d/%m %H:%M ET"), ts=int(ahora.timestamp()), cerradas=n, meta=META_OPS, filas=filas,
-             ultimas=ult, proy=proy, earnings=lim, carteras=list(dict.fromkeys(f["cartera"] for f in filas)))
+             ultimas=ult, proy=proy, verticales=verticales(), earnings=lim, carteras=list(dict.fromkeys(f["cartera"] for f in filas)))
     j = json.dumps(d, ensure_ascii=False).replace("<", "\\u003c")
     tmp = SALIDA.with_suffix(".tmp")
     tmp.write_text((AQUI / "plantilla.html").read_text().replace("/*DATOS*/null", j))

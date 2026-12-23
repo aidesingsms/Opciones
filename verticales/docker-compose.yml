@@ -1,0 +1,22 @@
+# Vertical de crédito en papel contra el CALL/PUT normal (proyecto aparte). Sin claves; nunca envía órdenes.
+name: verticales
+services:
+  verticales:
+    image: python:3.12-slim
+    container_name: verticales
+    restart: unless-stopped
+    command: ["python", "-B", "-u", "/app/verticales.py"]
+    environment:
+      - TZ=America/New_York
+    volumes:
+      - ./app:/app:ro
+      - ./datos:/datos
+      - ../simulador/datos:/simulador:ro
+      - ../oficina/rueda:/salida
+    cpus: "0.25"
+    mem_limit: 64m
+    networks: [red]
+networks:
+  red:
+    external: true
+    name: opciones_default

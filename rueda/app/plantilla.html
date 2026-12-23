@@ -17,6 +17,10 @@ td{padding:8px 10px;border-top:1px solid var(--line);text-align:right;font-famil
 <h2>Precios y proyección de 1 PUT</h2><div class="card scroll"><table id="proy"></table></div>
 <p class="sub" style="margin-top:8px">La prima es la real (bid). El resultado supone mantener el PUT hasta el vencimiento y que la acción repita sus movimientos pasados. «Malo» es 1 de cada 20 veces. No es una promesa.</p><p class="sub" id="earn" style="margin-top:6px"></p>
 <h2>Últimas operaciones</h2><div class="card scroll"><table id="ult"></table></div>
+<div id="vert" hidden><h2>Vertical del mismo día contra tu CALL o PUT</h2><p class="sub" id="vestado" style="margin-bottom:10px"></p>
+<div class="card scroll"><table id="vres"></table></div>
+<p class="sub" style="margin-top:8px">El mismo gatillo del motor, dos versiones con 1 contrato, precios reales y comisión de E*TRADE incluida. Con un gatillo CALL se vende un vertical de PUT, y al revés. «Por $100» es lo ganado por cada $100 arriesgados.</p>
+<div class="card scroll" style="margin-top:12px"><table id="vult"></table></div><p class="sub" id="vomit" style="margin-top:8px"></p></div>
 </main><script>
 const D=/*DATOS*/null,$=i=>document.getElementById(i);
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
@@ -39,4 +43,10 @@ for(const f of D.filas){const k=el('div',null,'card'),h=el('div',null,'fila');h.
 tabla($('proy'),['Ticker','Plazo','Vence','PUT','Cobras','Efectivo','Equilibrio','Normal','Malo','Peor','Gana','Te asignan'],Object.entries(D.proy).flatMap(([tk,P])=>P.map(p=>p.vence?[tk,p.plazo,dia(p.vence),String(p.strike),n0(p.prima*100),n0(p.efectivo),n2(p.equilibrio),[usd(p.normal),col(p.normal)],[usd(p.malo),col(p.malo)],[usd(p.peor),col(p.peor)],Math.round(p.gana*100)+' %',Math.round(p.asignado*100)+' %']:[tk,p.plazo,'sin PUT que cumpla','','','','','','','','',''])));
 {const e=Object.entries(D.earnings);if(e.length)$('earn').textContent='Earnings: ningún PUT llega abierto a '+e.map(([t,[d,o]])=>`${dia(d)} en ${t} (${o?'fecha oficial':'estimada, aún sin fecha oficial'})`).join(' ni a ')+'.'}
 if(D.ultimas.length)tabla($('ult'),['Ticker','Opción','Abierta','Terminó','Cómo','Resultado'],D.ultimas.map(o=>[o.clave,`${o.n} × ${o.tipo} ${o.strike}`,dia(o.abierta),dia(o.cerrada),o.motivo,[usd(o.resultado),col(o.resultado)]]));else $('ult').append(el('caption','Todavía no hay operaciones terminadas.','sub'));
+{const v=D.verticales;if(v){$('vert').hidden=false;const E={'EN CURSO':'En curso','GANA EL VERTICAL':'Ganó el vertical','NO GANA EL VERTICAL':'No ganó el vertical'}[v.veredicto];
+  $('vestado').textContent=`${E}: ${v.pares} de ${v.meta} gatillos comparados. ${v.abiertas} abiertos ahora. Actualizado ${v.hora}.`;
+  const F=[];for(const f of v.filas)for(const [n,r] of [['CALL o PUT normal',f.normal],['Vertical',f.vertical]])if(r)F.push([f.salida,n,String(r.n),[usd(r.total),col(r.total)],[usd(r.media),col(r.media)],Math.round(r.gana*100)+' %',[usd(r.peor),col(r.peor)],[usd(r.por100),col(r.por100)]]);
+  if(F.length)tabla($('vres'),['Salida','Versión','Casos','Total','Por operación','Gana','Peor','Por $100'],F);else $('vres').append(el('caption','Todavía no hay gatillos terminados.','sub'));
+  if(v.ultimas.length)tabla($('vult'),['Gatillo','Hora','Vertical','Normal, parcial','Vertical, parcial','Normal, motor','Vertical, motor'],v.ultimas.map(p=>[`${p.tk} ${p.lado}`,`${dia(p.dia)} ${p.hora}`,`${p.tipo} ${p.k}`,...['n_parcial','v_parcial','n_motor','v_motor'].map(k=>[usd(p[k]),col(p[k])])]));else $('vult').parentNode.hidden=true;
+  const o=Object.entries(v.omitidas);if(o.length)$('vomit').textContent='Sin comparar: '+o.map(([k,n])=>`${n} por ${k}`).join(', ')+'.'}}
 </script><script src="/oficina/nav.js" defer></script></body></html>
