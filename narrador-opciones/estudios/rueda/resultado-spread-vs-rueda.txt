@@ -1,0 +1,62 @@
+
+== TQQQ 2010-2026 · 8 días
+  RUEDA                anual +42.5%  caída máx -75.5%  peor año  -74%  [2020:+80% 2022:-74% 2025:+84% 2026:+12%]
+  spread mismos contr. anual +10.1%  caída máx -59.2%  peor año  -56%  [2020:+29% 2022:-56% 2025:+15% 2026:+0%] · mitades +16%/+5% · 1358 ops, gana 89%, pérdida máx 28x, cobra 11% del ancho
+    rueda al 69%       anual +31.5%  caída máx -59.2%  peor año  -57%  [2020:+66% 2022:-57% 2025:+58% 2026:+12%]  <- misma peor caída
+    arriesga 5 %       anual  +5.6%  caída máx -37.1%  peor año  -34%  [2020:+15% 2022:-34% 2025:+8% 2026:+1%] · mitades +8%/+3% · 1358 ops, gana 89%, pérdida máx 28x, cobra 11% del ancho
+    arriesga 10 %      anual +10.4%  caída máx -61.8%  peor año  -58%  [2020:+31% 2022:-58% 2025:+16% 2026:+0%] · mitades +17%/+5% · 1358 ops, gana 89%, pérdida máx 28x, cobra 11% del ancho
+    rueda al 74%       anual +33.2%  caída máx -61.8%  peor año  -60%  [2020:+69% 2022:-60% 2025:+62% 2026:+12%]  <- misma peor caída
+    arriesga 20 %      anual +16.5%  caída máx -87.7%  peor año  -85%  [2020:+61% 2022:-85% 2025:+30% 2026:-6%] · mitades +31%/+3% · 1358 ops, gana 89%, pérdida máx 28x, cobra 11% del ancho
+    mc, stop 2x        anual  -3.1%  caída máx -60.6%  peor año  -52%  [2020:+4% 2022:-52% 2025:-13% 2026:-9%] · mitades +1%/-7% · 1546 ops, gana 85%, pérdida máx 3x, cobra 11% del ancho
+    mc, ancho 5 %      anual  +2.6%  caída máx -44.7%  peor año  -42%  [2020:+11% 2022:-42% 2025:-1% 2026:-6%] · mitades +7%/-2% · 1302 ops, gana 88%, pérdida máx 80x, cobra 14% del ancho
+    mc, ancho 20 %     anual +13.7%  caída máx -60.6%  peor año  -57%  [2020:+26% 2022:-57% 2025:+32% 2026:+33%] · mitades +16%/+11% · 1399 ops, gana 90%, pérdida máx 6x, cobra 6% del ancho
+    mc, costo doble    anual  +3.3%  caída máx -63.3%  peor año  -60%  [2020:+15% 2022:-60% 2025:+8% 2026:-6%] · mitades +10%/-3% · 1358 ops, gana 89%, pérdida máx 28x, cobra 10% del ancho
+
+== TQQQ 2010-2026 · 30 días
+  RUEDA                anual +32.2%  caída máx -68.9%  peor año  -67%  [2020:+74% 2022:-67% 2025:+11% 2026:+14%]
+  spread mismos contr. anual  +3.2%  caída máx -41.6%  peor año  -41%  [2020:+4% 2022:-41% 2025:+4% 2026:-10%] · mitades +11%/-4% · 439 ops, gana 90%, pérdida máx 23x, cobra 15% del ancho
+    rueda al 52%       anual +18.8%  caída máx -41.6%  peor año  -40%  [2020:+48% 2022:-40% 2025:+8% 2026:+11%]  <- misma peor caída
+    arriesga 5 %       anual  +1.9%  caída máx -24.4%  peor año  -24%  [2020:+2% 2022:-24% 2025:+2% 2026:-5%] · mitades +6%/-2% · 439 ops, gana 90%, pérdida máx 23x, cobra 15% del ancho
+    arriesga 10 %      anual  +3.3%  caída máx -43.9%  peor año  -43%  [2020:+4% 2022:-43% 2025:+4% 2026:-11%] · mitades +11%/-4% · 439 ops, gana 90%, pérdida máx 23x, cobra 15% del ancho
+    rueda al 55%       anual +19.8%  caída máx -43.9%  peor año  -42%  [2020:+50% 2022:-42% 2025:+8% 2026:+11%]  <- misma peor caída
+    arriesga 20 %      anual  +4.3%  caída máx -73.2%  peor año  -70%  [2020:+6% 2022:-70% 2025:+5% 2026:-23%] · mitades +22%/-11% · 439 ops, gana 90%, pérdida máx 23x, cobra 15% del ancho
+    mc, stop 2x        anual  -3.4%  caída máx -61.5%  peor año  -40%  [2020:-10% 2022:-40% 2025:-6% 2026:-13%] · mitades +4%/-10% · 520 ops, gana 86%, pérdida máx 0x, cobra 15% del ancho
+    mc, ancho 5 %      anual  -1.6%  caída máx -40.7%  peor año  -28%  [2020:-2% 2022:-28% 2025:+1% 2026:-9%] · mitades +2%/-5% · 423 ops, gana 90%, pérdida máx 32x, cobra 17% del ancho
+    mc, ancho 20 %     anual  +9.5%  caída máx -57.0%  peor año  -55%  [2020:+20% 2022:-55% 2025:-7% 2026:+11%] · mitades +17%/+2% · 480 ops, gana 92%, pérdida máx 8x, cobra 11% del ancho
+    mc, costo doble    anual  -2.2%  caída máx -61.5%  peor año  -45%  [2020:-6% 2022:-45% 2025:-2% 2026:-15%] · mitades +6%/-10% · 439 ops, gana 90%, pérdida máx 23x, cobra 14% del ancho
+
+== TQQQ reconstruido 2007-2010 · 8 días
+  RUEDA                anual -25.4%  caída máx -88.3%  peor año  -82%  [2008:-82%]
+  spread mismos contr. anual  -3.5%  caída máx -49.2%  peor año  -40%  [2008:-40%] · mitades -2%/-5% · 212 ops, gana 89%, pérdida máx 11x, cobra 13% del ancho
+    rueda al 37%       anual  -5.5%  caída máx -49.2%  peor año  -42%  [2008:-42%]  <- misma peor caída
+    arriesga 5 %       anual  -1.1%  caída máx -29.1%  peor año  -23%  [2008:-23%] · mitades -0%/-2% · 212 ops, gana 89%, pérdida máx 11x, cobra 13% del ancho
+    arriesga 10 %      anual  -3.8%  caída máx -51.6%  peor año  -42%  [2008:-42%] · mitades -2%/-5% · 212 ops, gana 89%, pérdida máx 11x, cobra 13% del ancho
+    rueda al 39%       anual  -6.0%  caída máx -51.6%  peor año  -44%  [2008:-44%]  <- misma peor caída
+    arriesga 20 %      anual -14.4%  caída máx -80.6%  peor año  -70%  [2008:-70%] · mitades -10%/-18% · 212 ops, gana 89%, pérdida máx 11x, cobra 13% del ancho
+    mc, stop 2x        anual  -8.4%  caída máx -58.2%  peor año  -47%  [2008:-47%] · mitades -2%/-15% · 239 ops, gana 85%, pérdida máx 2x, cobra 13% del ancho
+    mc, ancho 5 %      anual  -5.4%  caída máx -39.0%  peor año  -28%  [2008:-28%] · mitades +1%/-11% · 203 ops, gana 86%, pérdida máx 18x, cobra 16% del ancho
+    mc, ancho 20 %     anual  -6.6%  caída máx -70.7%  peor año  -57%  [2008:-57%] · mitades -5%/-8% · 221 ops, gana 89%, pérdida máx 4x, cobra 8% del ancho
+    mc, costo doble    anual -12.2%  caída máx -56.9%  peor año  -46%  [2008:-46%] · mitades -8%/-16% · 212 ops, gana 89%, pérdida máx 11x, cobra 12% del ancho
+
+== TQQQ reconstruido 2007-2010 · 30 días
+  RUEDA                anual -19.5%  caída máx -79.7%  peor año  -74%  [2008:-74%]
+  spread mismos contr. anual -11.7%  caída máx -44.5%  peor año  -32%  [2008:-32%] · mitades -12%/-11% · 66 ops, gana 85%, pérdida máx 8x, cobra 17% del ancho
+    rueda al 42%       anual  -5.5%  caída máx -44.5%  peor año  -39%  [2008:-39%]  <- misma peor caída
+    arriesga 5 %       anual  -6.0%  caída máx -26.0%  peor año  -18%  [2008:-18%] · mitades -6%/-5% · 66 ops, gana 85%, pérdida máx 8x, cobra 17% del ancho
+    arriesga 10 %      anual -12.4%  caída máx -46.4%  peor año  -34%  [2008:-34%] · mitades -13%/-11% · 66 ops, gana 85%, pérdida máx 8x, cobra 17% del ancho
+    rueda al 44%       anual  -5.9%  caída máx -46.4%  peor año  -41%  [2008:-41%]  <- misma peor caída
+    arriesga 20 %      anual -26.1%  caída máx -73.8%  peor año  -59%  [2008:-59%] · mitades -28%/-24% · 66 ops, gana 85%, pérdida máx 8x, cobra 17% del ancho
+    mc, stop 2x        anual -11.8%  caída máx -47.5%  peor año  -41%  [2008:-41%] · mitades -7%/-16% · 74 ops, gana 82%, pérdida máx 0x, cobra 17% del ancho
+    mc, ancho 5 %      anual -10.0%  caída máx -31.7%  peor año  -22%  [2008:-22%] · mitades -11%/-9% · 63 ops, gana 79%, pérdida máx 10x, cobra 17% del ancho
+    mc, ancho 20 %     anual -17.0%  caída máx -64.8%  peor año  -55%  [2008:-55%] · mitades -16%/-18% · 72 ops, gana 86%, pérdida máx 6x, cobra 14% del ancho
+    mc, costo doble    anual -18.3%  caída máx -50.3%  peor año  -38%  [2008:-38%] · mitades -17%/-19% · 66 ops, gana 82%, pérdida máx 8x, cobra 15% del ancho
+
+== 2026 con US$9,000, 1 spread de $5 de ancho (volatilidad de primas reales)
+  8 días x1.0: 8,825 (-175, -1.9%) · mínimo 8,528 · caída -13.2% · 64 ops, gana 84% · media ganadora +52, perdedora -302, peor -431 · cobra 72
+    pérdidas: [('2026-02-02', '2026-02-13', 52, -276), ('2026-03-09', '2026-03-20', 46, -224), ('2026-06-01', '2026-06-12', 80, -164), ('2026-06-15', '2026-06-26', 78, -417), ('2026-07-09', '2026-07-17', 72, -361), ('2026-07-21', '2026-07-31', 66, -64), ('2026-10-05', '2026-10-16', 78, -418), ('2026-10-27', '2026-11-06', 66, -427), ('2026-11-11', '2026-11-20', 56, -431), ('2026-12-01', '2026-12-11', 49, -235)]
+  8 días x0.9: 8,437 (-563, -6.3%) · mínimo 8,201 · caída -17.1% · 71 ops, gana 85% · media ganadora +48, perdedora -313, peor -428 · cobra 68
+  8 días x1.1: 9,151 (+151, +1.7%) · mínimo 8,838 · caída -12.0% · 62 ops, gana 84% · media ganadora +55, perdedora -268, peor -422 · cobra 75
+  30 días x1.0: 8,711 (-289, -3.2%) · mínimo 8,428 · caída -11.9% · 20 ops, gana 85% · media ganadora +56, perdedora -409, peor -411 · cobra 89
+    pérdidas: [('2026-06-18', '2026-07-17', 74, -406), ('2026-09-22', '2026-10-23', 73, -409), ('2026-10-23', '2026-11-20', 59, -411)]
+  30 días x0.9: 8,201 (-799, -8.9%) · mínimo 8,047 · caída -11.5% · 23 ops, gana 78% · media ganadora +54, perdedora -361, peor -422 · cobra 87
+  30 días x1.1: 8,630 (-370, -4.1%) · mínimo 8,383 · caída -12.0% · 19 ops, gana 84% · media ganadora +55, perdedora -409, peor -410 · cobra 91
