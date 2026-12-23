@@ -38,7 +38,8 @@ def log(*a):
 
 def cfg():
     base = {"dia": 5, "hora": "16:30", "reintentar_hasta": "23:30", "max_por_trade": 200.0,
-            "max_diario": 450.0, "ventana_senal_min": 30, "enviar_telegram": True}
+            "max_diario": 450.0, "ventana_senal_min": 30, "enviar_telegram": True,
+            "entrada_desde": "10:00", "entrada_hasta": "14:00", "cumplimiento_desde": "2026-12-23"}
     try:
         with open(DIR_CFG, "rb") as f:
             base.update(tomllib.load(f).get("reporte", {}))
@@ -203,6 +204,18 @@ def fmt(v):
     return f"{'+' if v >= 0 else '−'}${abs(v):,.2f}"
 
 
+def nota_cumplimiento(ac, desde, hasta, c):
+    """Sección de cumplimiento. Si falla, lo dice en el mensaje y el resto del reporte sale igual."""
+    try:
+        import cumplimiento
+        return cumplimiento.seccion(ac, desde, hasta, c)
+    except SinSesion:
+        raise
+    except Exception as ex:  # noqa: BLE001
+        log("cumplimiento falló:", type(ex).__name__, ex)
+        return ["\nCUMPLIMIENTO DE TUS REGLAS", "⚠️ No se pudo calcular esta semana."]
+
+
 def armar(desde, hasta, c):
     ac = cuentas()
     txs, bal, abiertas = [], 0.0, []
@@ -282,6 +295,8 @@ def armar(desde, hasta, c):
                      f"(> ${float(c['max_por_trade']):.0f} por trade)")
         for d, s in dias_mal:
             L.append(f"⚠️ {dd(d)}: {fmt(s)} en el día (> ${float(c['max_diario']):.0f})")
+
+        L += nota_cumplimiento(ac, desde, hasta, c)
 
         s = sorted(pos_c, key=lambda x: x["pnl"])
         L.append("\nMEJORES")
