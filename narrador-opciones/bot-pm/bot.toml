@@ -2,8 +2,8 @@
 modo = "real"                 # "real" envía órdenes · "preview" solo las arma
 activos = ["BTC"]
 ventanas = [15]               # v5: solo 15m (en 5m el margen desaparece al pagar para llenar)
-usd_por_op = 20.0             # 18-dic (Orlando): misma apuesta que Kalshi (20 USD), reglas propias de Polymarket; antes 5
-perdida_max_dia = 50.0        # 17-dic (Orlando, x5 como Kalshi): antes 10
+usd_por_op = 2.0              # 23-dic (Orlando, modo aprendizaje): 2 USD por operación; antes 5
+perdida_max_dia = 1000000.0    # 21-dic (Orlando): sin límite diario (monitorear); antes 50
 perdida_desde = "2026-12-17 16:34:17"   # 17-dic (Orlando): reinicio de contadores; antes 2026-12-16 18:52:51
 precio_max = 0.93             # v5: arriba de 0.93 no queda margen
 ventaja_min = 0.0             # prob. calibrada - (ask × (1 + comisión))
@@ -13,7 +13,7 @@ seg_min_restantes = 30        # 12-dic: bajado de 60 (el filtro de impulso deja 
 # --- calibración v1: compara el precio contra el acierto REAL de la sombra (cota baja conservadora) ---
 usar_calibracion = true       # false = usar la probabilidad de Narrador como antes
 calib_min_llamadas = 40       # mínimo de llamadas de la sombra para confiar en el acierto
-calib_z = 1.28                # 18-dic 22:45 (Orlando): vuelve a 1.28; con 0.8 Kalshi entró y perdió (22:11 −16.52, 22:22 +3.68)
+calib_z = 0.95                # 23-dic (Orlando, modo aprendizaje): algo menos exigente para que vuelva a operar; antes 1.28
 horas_bloqueadas = [0, 1, 2]   # 18-dic (Orlando): + madrugada 00:00–02:59 ET (los dos bots: 20 ops, 65 %, −92.89 a 20 USD); antes []
 precio_min = 0.85             # v5: por debajo, el precio del libro casi siempre es viejo (selección adversa)
 calib_modo = "precio"         # v5: acierto de la sombra a este precio de Polymarket
@@ -21,7 +21,7 @@ calib_banda = 0.025           # v5: ± alrededor del ask
 comision_pct = 0.015          # v5: comisión estimada
 freno_n = 20                  # v5: llenadas antes de evaluar el freno
 freno_acierto = 0.0           # 17-dic (Orlando): sin freno por acierto, solo topes de dinero (igual que Kalshi); antes 0.90
-freno_perdida = 50.0          # 18-dic (Orlando): −50 acumulado desde freno_desde (mitad del depósito de 100); antes 100
+freno_perdida = 1000000.0        # 21-dic (Orlando): sin freno por pérdida acumulada (monitorear); antes 50
 freno_desde = "2026-12-17 16:34:17" # 17-dic (Orlando): reinicio de contadores; antes 2026-12-16 18:52:51
 reintento_seg = 5             # v6: cada cuántos s vuelve a mirar el libro de una ventana bloqueada
 max_ordenes_ventana = 3       # v6: IOC sin llenar permitidas por ventana (una sola posición)
