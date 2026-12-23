@@ -1,7 +1,7 @@
 # kalshi v1 — bot de Kalshi BTC 15 min · se relee cada segundo (modo real necesita reiniciar con correr.sh)
 modo = "real"                 # 16-dic: Orlando lo pasó a real · "papel" simula contra el libro real · "real" envía órdenes (aprobado por Orlando 16-dic)
-usd_por_op = 20.0             # 17-dic (Orlando): de 2 a 20 USD por operación
-perdida_max_dia = 50.0        # 17-dic (Orlando, x5 al subir a 20 USD): antes 10
+usd_por_op = 5.0              # 21-dic (Orlando): baja a 5 USD por entrada; antes 20
+perdida_max_dia = 1000000.0    # 21-dic (Orlando): sin límite diario (monitorear); antes 50
 perdida_desde = ""
 precio_min = 0.85
 precio_max = 0.93
@@ -17,7 +17,7 @@ horas_bloqueadas = [0, 1, 2]                # todos los días · 18-dic (Orlando
 horas_bloqueadas_semana = [7, 8, 9, 10]     # 19-dic (Orlando): 7:00–10:59 ET solo lunes a viernes; sábado y domingo opera (antes todos los días)
 freno_n = 20
 freno_acierto = 0.0                # 17-dic 07:2x (Orlando): sin freno por acierto en Kalshi (antes 0.90); quedan el tope de pérdida diaria y freno_perdida
-freno_perdida = 50.0           # 17-dic (Orlando, x5): pérdida acumulada desde freno_desde; antes 20
+freno_perdida = 1000000.0        # 21-dic (Orlando): sin freno por pérdida acumulada (monitorear); antes 50
 freno_desde = "2026-12-19 07:42:01"   # 19-dic (Orlando): contador reiniciado tras el freno de 04:56 (−57.33); antes "2026-12-17 16:15:03"
 reintento_seg = 5
 max_ordenes_ventana = 3
@@ -29,7 +29,7 @@ stop_seg_cierre = 15
 stop_pct_sin_ultimos_seg = 180
 cobrar_px = 0.0                # 17-dic 14:00 (Orlando): apagado; estudio 400 ventanas: se revierte 0.5 % < 1 % de empate. Antes 0.995 (cobra si el lado ya se vende a ≥ 0.995) · 0 = apagado
 capital = 100.0                # 17-dic: % diario sobre el saldo (~100 USD) al pasar a 20 USD por operación; antes 10
-zigzag_modo = "sombra"         # 17-dic (Orlando): no entrar si BTC cruzó el objetivo en los últimos zigzag_seg s · "sombra" solo anota en la nota · "real" bloquea · "off"
+zigzag_modo = "real"           # 23-dic (Orlando): no entra si BTC cruzó el objetivo en los últimos zigzag_seg s (sombra 18–19 dic: 9 entradas, 4 perdidas, −38.50); antes "sombra"
 zigzag_seg = 180
 zigzag_cada_seg = 5            # una muestra del lado del objetivo cada 5 s (como el estudio zigzag.py)
 
