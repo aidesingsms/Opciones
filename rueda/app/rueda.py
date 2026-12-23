@@ -21,18 +21,22 @@ BASE = os.environ.get("RUEDA_DB", "/datos/rueda.db")
 SALIDA = Path(os.environ.get("RUEDA_SALIDA", "/salida/index.html"))
 HISTORIA = Path(os.environ.get("RUEDA_HISTORIA", "/historia"))
 ET = ZoneInfo("America/New_York")
-CARTERAS = {"Baratas": {"SOFI": 2500.0, "F": 2500.0}, "TQQQ": {"TQQQ": 5000.0}}
+MES, SEMANA = (r.DIAS_META, r.DIAS_MIN, r.DIAS_MAX), (8, 5, 12)
+PLAZOS = {"8 días": SEMANA, "30 días": MES}
+GRUPOS = {"SOFI y Ford": {"SOFI": 2500.0, "F": 2500.0}, "TQQQ": {"TQQQ": 5000.0}}
+SIN_EARNINGS = {"TQQQ"}   # ETF: no reporta resultados
 ABRE, CIERRA, LIQUIDA = D.time(10, 0), D.time(15, 45), D.time(16, 5)
 FRESCO_SEG, CICLO_SEG, NOCHE_SEG, META_OPS = 20 * 60, 300, 1800, 30
 ESQUEMA = """
-create table if not exists bolsa(tk text primary key, cartera text, capital real, efectivo real, acciones int default 0,
+create table if not exists bolsa(clave text primary key, tk text, plazo text, cartera text, capital real, efectivo real, acciones int default 0,
   costo real default 0, primas real default 0, mantener real);
-create table if not exists opcion(id integer primary key, tk text, tipo text, simbolo text, strike real, vence text, n int,
+create table if not exists opcion(id integer primary key, clave text, tk text, tipo text, simbolo text, strike real, vence text, n int,
   prima real, credito real, abierta text, cerrada text, motivo text, resultado real);
-create unique index if not exists una_abierta on opcion(tk) where cerrada is null;
-create table if not exists curva(dia text, tk text, valor real, mantener real, primary key(dia, tk));
+create unique index if not exists una_abierta on opcion(clave) where cerrada is null;
+create table if not exists curva(dia text, clave text, valor real, mantener real, primary key(dia, clave));
 """
 _contratos: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+_earnings: dict[tuple[str, str], tuple[str, bool]] = {}
 
 
 def log(*a: Any) -> None:
@@ -43,9 +47,11 @@ def db() -> sqlite3.Connection:
     c = sqlite3.connect(BASE)
     c.row_factory = sqlite3.Row
     c.executescript(ESQUEMA)
-    for cartera, tks in CARTERAS.items():
-        for tk, cap in tks.items():
-            c.execute("insert or ignore into bolsa(tk,cartera,capital,efectivo) values(?,?,?,?)", (tk, cartera, cap, cap))
+    for plazo in PLAZOS:
+        for grupo, tks in GRUPOS.items():
+            for tk, cap in tks.items():
+                c.execute("insert or ignore into bolsa(clave,tk,plazo,cartera,capital,efectivo) values(?,?,?,?,?,?)",
+                          (f"{tk} {plazo}", tk, plazo, f"{grupo} · {plazo}", cap, cap))
     c.commit()
     return c
 
@@ -107,11 +113,26 @@ def contratos(tk: str, tipo: str, hoy: D.date, precio: float) -> list[dict[str, 
     return _contratos[clave]
 
 
+def earnings(tk: str, hoy: D.date) -> tuple[str, bool] | None:
+    """Fecha límite por earnings (se consulta una vez al día). None solo para ETF; sin datos, lanza error y no se abre nada."""
+    if tk in SIN_EARNINGS:
+        return None
+    clave = (tk, hoy.isoformat())
+    if clave not in _earnings:
+        lim = r.limite_earnings(pedir("get_stock_earnings_calendar", symbol=tk, category="US_STOCK"), clave[1])
+        if not lim:
+            raise RuntimeError("sin fechas de earnings")
+        _earnings[clave] = lim
+    return _earnings[clave]
+
+
 def candidata(tk: str, tipo: str, hoy: D.date, precio: float, plazo: tuple[int, int, int],
               strike_min: float = 0.0) -> tuple[str, dict[str, Any]] | None:
     """(vencimiento, opción) que cumple las reglas para el plazo (meta, mínimo, máximo)."""
     filas = contratos(tk, tipo, hoy, precio)
     dias = {f["expiration_date"]: (D.date.fromisoformat(f["expiration_date"]) - hoy).days for f in filas}
+    if tipo == "PUT" and (lim := earnings(tk, hoy)):
+        dias = {v: d for v, d in dias.items() if v < lim[0]}
     vence = r.vencimiento_meta(dias, *plazo)
     if not vence:
         return None
@@ -123,20 +144,17 @@ def candidata(tk: str, tipo: str, hoy: D.date, precio: float, plazo: tuple[int, 
 
 
 # ---------------------------------------------------------------- ciclo
-MES, SEMANA = (r.DIAS_META, r.DIAS_MIN, r.DIAS_MAX), (7, 4, 12)
-
-
 def guardar_bolsa(c: sqlite3.Connection, b: dict[str, Any]) -> None:
-    c.execute("update bolsa set efectivo=:efectivo,acciones=:acciones,costo=:costo,primas=:primas,mantener=:mantener where tk=:tk", b)
+    c.execute("update bolsa set efectivo=:efectivo,acciones=:acciones,costo=:costo,primas=:primas,mantener=:mantener where clave=:clave", b)
 
 
 def cerrar_op(c: sqlite3.Connection, op: dict[str, Any], motivo: str, res: float, ts: str) -> None:
     c.execute("update opcion set cerrada=?,motivo=?,resultado=? where id=?", (ts, motivo, res, op["id"]))
-    log(op["tk"], op["tipo"], op["strike"], motivo, round(res, 2))
+    log(op["clave"], op["tipo"], op["strike"], motivo, round(res, 2))
 
 
-def abierta(c: sqlite3.Connection, tk: str) -> dict[str, Any] | None:
-    f = c.execute("select * from opcion where tk=? and cerrada is null", (tk,)).fetchone()
+def abierta(c: sqlite3.Connection, clave: str) -> dict[str, Any] | None:
+    f = c.execute("select * from opcion where clave=? and cerrada is null", (clave,)).fetchone()
     return dict(f) if f else None
 
 
@@ -150,7 +168,7 @@ def gestionar(c: sqlite3.Connection, b: dict[str, Any], precio: float, ahora: D.
     ts, tk = ahora.isoformat(timespec="seconds"), b["tk"]
     abierto = ahora.weekday() < 5 and ABRE <= ahora.time() <= CIERRA
     fresca = lambda o: ahora.timestamp() - o["hora"] < FRESCO_SEG
-    op, q = abierta(c, tk), None
+    op, q = abierta(c, b["clave"]), None
     if op and ya_vencio(op["vence"], ahora):
         b, motivo, res = r.vencer(b, op, precio)
         with c:
@@ -168,10 +186,10 @@ def gestionar(c: sqlite3.Connection, b: dict[str, Any], precio: float, ahora: D.
     if not abierto:
         return dict(q=None, nota="Esperando el mercado: abre operaciones de 10:00 a 15:45 ET.")
     tipo = "CALL" if b["acciones"] else "PUT"
-    x = candidata(tk, tipo, ahora.date(), precio, MES, b["costo"] if tipo == "CALL" else 0.0)
+    x = candidata(tk, tipo, ahora.date(), precio, PLAZOS[b["plazo"]], b["costo"] if tipo == "CALL" else 0.0)
     if not x or not fresca(x[1]):
         return dict(q=None, nota="Ningún CALL por encima de tu costo paga lo suficiente." if tipo == "CALL"
-                    else "Sin un PUT que cumpla las reglas ahora mismo.")
+                    else "Ningún PUT cumple las reglas ahora (delta, spread o earnings).")
     vence, o = x
     n = b["acciones"] // r.LOTE if tipo == "CALL" else r.contratos_put(b["efectivo"], o["strike"])
     if n < 1:
@@ -179,9 +197,9 @@ def gestionar(c: sqlite3.Connection, b: dict[str, Any], precio: float, ahora: D.
     b, nueva = r.vender({**b, "mantener": b["mantener"] or b["capital"] / precio}, tipo, o, vence, n)
     with c:
         guardar_bolsa(c, b)
-        c.execute("insert into opcion(tk,tipo,simbolo,strike,vence,n,prima,credito,abierta) values(?,?,?,?,?,?,?,?,?)",
-                  (tk, tipo, nueva["simbolo"], nueva["strike"], vence, n, nueva["prima"], nueva["credito"], ts))
-    log(tk, "abre", tipo, o["strike"], vence, "x", n, "a", o["bid"])
+        c.execute("insert into opcion(clave,tk,tipo,simbolo,strike,vence,n,prima,credito,abierta) values(?,?,?,?,?,?,?,?,?,?)",
+                  (b["clave"], tk, tipo, nueva["simbolo"], nueva["strike"], vence, n, nueva["prima"], nueva["credito"], ts))
+    log(b["clave"], "abre", tipo, o["strike"], vence, "x", n, "a", o["bid"])
     return dict(q=o, nota="")
 
 
@@ -189,7 +207,7 @@ def proyectar(tk: str, precio: float, hoy: D.date) -> list[dict[str, Any]]:
     """PUT de hoy a 1 semana y 1 mes, con prima real y movimientos históricos de la acción."""
     d = json.loads((HISTORIA / f"{tk}.json").read_text())["cierres"]
     cierres, out = [d[k] for k in sorted(d)], []
-    for nombre, plazo in (("1 semana", SEMANA), ("1 mes", MES)):
+    for nombre, plazo in PLAZOS.items():
         x = candidata(tk, "PUT", hoy, precio, plazo)
         if not x:
             out.append(dict(plazo=nombre))
@@ -204,37 +222,40 @@ def proyectar(tk: str, precio: float, hoy: D.date) -> list[dict[str, Any]]:
 
 def ciclo(c: sqlite3.Connection, ahora: D.datetime) -> None:
     bolsas = [dict(f) for f in c.execute("select * from bolsa order by rowid")]
-    px, filas = precios([b["tk"] for b in bolsas]), []
+    px, filas, proy = precios(sorted({b["tk"] for b in bolsas})), [], {}
     for b in bolsas:
-        tk, info, proy = b["tk"], dict(q=None, nota="Sin precio ahora mismo."), []
+        tk, info = b["tk"], dict(q=None, nota="Sin precio ahora mismo.")
         if tk in px:
             try:
                 info = gestionar(c, b, px[tk], ahora)
-                proy = proyectar(tk, px[tk], ahora.date())
+                if tk not in proy:
+                    proy[tk] = proyectar(tk, px[tk], ahora.date())
             except Exception as ex:  # noqa: BLE001 — un ticker con error no detiene a los demás; se ve en la página
                 log(tk, "error", type(ex).__name__, ex)
                 info = dict(q=None, nota="No se pudieron leer los precios; se reintenta solo.")
-        b = dict(c.execute("select * from bolsa where tk=?", (tk,)).fetchone())
-        op = abierta(c, tk)
+        b = dict(c.execute("select * from bolsa where clave=?", (b["clave"],)).fetchone())
+        op = abierta(c, b["clave"])
         if tk in px:
             ask = info["q"]["ask"] if info["q"] and info["q"]["ask"] > 0 else None
             total = r.valor(b, px[tk], op, ask)
             mant = b["mantener"] * px[tk] if b["mantener"] else b["capital"]
             with c:
-                c.execute("insert or replace into curva values(?,?,?,?)", (ahora.date().isoformat(), tk, total, mant))
+                c.execute("insert or replace into curva values(?,?,?,?)", (ahora.date().isoformat(), b["clave"], total, mant))
         else:
             ask = None
-            u = c.execute("select valor,mantener from curva where tk=? order by dia desc limit 1", (tk,)).fetchone()
+            u = c.execute("select valor,mantener from curva where clave=? order by dia desc limit 1", (b["clave"],)).fetchone()
             total, mant = (u["valor"], u["mantener"]) if u else (b["capital"], b["capital"])
-        filas.append(dict(b, precio=px.get(tk), op=op, ask=ask, nota=info["nota"], total=total, mant=mant, proy=proy))
-    escribir(c, filas, ahora)
+        filas.append(dict(b, precio=px.get(tk), op=op, ask=ask, nota=info["nota"], total=total, mant=mant))
+    escribir(c, filas, proy, ahora)
 
 
-def escribir(c: sqlite3.Connection, filas: list[dict[str, Any]], ahora: D.datetime) -> None:
+def escribir(c: sqlite3.Connection, filas: list[dict[str, Any]], proy: dict[str, Any], ahora: D.datetime) -> None:
     ult = [dict(f) for f in c.execute("select * from opcion where cerrada is not null order by cerrada desc limit 12")]
-    n, = c.execute("select count(*) from opcion where cerrada is not null").fetchone()
+    n = {p: c.execute("select count(*) from opcion o join bolsa b using(clave) where cerrada is not null and plazo=?",
+                      (p,)).fetchone()[0] for p in PLAZOS}
+    lim = {k[0]: v for k, v in _earnings.items() if k[1] == ahora.date().isoformat()}
     d = dict(hora=ahora.strftime("%d/%m %H:%M ET"), ts=int(ahora.timestamp()), cerradas=n, meta=META_OPS, filas=filas,
-             ultimas=ult, carteras=list(CARTERAS))
+             ultimas=ult, proy=proy, earnings=lim, carteras=list(dict.fromkeys(f["cartera"] for f in filas)))
     j = json.dumps(d, ensure_ascii=False).replace("<", "\\u003c")
     tmp = SALIDA.with_suffix(".tmp")
     tmp.write_text((AQUI / "plantilla.html").read_text().replace("/*DATOS*/null", j))

@@ -3,7 +3,7 @@ import unittest
 
 import reglas as r
 
-B = dict(tk="SOFI", capital=2500.0, efectivo=2500.0, acciones=0, costo=0.0, primas=0.0)
+B = dict(clave="SOFI 8 días", tk="SOFI", capital=2500.0, efectivo=2500.0, acciones=0, costo=0.0, primas=0.0)
 P = dict(simbolo="X", strike=12.0, bid=0.30, ask=0.32, delta=-0.26)
 
 
@@ -12,11 +12,19 @@ class Reglas(unittest.TestCase):
         self.assertEqual(r.vencimiento_meta({"a": 7, "b": 24, "c": 31, "d": 59}, 30, 21, 45), "c")
         self.assertIsNone(r.vencimiento_meta({"a": 7}, 30, 21, 45))
 
+    def test_limite_earnings(self):
+        viejo = dict(expected_publish_date="2026-10-27", eps_actual="0.18")
+        nuevo = dict(expected_publish_date="2027-01-28", eps_actual=None)
+        self.assertEqual(r.limite_earnings([viejo], "2026-12-23"), ("2027-01-19", False))
+        self.assertEqual(r.limite_earnings([viejo, nuevo], "2026-12-23"), ("2027-01-28", True))
+        self.assertIsNone(r.limite_earnings([], "2026-12-23"))
+
     def test_elige_delta_liquida_y_strike_minimo(self):
         lejos = {**P, "strike": 11.0, "delta": -0.12}
         iliquida = {**P, "strike": 12.5, "delta": -0.25, "bid": 0.10, "ask": 0.60}
         self.assertEqual(r.elegir([lejos, iliquida, P]), P)
         self.assertIsNone(r.elegir([P], strike_min=13))
+        self.assertIsNone(r.elegir([iliquida, {**P, "strike": 13.0, "delta": -0.50}]))
 
     def test_no_alcanza(self):
         self.assertEqual(r.contratos_put(4000, 45), 0)

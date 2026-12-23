@@ -8,6 +8,7 @@ services:
     command: ["python", "-B", "-u", "/app/rueda.py"]
     environment:
       - TZ=America/New_York
+      - RUEDA_DB=/datos/rueda-v2.db   # v2: plazos de 8 y 30 días (rueda.db quedó vacía)
     volumes:
       - ./app:/app:ro
       - ./historia:/historia:ro

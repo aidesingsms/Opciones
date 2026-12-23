@@ -1,10 +1,13 @@
 """Reglas de la rueda en papel. Funciones puras: no leen precios ni guardan nada."""
 from __future__ import annotations
 
+import datetime as D
 from typing import Any
 
 DELTA, DIAS_META, DIAS_MIN, DIAS_MAX = 0.25, 30, 21, 45
 CIERRE, SPREAD_MAX, PRIMA_MIN, COMISION, LOTE = 0.50, 0.30, 0.05, 0.05, 100
+DELTA_MAX = 0.35      # si lo cercano a 0.25 no es líquido, se espera; nunca se toma más riesgo
+EARNINGS_DIAS = 84   # sin fecha oficial: último reporte + 84 días (una semana antes de lo habitual)
 Fila = dict[str, Any]
 
 
@@ -14,6 +17,18 @@ def vencimiento_meta(dias: dict[str, int], meta: int, minimo: int, maximo: int) 
     return min(validos, key=lambda v: (abs(validos[v] - meta), v)) if validos else None
 
 
+def limite_earnings(filas: list[Fila], hoy: str) -> tuple[str, bool] | None:
+    """(fecha, es_oficial) desde la que un PUT no puede seguir abierto. None si no hay con qué saberlo."""
+    fechas = [(f["expected_publish_date"], f.get("eps_actual") in (None, "")) for f in filas if f.get("expected_publish_date")]
+    futuras = [d for d, pendiente in fechas if pendiente and d >= hoy]
+    if futuras:
+        return min(futuras), True
+    pasadas = [d for d, pendiente in fechas if not pendiente]
+    if not pasadas:
+        return None
+    return (D.date.fromisoformat(max(pasadas)) + D.timedelta(days=EARNINGS_DIAS)).isoformat(), False
+
+
 def liquida(o: Fila) -> bool:
     bid, ask = o["bid"], o["ask"]
     return bid >= PRIMA_MIN and ask >= bid and (ask - bid) <= SPREAD_MAX * (ask + bid) / 2
@@ -21,7 +36,7 @@ def liquida(o: Fila) -> bool:
 
 def elegir(opciones: list[Fila], strike_min: float = 0.0) -> Fila | None:
     """Opción líquida con delta más cercano al objetivo y strike permitido."""
-    buenas = [o for o in opciones if o["delta"] and liquida(o) and o["strike"] >= strike_min]
+    buenas = [o for o in opciones if 0 < abs(o["delta"]) <= DELTA_MAX and liquida(o) and o["strike"] >= strike_min]
     return min(buenas, key=lambda o: abs(abs(o["delta"]) - DELTA)) if buenas else None
 
 
@@ -35,7 +50,7 @@ def vender(b: Fila, tipo: str, o: Fila, vence: str, n: int) -> tuple[Fila, Fila]
     nueva = {**b, "efectivo": b["efectivo"] + credito, "primas": b["primas"] + credito}
     if tipo == "CALL":
         nueva["costo"] = b["costo"] - credito / (n * LOTE)
-    op = dict(tk=b["tk"], tipo=tipo, simbolo=o["simbolo"], strike=o["strike"], vence=vence, n=n, prima=o["bid"], credito=credito)
+    op = dict(clave=b["clave"], tk=b["tk"], tipo=tipo, simbolo=o["simbolo"], strike=o["strike"], vence=vence, n=n, prima=o["bid"], credito=credito)
     return nueva, op
 
 

@@ -10,6 +10,7 @@
     { id: 'contexto',     t: 'Contexto',     i: '🌡️', u: '/oficina/contexto/' },
     { id: 'kronos',       t: 'Kronos',       i: '🔮', u: '/oficina/kronos/' },
     { id: 'radar',        t: 'Radar',        i: '📡', u: '/oficina/radar/' },
+    { id: 'rueda',        t: 'Rueda',        i: '🎡', u: '/oficina/rueda/' },
     { id: 'longshort',    t: 'Long Short BTC', i: '⚖️', u: '/oficina/longshort/' },
     { id: 'investigador', t: 'Investigador', i: '🔎', u: '/oficina/investigador/' }
   ];
