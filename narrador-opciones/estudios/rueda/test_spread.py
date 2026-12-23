@@ -11,7 +11,13 @@ class Spread(unittest.TestCase):
         self.assertGreaterEqual(min(v for _, v in curva) / z.m.CAPITAL, .90 * .999)
 
     def test_delta_coincide_con_la_cadena_real(self):
-        self.assertAlmostEqual(z.delta_put(52.08, 45, 31 / 365, .70), .24, delta=.02)   # Webull: 0.232, E*TRADE: 0.245
+        # Los brokers calcularon el delta tras el cierre, con TQQQ en 51.00 (no 52.08). Webull: 0.232, E*TRADE: 0.245
+        self.assertAlmostEqual(z.delta_put(51.0, 45, 31 / 365, .70), .24, delta=.02)
+
+    def test_credito_coincide_con_la_cadena_real(self):
+        # Al cierre del 22-dic, con TQQQ en 52.08: PUT 45 a 1.445 y PUT 40 a 0.61 (precio medio)
+        cr = z.put(52.08, 45, 31 / 365, .70) - z.put(52.08, 40, 31 / 365, .70)
+        self.assertAlmostEqual(cr, 1.445 - .61, delta=.06)
 
     def test_quieto_gana(self):
         self.assertGreater(z.spread(datos([100.0] * 200, .6), 21)[0][-1][1], z.m.CAPITAL)
