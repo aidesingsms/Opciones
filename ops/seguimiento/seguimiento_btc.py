@@ -20,6 +20,7 @@ HORA_DIARIO = 21
 LATIDO_MAX = 180       # s sin latido del bot = colgado
 SOMBRA_MAX = 60        # s sin estado de la sombra = caída
 FRENO_N = 20           # llenadas que pide el freno automático del bot
+AVISO_PERDIDA_DIA = 5.0   # aviso-perdida v1 (23-dic, Orlando): solo avisa si un bot pierde más de esto en el día; no detiene nada
 ENVIAR = ("import os,sys,urllib.request,urllib.parse\n"
           "d=urllib.parse.urlencode({'chat_id':os.environ['TELEGRAM_CHAT_ID'],'text':sys.stdin.read()}).encode()\n"
           "try:\n urllib.request.urlopen('https://api.telegram.org/bot'+os.environ['TELEGRAM_BOT_TOKEN']+'/sendMessage',d,timeout=15).read()\n"
@@ -73,6 +74,8 @@ def problemas(d):
             p["bot_colgado"] = f"el bot no da señales de vida hace {B['latido_seg'] // 60} min"
         if B["parar"]:
             p["bot_parar"] = "existe el archivo PARAR: el bot no abre operaciones (¿freno automático?)"
+        if (B.get("pnl_hoy") or 0) <= -AVISO_PERDIDA_DIA:   # aviso-perdida v1
+            p["bot_perdida"] = f"el bot de Polymarket va {B['pnl_hoy']:+.2f} USD hoy (aviso a partir de −{AVISO_PERDIDA_DIA:g}; no se detiene, no tiene tope)"
         if B["limite_dia"]:
             p["bot_limite"] = f"el bot llegó al límite de pérdida del día (hoy {B['pnl_hoy']:+.2f})"
     K = d.get("kalshi") or {}   # kalshi v1
@@ -87,6 +90,8 @@ def problemas(d):
             p["kalshi_colgado"] = f"el bot de Kalshi no da señales de vida hace {K['latido_seg'] // 60} min"
         if K["parar"]:
             p["kalshi_parar"] = "existe PARAR en Kalshi: no abre operaciones (¿freno?)"
+        if (K.get("pnl_hoy") or 0) <= -AVISO_PERDIDA_DIA:   # aviso-perdida v1
+            p["kalshi_perdida"] = f"el bot de Kalshi va {K['pnl_hoy']:+.2f} USD hoy (aviso a partir de −{AVISO_PERDIDA_DIA:g}; no se detiene, no tiene tope)"
         if K["limite_dia"]:
             p["kalshi_limite"] = f"el bot de Kalshi llegó al límite del día (hoy {K['pnl_hoy']:+.2f})"
         sal, op = K.get("saldo"), (K.get("cfg") or {}).get("usd_por_op")   # shard v1: saldo del shard 2, no el total
