@@ -1,0 +1,74 @@
+"""Recorre el ciclo completo con precios inventados: abre, asigna, vende CALL y entrega."""
+import datetime as D
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+T = tempfile.mkdtemp()
+os.environ.update(RUEDA_DB=T + "/r.db", RUEDA_SALIDA=T + "/index.html", RUEDA_HISTORIA=str(Path(__file__).parents[1] / "historia"))
+import rueda as R  # noqa: E402
+
+
+class Ciclo(unittest.TestCase):
+    def setUp(self):
+        Path(T + "/r.db").unlink(missing_ok=True)
+        R._contratos.clear()
+        self.px, self.hora, self.ask_viejo = {"SOFI": 13.0, "F": 12.5, "TQQQ": 52.0}, None, False
+        R.pedir = self.pedir
+        self.c = R.db()
+
+    def pedir(self, tool, **a):
+        if tool == "get_stock_snapshot":
+            return [dict(symbol=k, price=str(v)) for k, v in self.px.items()]
+        if tool == "get_option_contracts":
+            tk, hoy = a["underlying_symbols"], self.hora.date()
+            return [dict(symbol=f"{tk}|{a['option_type']}|{k}", root_symbol=tk, option_type=a["option_type"], strike_price=str(k),
+                         expiration_date=(hoy + D.timedelta(days=d)).isoformat()) for d in (7, 30)
+                    for k in [round(self.px[tk] * m) for m in (.8, .9, 1, 1.1, 1.2)]]
+        out = []
+        for s in a["symbols"].split(","):
+            tk, _, k = s.split("|")
+            cerca = abs(abs(float(k) / self.px[tk] - 1) - .08) < .05
+            out.append(dict(symbol=s, strike_price=k, bid="0.40", ask="0.42", delta="0.25" if cerca else "0.9", imp_vol="0.5",
+                            quote_time=(self.hora.timestamp() - (9999 if self.ask_viejo else 5)) * 1000))
+        return out
+
+    def paso(self, *f):
+        self.hora = D.datetime(*f, tzinfo=R.ET)
+        R.ciclo(self.c, self.hora)
+
+    def bolsa(self, tk):
+        return dict(self.c.execute("select * from bolsa where tk=?", (tk,)).fetchone())
+
+    def test_no_abre_fuera_de_hora_ni_con_precio_viejo(self):
+        self.paso(2026, 12, 23, 9, 45)
+        self.ask_viejo = True
+        self.paso(2026, 12, 23, 11, 0)
+        self.assertEqual(self.c.execute("select count(*) from opcion").fetchone()[0], 0)
+
+    def test_vuelta_completa(self):
+        self.paso(2026, 12, 23, 10, 5)
+        self.paso(2026, 12, 23, 10, 10)
+        op = R.abierta(self.c, "SOFI")
+        self.assertEqual((op["tipo"], op["strike"], op["n"]), ("PUT", 12.0, 2))
+        self.assertEqual(self.c.execute("select count(*) from opcion").fetchone()[0], 3)
+        self.px["SOFI"] = 11.5
+        self.paso(2027, 1, 22, 15, 0)
+        self.assertEqual(self.bolsa("SOFI")["acciones"], 0)
+        self.paso(2027, 1, 22, 16, 6)
+        self.assertEqual(self.bolsa("SOFI")["acciones"], 200)
+        self.paso(2027, 1, 25, 10, 5)
+        op = R.abierta(self.c, "SOFI")
+        self.assertEqual(op["tipo"], "CALL")
+        self.assertGreaterEqual(op["strike"], 12 - .40)
+        self.px["SOFI"] = 20.0
+        self.paso(2027, 2, 25, 16, 6)
+        b = self.bolsa("SOFI")
+        self.assertEqual(b["acciones"], 0)
+        self.assertGreater(b["efectivo"], 2500)
+        self.assertIn("ACCIONES ENTREGADAS", Path(T + "/index.html").read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()

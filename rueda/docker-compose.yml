@@ -1,0 +1,22 @@
+# Rueda en papel (proyecto aparte). Precios del servicio `datos`; no tiene claves ni envía órdenes.
+name: rueda
+services:
+  rueda:
+    image: python:3.12-slim
+    container_name: rueda
+    restart: unless-stopped
+    command: ["python", "-B", "-u", "/app/rueda.py"]
+    environment:
+      - TZ=America/New_York
+    volumes:
+      - ./app:/app:ro
+      - ./historia:/historia:ro
+      - ./datos:/datos
+      - ../oficina/rueda:/salida
+    cpus: "0.25"
+    mem_limit: 96m
+    networks: [red]
+networks:
+  red:
+    external: true
+    name: opciones_default

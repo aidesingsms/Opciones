@@ -1,0 +1,41 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rueda en papel</title><style>
+:root{color-scheme:dark;--bg:#061210;--panel:#0b1c18;--ink:#e8f5ef;--muted:#86a89c;--line:#1d3a33;--up:#3fe08f;--down:#ff5f7e;--accent:#4fd1c5;--warn:#f0b04a;--num:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;padding:16px 16px 84px}
+main{max-width:1000px;margin:auto}h1{font-size:22px;margin:0}h2{font-size:17px;margin:28px 0 10px}p{margin:0}.sub{color:var(--muted);font-size:13px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.fila{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0}.fila b{font:600 15px var(--num);text-align:right}.fila span{color:var(--muted)}
+.grande{font:600 28px/1.2 var(--num);margin:4px 0}.tk{font:600 20px var(--num)}.paso{font-size:13px;font-weight:600;color:var(--accent)}
+.barra{height:6px;background:var(--line);border-radius:3px;margin:8px 0;overflow:hidden}.barra i{display:block;height:100%;background:var(--accent)}
+hr{border:0;border-top:1px solid var(--line);margin:10px 0}.up{color:var(--up)}.down{color:var(--down)}.aviso{color:var(--warn);margin:10px 0 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th{color:var(--muted);font-weight:500;font-size:13px;text-align:right;padding:6px 10px;white-space:nowrap}
+td{padding:8px 10px;border-top:1px solid var(--line);text-align:right;font-family:var(--num);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+</style></head><body><main>
+<h1>Rueda en papel</h1><p class="sub" id="hora"></p><p class="aviso" id="viejo" hidden>Los datos no se actualizan hace rato. Revisa el servicio.</p>
+<h2>Carteras</h2><div class="grid" id="carteras"></div><p class="sub" style="margin-top:8px">Son dos alternativas para los mismos US$5,000; no se suman. El total incluye lo que ganan o pierden las acciones.</p>
+<h2>Posiciones</h2><div class="grid" id="posiciones"></div>
+<h2>Precios y proyección de 1 PUT</h2><div class="card scroll"><table id="proy"></table></div>
+<p class="sub" style="margin-top:8px">La prima es la real (bid). El resultado supone mantener el PUT hasta el vencimiento y que la acción repita sus movimientos pasados. «Malo» es 1 de cada 20 veces. No es una promesa.</p>
+<h2>Últimas operaciones</h2><div class="card scroll"><table id="ult"></table></div>
+</main><script>
+const D=/*DATOS*/null,$=i=>document.getElementById(i);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const n0=v=>'$'+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:0}),n2=v=>'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd=v=>(Math.round(v)<0?'−':Math.round(v)>0?'+':'')+n0(v),col=v=>Math.round(v)>0?'up':Math.round(v)<0?'down':'';
+const pct=v=>(v*100).toFixed(1)+' %',dia=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const fila=(P,n,v,c)=>{const f=el('div',null,'fila');f.append(el('span',n),el('b',v,c));P.append(f)};
+const tabla=(T,cab,filas)=>{const h=el('tr');cab.forEach(x=>h.append(el('th',x)));T.append(h);filas.forEach(r=>{const t=el('tr');r.forEach(x=>t.append(Array.isArray(x)?el('td',x[0],x[1]):el('td',x)));T.append(t)})};
+$('hora').textContent=`Simulación, sin órdenes reales. Actualizado ${D.hora}.`;$('viejo').hidden=Date.now()/1000-D.ts<5400;
+for(const c of D.carteras){const F=D.filas.filter(f=>f.cartera===c),s=k=>F.reduce((a,f)=>a+f[k],0),cap=s('capital'),g=s('total')-cap,m=s('mant')-cap,k=el('div',null,'card');
+  k.append(el('div',c==='TQQQ'?'TQQQ':`${c}: ${F.map(f=>f.tk).join(' y ')}`,'paso'),el('div',n0(s('total')),'grande'));
+  fila(k,'Resultado',`${usd(g)} (${pct(g/cap)})`,col(g));fila(k,'Si solo tuvieras las acciones',`${usd(m)} (${pct(m/cap)})`,col(m));fila(k,'Primas netas cobradas',usd(s('primas')));$('carteras').append(k)}
+{const k=el('div',null,'card');k.append(el('div','Prueba antes de usar dinero real','paso'),el('div',`${D.cerradas} de ${D.meta}`,'grande'));const b=el('div',null,'barra'),i=el('i');i.style.width=Math.min(100,D.cerradas/D.meta*100)+'%';b.append(i);k.append(b,el('p','Opciones terminadas entre las dos carteras. Al llegar a 30, el total debe ser positivo.','sub'));$('carteras').append(k)}
+for(const f of D.filas){const k=el('div',null,'card'),h=el('div',null,'fila');h.append(el('b',f.tk,'tk'),el('b',f.precio?n2(f.precio):'sin precio'));k.append(h);
+  k.append(el('div',f.acciones?`Paso 2: ${f.acciones} acciones, vender CALL`:'Paso 1: vender PUT','paso'));
+  if(f.op){const o=f.op;fila(k,'Opción',`${o.n} × ${o.tipo} ${o.strike}`);fila(k,'Vence',`${dia(o.vence)} (${Math.max(0,Math.round((Date.parse(o.vence+'T12:00Z')-D.ts*1000)/864e5))} días)`);fila(k,'Cobrado',n2(o.credito));
+    if(f.ask!=null){const r=f.ask*100*o.n,q=1-f.ask/o.prima;fila(k,'Cerrar hoy cuesta',n2(r));fila(k,'Capturado (cierra al 50 %)',pct(q),col(q*100));const b=el('div',null,'barra'),i=el('i');i.style.width=Math.max(0,Math.min(100,q*200))+'%';b.append(i);k.append(b)}}
+  if(f.acciones){fila(k,'Costo por acción, con primas',n2(f.costo));if(f.precio){const p=(f.precio-f.costo)*f.acciones;fila(k,'Acciones hoy',usd(p),col(p))}}
+  k.append(el('hr'));const g=f.total-f.capital;fila(k,'Efectivo',n0(f.efectivo));fila(k,'Total',n0(f.total));fila(k,'Resultado',usd(g),col(g));if(f.nota)k.append(el('p',f.nota,'sub'));$('posiciones').append(k)}
+tabla($('proy'),['Ticker','Plazo','Vence','PUT','Cobras','Efectivo','Equilibrio','Normal','Malo','Peor','Gana','Te asignan'],D.filas.flatMap(f=>f.proy.map(p=>p.vence?[f.tk,p.plazo,dia(p.vence),String(p.strike),n0(p.prima*100),n0(p.efectivo),n2(p.equilibrio),[usd(p.normal),col(p.normal)],[usd(p.malo),col(p.malo)],[usd(p.peor),col(p.peor)],Math.round(p.gana*100)+' %',Math.round(p.asignado*100)+' %']:[f.tk,p.plazo,'sin PUT que cumpla','','','','','','','','',''])));
+if(D.ultimas.length)tabla($('ult'),['Ticker','Opción','Abierta','Terminó','Cómo','Resultado'],D.ultimas.map(o=>[o.tk,`${o.n} × ${o.tipo} ${o.strike}`,dia(o.abierta),dia(o.cerrada),o.motivo,[usd(o.resultado),col(o.resultado)]]));else $('ult').append(el('caption','Todavía no hay operaciones terminadas.','sub'));
+</script><script src="/oficina/nav.js" defer></script></body></html>
