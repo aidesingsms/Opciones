@@ -13,7 +13,7 @@ seg_min_restantes = 30        # 12-dic: bajado de 60 (el filtro de impulso deja 
 # --- calibración v1: compara el precio contra el acierto REAL de la sombra (cota baja conservadora) ---
 usar_calibracion = true       # false = usar la probabilidad de Narrador como antes
 calib_min_llamadas = 40       # mínimo de llamadas de la sombra para confiar en el acierto
-calib_z = 0.95                # 23-dic (Orlando, modo aprendizaje): algo menos exigente para que vuelva a operar; antes 1.28
+calib_z = 1.28                # 23-dic 17:00 (Orlando): vuelve a 1.28; con 0.95 hoy 13 ops, 8 stops, -7.94 USD (entradas sin ventaja real); antes 0.95
 horas_bloqueadas = [0, 1, 2]   # 18-dic (Orlando): + madrugada 00:00–02:59 ET (los dos bots: 20 ops, 65 %, −92.89 a 20 USD); antes []
 precio_min = 0.85             # v5: por debajo, el precio del libro casi siempre es viejo (selección adversa)
 calib_modo = "precio"         # v5: acierto de la sombra a este precio de Polymarket
