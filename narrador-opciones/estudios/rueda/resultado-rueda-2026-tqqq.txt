@@ -1,0 +1,28 @@
+
+== 8 días: capital mínimo 6,700
+  5,000 1 contrato x1.0: 5,783 (+783, +15.7%) mín 4,447 2026-03-30 caída -23% · mantener +176 caída -53% · primas +1,603 · ops 30 asignado 2 · sin opción 136 (sin efectivo 134)/244 · acciones 100 costo 52.48
+  6,700 1 contrato x1.0: 6,938 (+238, +3.6%) mín 5,639 2026-11-20 caída -38% · mantener +235 caída -53% · primas +4,019 · ops 62 asignado 3 · sin opción 30 (sin efectivo 0)/244 · acciones 100 costo 75.53
+  9,000 1 contrato x1.0: 9,238 (+238, +2.6%) mín 7,939 2026-11-20 caída -30% · mantener +316 caída -53% · primas +4,019 · ops 62 asignado 3 · sin opción 30 (sin efectivo 0)/244 · acciones 100 costo 75.53
+    fin de mes {'01': 9247, '02': 9328, '03': 8825, '04': 9770, '05': 10363, '06': 10605, '07': 9884, '08': 10809, '09': 11220, '10': 10003, '11': 8856, '12': 9238}
+    2026-02-02→2026-02-13 PUT 51 cobra 79 ASIGNADO -174
+    2026-03-30→2026-04-10 CALL 47 cobra 9 ACCIONES ENTREGADAS +9
+    2026-06-01→2026-06-12 PUT 80 cobra 160 ASIGNADO -88
+    2026-07-29→2026-08-07 CALL 70 cobra 16 ACCIONES ENTREGADAS +16
+    2026-10-05→2026-10-16 PUT 78 cobra 142 ASIGNADO -837
+  9,000 1 contrato x0.9: 8,936 (-64, -0.7%) mín 7,638 2026-11-20 caída -32% · mantener +316 caída -53% · primas +3,317 · ops 59 asignado 4 · sin opción 41 (sin efectivo 0)/244 · acciones 100 costo 76.27
+  9,000 1 contrato x1.1: 9,731 (+731, +8.1%) mín 8,432 2026-11-20 caída -28% · mantener +316 caída -53% · primas +4,612 · ops 63 asignado 3 · sin opción 29 (sin efectivo 0)/244 · acciones 100 costo 73.36
+  9,000 los que quepan x1.0: 9,321 (+321, +3.6%) mín 8,022 2026-11-20 caída -30% · mantener +316 caída -53% · primas +4,102 · ops 62 asignado 3 · sin opción 30 (sin efectivo 0)/244 · acciones 100 costo 75.53
+
+== 30 días: capital mínimo 6,500
+  5,000 1 contrato x1.0: 5,574 (+574, +11.5%) mín 4,228 2026-11-20 caída -25% · mantener +176 caída -53% · primas +1,223 · ops 10 asignado 2 · sin opción 123 (sin efectivo 123)/244 · acciones 100 costo 51.10
+  6,500 1 contrato x1.0: 6,431 (-69, -1.1%) mín 5,061 2026-11-20 caída -38% · mantener +228 caída -53% · primas +2,625 · ops 22 asignado 3 · sin opción 1 (sin efectivo 0)/244 · acciones 100 costo 70.96
+  9,000 1 contrato x1.0: 8,931 (-69, -0.8%) mín 7,561 2026-11-20 caída -29% · mantener +316 caída -53% · primas +2,625 · ops 22 asignado 3 · sin opción 1 (sin efectivo 0)/244 · acciones 100 costo 70.96
+    fin de mes {'01': 9088, '02': 9198, '03': 8875, '04': 9448, '05': 9918, '06': 10074, '07': 9315, '08': 10206, '09': 10487, '10': 9461, '11': 8488, '12': 8931}
+    2026-02-25→2026-03-27 PUT 46 cobra 139 ASIGNADO -583
+    2026-03-27→2026-04-24 CALL 45 cobra 104 ACCIONES ENTREGADAS +104
+    2026-06-15→2026-07-17 PUT 75 cobra 310 ASIGNADO -437
+    2026-07-29→2026-08-28 CALL 70 cobra 136 ACCIONES ENTREGADAS +136
+    2026-10-05→2026-11-06 PUT 75 cobra 248 ASIGNADO -2027
+  9,000 1 contrato x0.9: 8,680 (-320, -3.6%) mín 7,351 2026-11-20 caída -30% · mantener +316 caída -53% · primas +2,276 · ops 23 asignado 3 · sin opción 5 (sin efectivo 0)/244 · acciones 100 costo 72.07
+  9,000 1 contrato x1.1: 9,465 (+465, +5.2%) mín 8,136 2026-11-20 caída -26% · mantener +316 caída -53% · primas +2,877 · ops 22 asignado 3 · sin opción 0 (sin efectivo 0)/244 · acciones 100 costo 69.62
+  9,000 los que quepan x1.0: 9,074 (+74, +0.8%) mín 7,704 2026-11-20 caída -28% · mantener +316 caída -53% · primas +2,868 · ops 22 asignado 3 · sin opción 1 (sin efectivo 0)/244 · acciones 100 costo 70.96

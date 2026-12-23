@@ -80,12 +80,13 @@ def vencimientos(hoy: str, habiles: list[str]) -> dict[str, int]:
     return out
 
 
-def simular(tk: str, plazo: str, mult: float = 1.0) -> dict:
+def simular(tk: str, plazo: str, mult: float = 1.0, capital: float | None = None, max_n: int | None = None) -> dict:
     todo = json.loads((AQUI.parents[2] / "rueda" / "historia" / f"{tk}.json").read_text())["cierres"]
     ivs = vol_real(tk, todo)
     habiles = [d for d in sorted(todo) if d >= INICIO]
-    b = dict(clave=tk, tk=tk, efectivo=CAPITAL[tk], acciones=0, costo=0.0, primas=0.0)
-    op, log, curva, iv, sin_op = None, [], [], None, 0
+    capital = capital or CAPITAL[tk]
+    b = dict(clave=tk, tk=tk, efectivo=capital, acciones=0, costo=0.0, primas=0.0)
+    op, log, curva, iv, sin_op, corto = None, [], [], None, 0, 0
     for hoy in habiles:
         s = todo[hoy]
         iv = ivs.get(hoy, iv / mult if iv else ivs[min(ivs)]) * mult   # sin dato aún: la primera IV real
@@ -109,14 +110,16 @@ def simular(tk: str, plazo: str, mult: float = 1.0) -> dict:
             ks = [i * paso for i in range(int(s * .6 / paso), int(s * 1.8 / paso))]
             o = r.elegir([cotiza(tk, tipo, s, k, vs[v], iv) for k in ks], b["costo"] if tipo == "CALL" else 0) if v else None
             n = 0 if not o else b["acciones"] // 100 if tipo == "CALL" else r.contratos_put(b["efectivo"], o["strike"])
+            n = min(n, max_n) if max_n else n
+            corto += bool(o) and n == 0
             if n:
                 b, op = r.vender(b, tipo, o, v, n)
                 op["abierta"], q = hoy, o
         sin_op += op is None
         curva.append((hoy, r.valor(b, s, op, q["ask"] if op else None)))
     s0, s1 = todo[habiles[0]], todo[habiles[-1]]
-    return dict(b=b, op=op, log=log, curva=curva, precio=s1, mant=CAPITAL[tk] * s1 / s0, sin_op=sin_op, dias=len(habiles),
-                curva_mant=[(d, CAPITAL[tk] * todo[d] / s0) for d in habiles], iv=(min(ivs.values()), median(ivs.values()), max(ivs.values())), ivs=ivs)
+    return dict(b=b, op=op, log=log, curva=curva, precio=s1, corto=corto, mant=capital * s1 / s0, sin_op=sin_op, dias=len(habiles),
+                curva_mant=[(d, capital * todo[d] / s0) for d in habiles], iv=(min(ivs.values()), median(ivs.values()), max(ivs.values())), ivs=ivs)
 
 
 def usd(x: float) -> str:
