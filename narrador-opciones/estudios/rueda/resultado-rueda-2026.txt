@@ -1,0 +1,190 @@
+Comprobación contra primas reales de contratos de dic-2026 con 5–45 días:
+  SOFI: modelo / prima real = 0.97 (mediana de 57 precios)
+  F: modelo / prima real = 1.00 (mediana de 32 precios)
+  TQQQ: modelo / prima real = 0.96 (mediana de 71 precios)
+  SOFI: IV real desde 2026-01-28; mín/mediana/máx 46%/62%/68%
+  F: IV real desde 2026-05-13; mín/mediana/máx 32%/38%/46%
+  TQQQ: IV real desde 2025-11-26; mín/mediana/máx 61%/68%/99%
+
+=== 8 días · volatilidad real x1.0
+SOFI  total   2,359 (-141, -5.6%) · mantener -1,311 · primas +653 · caída máx -17% (mantener -59%) · PUT 7 CALL 37 {'CERRADA AL 50 %': 40, 'VENCIÓ SIN VALOR': 1, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 16.00 precio 13.06 · sin opción 89/244 días
+F     total   2,196 (-304, -12.2%) · mantener -157 · primas +146 · caída máx -21% (mantener -36%) · PUT 4 CALL 10 {'CERRADA AL 50 %': 10, 'VENCIÓ SIN VALOR': 1, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 16.40 precio 12.50 · sin opción 191/244 días
+TQQQ  total   5,783 (+783, +15.7%) · mantener +176 · primas +1,603 · caída máx -23% (mantener -53%) · PUT 14 CALL 16 {'CERRADA AL 50 %': 26, 'VENCIÓ SIN VALOR': 1, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 52.48 precio 54.19 · sin opción 136/244 días
+  >> SOFI+F: 4,555 (-8.9%) · mínimo 4,340 · caída máx -15% · mantener 3,532 (-29.4%)
+     fin de mes: 01:5,068 02:4,931 03:4,564 04:4,692 05:5,068 06:4,879 07:4,894 08:4,949 09:4,701 10:4,840 11:4,578 12:4,555
+  >> TQQQ: 5,783 (+15.7%) · mínimo 4,447 · caída máx -23% · mantener 5,176 (+3.5%)
+     fin de mes: 01:5,209 02:5,289 03:4,786 04:5,645 05:5,645 06:5,645 07:5,730 08:5,730 09:5,730 10:5,730 11:5,430 12:5,783
+   SOFI 01-12→01-21 1×PUT 25 cobra 44 CERRADA AL 50 % +22
+   SOFI 02-02→02-13 1×PUT 20.5 cobra 30 ASIGNADO -59
+   SOFI 02-13→02-17 1×CALL 21 cobra 20 CERRADA AL 50 % +13
+   SOFI 02-17→02-20 1×CALL 21 cobra 28 CERRADA AL 50 % +15
+   SOFI 02-20→02-23 1×CALL 20.5 cobra 18 CERRADA AL 50 % +14
+   SOFI 02-23→02-27 1×CALL 20 cobra 23 CERRADA AL 50 % +14
+   SOFI 03-02→03-10 1×CALL 20 cobra 29 CERRADA AL 50 % +24
+   SOFI 03-10→03-12 1×CALL 20 cobra 24 CERRADA AL 50 % +12
+   SOFI 03-12→03-16 1×CALL 19.5 cobra 15 CERRADA AL 50 % +9
+   SOFI 03-16→03-19 1×CALL 19.5 cobra 22 CERRADA AL 50 % +13
+   SOFI 03-23→03-26 1×CALL 19.5 cobra 9 CERRADA AL 50 % +7
+   SOFI 04-13→04-23 1×CALL 19 cobra 16 CERRADA AL 50 % +10
+   SOFI 04-23→04-28 1×CALL 19.5 cobra 25 CERRADA AL 50 % +15
+   SOFI 04-28→04-29 1×CALL 20 cobra 22 CERRADA AL 50 % +20
+   SOFI 05-29→06-02 1×CALL 19.5 cobra 20 CERRADA AL 50 % +16
+   SOFI 06-02→06-03 1×CALL 19 cobra 30 CERRADA AL 50 % +19
+   SOFI 06-03→06-05 1×CALL 18.5 cobra 13 CERRADA AL 50 % +7
+   SOFI 06-08→06-10 1×CALL 18.5 cobra 14 CERRADA AL 50 % +8
+   SOFI 06-11→06-17 1×CALL 18.5 cobra 9 CERRADA AL 50 % +7
+   SOFI 06-17→06-22 1×CALL 18.5 cobra 28 CERRADA AL 50 % +19
+   SOFI 06-22→07-02 1×CALL 18.5 cobra 23 VENCIÓ SIN VALOR +23
+   SOFI 07-02→07-07 1×CALL 19.5 cobra 24 CERRADA AL 50 % +20
+   SOFI 07-07→07-15 1×CALL 19 cobra 29 CERRADA AL 50 % +23
+   SOFI 07-15→07-17 1×CALL 19 cobra 29 CERRADA AL 50 % +16
+   SOFI 07-17→07-20 1×CALL 18.5 cobra 19 CERRADA AL 50 % +12
+   SOFI 07-20→07-24 1×CALL 18.5 cobra 24 CERRADA AL 50 % +16
+   SOFI 07-24→07-29 1×CALL 17.5 cobra 19 CERRADA AL 50 % +17
+   SOFI 07-29→08-07 1×CALL 17 cobra 9 ACCIONES ENTREGADAS +9
+   SOFI 08-07→08-13 1×PUT 17.5 cobra 21 CERRADA AL 50 % +19
+   SOFI 08-13→08-19 1×PUT 17.5 cobra 21 CERRADA AL 50 % +16
+   SOFI 08-19→08-25 1×PUT 17.5 cobra 23 CERRADA AL 50 % +20
+   SOFI 08-25→09-03 1×PUT 18 cobra 27 CERRADA AL 50 % +21
+   SOFI 09-03→09-11 1×PUT 17.5 cobra 19 ASIGNADO +1
+   SOFI 09-11→09-15 1×CALL 18.5 cobra 13 CERRADA AL 50 % +10
+   SOFI 09-15→09-21 1×CALL 18 cobra 24 CERRADA AL 50 % +16
+   SOFI 09-21→09-25 1×CALL 18 cobra 22 CERRADA AL 50 % +13
+   SOFI 09-25→09-28 1×CALL 17.5 cobra 14 CERRADA AL 50 % +11
+   SOFI 09-28→10-05 1×CALL 17 cobra 18 CERRADA AL 50 % +12
+   SOFI 10-05→10-08 1×CALL 17 cobra 18 CERRADA AL 50 % +9
+   SOFI 10-27→11-02 1×CALL 17.5 cobra 19 CERRADA AL 50 % +11
+   SOFI 11-02→11-05 1×CALL 17.5 cobra 22 CERRADA AL 50 % +13
+   SOFI 11-05→11-11 1×CALL 17 cobra 15 CERRADA AL 50 % +10
+   SOFI 11-11→11-12 1×CALL 17 cobra 23 CERRADA AL 50 % +13
+   SOFI 11-12→11-16 1×CALL 16.5 cobra 16 CERRADA AL 50 % +14
+   F 01-02→01-06 1×PUT 13 cobra 12 CERRADA AL 50 % +10
+   F 01-06→01-08 1×PUT 13.5 cobra 20 CERRADA AL 50 % +14
+   F 01-08→01-16 1×PUT 14 cobra 14 ASIGNADO -26
+   F 01-16→01-20 1×CALL 14 cobra 12 CERRADA AL 50 % +9
+   F 01-23→01-30 1×CALL 14 cobra 11 VENCIÓ SIN VALOR +11
+   F 02-02→02-09 1×CALL 14.5 cobra 11 CERRADA AL 50 % +8
+   F 02-09→02-19 1×CALL 14 cobra 18 CERRADA AL 50 % +13
+   F 02-20→02-23 1×CALL 14.5 cobra 10 CERRADA AL 50 % +7
+   F 02-24→03-02 1×CALL 15 cobra 9 CERRADA AL 50 % +7
+   F 03-02→03-03 1×CALL 14 cobra 12 CERRADA AL 50 % +8
+   F 04-20→04-23 1×CALL 13.5 cobra 11 CERRADA AL 50 % +7
+   F 05-13→05-18 1×CALL 14 cobra 15 CERRADA AL 50 % +13
+   F 05-18→05-29 1×CALL 13.5 cobra 16 ACCIONES ENTREGADAS +16
+   F 05-29→06-05 1×PUT 16.5 cobra 10 ASIGNADO -150
+   TQQQ 01-02→01-05 1×PUT 50 cobra 74 CERRADA AL 50 % +48
+   TQQQ 01-05→01-09 1×PUT 50 cobra 78 CERRADA AL 50 % +53
+   TQQQ 01-14→01-21 1×PUT 51 cobra 86 CERRADA AL 50 % +49
+   TQQQ 01-21→01-26 1×PUT 50 cobra 87 CERRADA AL 50 % +75
+   TQQQ 01-26→02-02 1×PUT 52 cobra 99 CERRADA AL 50 % +56
+   TQQQ 02-02→02-13 1×PUT 51 cobra 79 ASIGNADO -174
+   TQQQ 02-13→02-17 1×CALL 52 cobra 50 CERRADA AL 50 % +31
+   TQQQ 02-17→02-23 1×CALL 52 cobra 78 CERRADA AL 50 % +49
+   TQQQ 02-23→03-03 1×CALL 53 cobra 65 CERRADA AL 50 % +56
+   TQQQ 03-03→03-11 1×CALL 52 cobra 73 CERRADA AL 50 % +49
+   TQQQ 03-11→03-12 1×CALL 54 cobra 61 CERRADA AL 50 % +38
+   TQQQ 03-12→03-18 1×CALL 51 cobra 54 CERRADA AL 50 % +50
+   TQQQ 03-18→03-20 1×CALL 50 cobra 62 CERRADA AL 50 % +48
+   TQQQ 03-20→03-24 1×CALL 48 cobra 28 CERRADA AL 50 % +17
+   TQQQ 03-24→03-26 1×CALL 47 cobra 73 CERRADA AL 50 % +51
+   TQQQ 03-26→03-27 1×CALL 47 cobra 18 CERRADA AL 50 % +14
+   TQQQ 03-30→04-10 1×CALL 47 cobra 9 ACCIONES ENTREGADAS +9
+   TQQQ 04-10→04-13 1×PUT 46 cobra 54 CERRADA AL 50 % +41
+   TQQQ 04-13→04-14 1×PUT 47 cobra 77 CERRADA AL 50 % +42
+   TQQQ 04-14→04-16 1×PUT 50 cobra 85 CERRADA AL 50 % +55
+   TQQQ 04-16→04-20 1×PUT 53 cobra 77 CERRADA AL 50 % +58
+   TQQQ 04-20→04-24 1×PUT 54 cobra 95 CERRADA AL 50 % +79
+   TQQQ 07-29→07-30 1×PUT 54 cobra 110 CERRADA AL 50 % +85
+   TQQQ 11-02→11-11 1×PUT 55 cobra 129 CERRADA AL 50 % +121
+   TQQQ 11-11→11-20 1×PUT 56 cobra 100 ASIGNADO -1,380
+   TQQQ 11-23→11-25 1×CALL 56 cobra 101 CERRADA AL 50 % +67
+   TQQQ 11-25→12-04 1×CALL 55 cobra 35 VENCIÓ SIN VALOR +35
+   TQQQ 12-04→12-07 1×CALL 54 cobra 60 CERRADA AL 50 % +43
+   TQQQ 12-07→12-10 1×CALL 54 cobra 75 CERRADA AL 50 % +55
+   TQQQ 12-10→12-14 1×CALL 54 cobra 16 CERRADA AL 50 % +12
+
+=== 8 días · volatilidad real x0.9
+SOFI  total   2,143 (-357, -14.3%) · mantener -1,311 · primas +437 · caída máx -21% (mantener -59%) · PUT 2 CALL 31 {'CERRADA AL 50 %': 31, 'VENCIÓ SIN VALOR': 1, 'ASIGNADO': 1, 'ACCIONES ENTREGADAS': 0} · acciones 100 costo 16.81 precio 13.06 · sin opción 129/244 días
+F     total   2,129 (-371, -14.8%) · mantener -157 · primas +129 · caída máx -23% (mantener -36%) · PUT 4 CALL 8 {'CERRADA AL 50 %': 8, 'VENCIÓ SIN VALOR': 1, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 16.80 precio 12.50 · sin opción 194/244 días
+TQQQ  total   5,666 (+666, +13.3%) · mantener +176 · primas +1,460 · caída máx -25% (mantener -53%) · PUT 16 CALL 16 {'CERRADA AL 50 %': 29, 'VENCIÓ SIN VALOR': 0, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 54.05 precio 54.19 · sin opción 150/244 días
+  >> SOFI+F: 4,272 (-14.6%) · mínimo 4,057 · caída máx -20% · mantener 3,532 (-29.4%)
+  >> TQQQ: 5,666 (+13.3%) · mínimo 4,249 · caída máx -25% · mantener 5,176 (+3.5%)
+
+=== 8 días · volatilidad real x1.1
+SOFI  total   2,580 (+80, +3.2%) · mantener -1,311 · primas +924 · caída máx -16% (mantener -59%) · PUT 13 CALL 42 {'CERRADA AL 50 %': 48, 'VENCIÓ SIN VALOR': 2, 'ASIGNADO': 3, 'ACCIONES ENTREGADAS': 2} · acciones 100 costo 15.52 precio 13.06 · sin opción 47/244 días
+F     total   2,213 (-287, -11.5%) · mantener -157 · primas +163 · caída máx -20% (mantener -36%) · PUT 4 CALL 12 {'CERRADA AL 50 %': 12, 'VENCIÓ SIN VALOR': 1, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 16.37 precio 12.50 · sin opción 184/244 días
+TQQQ  total   5,975 (+975, +19.5%) · mantener +176 · primas +1,911 · caída máx -22% (mantener -53%) · PUT 17 CALL 16 {'CERRADA AL 50 %': 29, 'VENCIÓ SIN VALOR': 1, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 51.68 precio 54.19 · sin opción 131/244 días
+  >> SOFI+F: 4,792 (-4.2%) · mínimo 4,548 · caída máx -13% · mantener 3,532 (-29.4%)
+  >> TQQQ: 5,975 (+19.5%) · mínimo 4,536 · caída máx -22% · mantener 5,176 (+3.5%)
+
+=== 30 días · volatilidad real x1.0
+SOFI  total   2,527 (+27, +1.1%) · mantener -1,311 · primas +548 · caída máx -13% (mantener -59%) · PUT 4 CALL 17 {'CERRADA AL 50 %': 18, 'VENCIÓ SIN VALOR': 0, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 14.15 precio 13.06 · sin opción 19/244 días
+F     total   2,630 (+130, +5.2%) · mantener -157 · primas +342 · caída máx -14% (mantener -36%) · PUT 8 CALL 10 {'CERRADA AL 50 %': 13, 'VENCIÓ SIN VALOR': 0, 'ASIGNADO': 3, 'ACCIONES ENTREGADAS': 2} · acciones 200 costo 12.86 precio 12.50 · sin opción 32/244 días
+TQQQ  total   5,574 (+574, +11.5%) · mantener +176 · primas +1,223 · caída máx -25% (mantener -53%) · PUT 7 CALL 3 {'CERRADA AL 50 %': 7, 'VENCIÓ SIN VALOR': 0, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 51.10 precio 54.19 · sin opción 123/244 días
+  >> SOFI+F: 5,157 (+3.1%) · mínimo 4,554 · caída máx -11% · mantener 3,532 (-29.4%)
+     fin de mes: 01:5,073 02:4,908 03:4,651 04:4,771 05:5,069 06:5,183 07:5,169 08:5,363 09:5,121 10:5,328 11:5,146 12:5,157
+  >> TQQQ: 5,574 (+11.5%) · mínimo 4,228 · caída máx -25% · mantener 5,176 (+3.5%)
+     fin de mes: 01:5,088 02:5,198 03:4,875 04:5,456 05:5,502 06:5,502 07:5,570 08:5,633 09:5,633 10:5,598 11:5,235 12:5,574
+   SOFI 01-02→01-05 1×PUT 25 cobra 57 CERRADA AL 50 % +33
+   SOFI 02-02→03-06 1×PUT 20 cobra 66 ASIGNADO -44
+   SOFI 03-06→03-12 1×CALL 22 cobra 41 CERRADA AL 50 % +26
+   SOFI 03-12→03-19 1×CALL 20.5 cobra 44 CERRADA AL 50 % +22
+   SOFI 03-19→03-26 1×CALL 20 cobra 36 CERRADA AL 50 % +25
+   SOFI 03-26→04-10 1×CALL 19 cobra 26 CERRADA AL 50 % +14
+   SOFI 04-10→04-29 1×CALL 18.5 cobra 38 CERRADA AL 50 % +34
+   SOFI 04-29→05-13 1×CALL 18.5 cobra 25 CERRADA AL 50 % +16
+   SOFI 05-13→06-05 1×CALL 18 cobra 27 CERRADA AL 50 % +17
+   SOFI 06-05→06-30 1×CALL 18.5 cobra 37 CERRADA AL 50 % +22
+   SOFI 06-30→07-15 1×CALL 21 cobra 39 CERRADA AL 50 % +23
+   SOFI 07-15→07-22 1×CALL 20.5 cobra 44 CERRADA AL 50 % +24
+   SOFI 07-22→07-29 1×CALL 19.5 cobra 42 CERRADA AL 50 % +34
+   SOFI 07-29→08-28 1×CALL 17.5 cobra 35 ACCIONES ENTREGADAS +35
+   SOFI 08-28→09-21 1×PUT 16.5 cobra 42 CERRADA AL 50 % +23
+   SOFI 09-21→10-23 1×PUT 15.5 cobra 38 ASIGNADO -51
+   SOFI 10-23→11-13 1×CALL 16.5 cobra 27 CERRADA AL 50 % +15
+   SOFI 11-13→11-17 1×CALL 17 cobra 31 CERRADA AL 50 % +17
+   SOFI 11-17→11-20 1×CALL 16 cobra 34 CERRADA AL 50 % +26
+   SOFI 11-20→12-07 1×CALL 15 cobra 14 CERRADA AL 50 % +10
+   SOFI 12-07→12-15 1×CALL 14.5 cobra 28 CERRADA AL 50 % +17
+   F 01-02→01-08 2×PUT 12.5 cobra 42 CERRADA AL 50 % +32
+   F 01-08→02-02 1×PUT 13.5 cobra 23 CERRADA AL 50 % +12
+   F 02-11→02-24 1×PUT 13 cobra 23 CERRADA AL 50 % +13
+   F 02-24→03-27 1×PUT 13.5 cobra 30 ASIGNADO -183
+   F 04-08→04-28 1×CALL 13.5 cobra 12 CERRADA AL 50 % +7
+   F 04-28→05-01 1×CALL 13.5 cobra 18 CERRADA AL 50 % +9
+   F 05-06→06-05 1×CALL 13.5 cobra 12 ACCIONES ENTREGADAS +12
+   F 06-05→07-02 1×PUT 14 cobra 31 ASIGNADO -33
+   F 07-02→07-31 1×CALL 14.5 cobra 23 ACCIONES ENTREGADAS +23
+   F 07-31→08-19 2×PUT 13.5 cobra 36 CERRADA AL 50 % +26
+   F 08-19→09-04 2×PUT 13.5 cobra 36 CERRADA AL 50 % +20
+   F 09-04→10-02 2×PUT 13.5 cobra 32 ASIGNADO -248
+   F 10-02→10-12 2×CALL 13.5 cobra 20 CERRADA AL 50 % +10
+   F 10-12→10-23 2×CALL 13.5 cobra 18 CERRADA AL 50 % +10
+   F 10-29→11-10 2×CALL 13.5 cobra 30 CERRADA AL 50 % +18
+   F 11-10→11-16 2×CALL 13.5 cobra 22 CERRADA AL 50 % +16
+   F 11-24→12-02 2×CALL 13.5 cobra 18 CERRADA AL 50 % +12
+   F 12-07→12-10 2×CALL 13.5 cobra 22 CERRADA AL 50 % +14
+   TQQQ 01-02→01-09 1×PUT 47 cobra 123 CERRADA AL 50 % +71
+   TQQQ 01-09→01-26 1×PUT 50 cobra 132 CERRADA AL 50 % +70
+   TQQQ 01-26→02-25 1×PUT 50 cobra 166 CERRADA AL 50 % +129
+   TQQQ 02-25→03-27 1×PUT 46 cobra 139 ASIGNADO -583
+   TQQQ 03-27→04-24 1×CALL 45 cobra 104 ACCIONES ENTREGADAS +104
+   TQQQ 04-28→05-04 1×PUT 54 cobra 176 CERRADA AL 50 % +90
+   TQQQ 07-28→08-03 1×PUT 54 cobra 205 CERRADA AL 50 % +131
+   TQQQ 10-30→11-27 1×PUT 56 cobra 194 ASIGNADO -521
+   TQQQ 11-27→12-04 1×CALL 61 cobra 162 CERRADA AL 50 % +87
+   TQQQ 12-04→12-10 1×CALL 59 cobra 126 CERRADA AL 50 % +75
+
+=== 30 días · volatilidad real x0.9
+SOFI  total   2,412 (-88, -3.5%) · mantener -1,311 · primas +427 · caída máx -14% (mantener -59%) · PUT 3 CALL 17 {'CERRADA AL 50 %': 17, 'VENCIÓ SIN VALOR': 0, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 14.31 precio 13.06 · sin opción 22/244 días
+F     total   2,599 (+99, +3.9%) · mantener -157 · primas +199 · caída máx -9% (mantener -36%) · PUT 8 CALL 5 {'CERRADA AL 50 %': 8, 'VENCIÓ SIN VALOR': 0, 'ASIGNADO': 3, 'ACCIONES ENTREGADAS': 2} · acciones 100 costo 13.71 precio 12.50 · sin opción 68/244 días
+TQQQ  total   5,698 (+698, +14.0%) · mantener +176 · primas +913 · caída máx -21% (mantener -53%) · PUT 7 CALL 1 {'CERRADA AL 50 %': 6, 'VENCIÓ SIN VALOR': 0, 'ASIGNADO': 1, 'ACCIONES ENTREGADAS': 1} · acciones 0 costo 0.00 precio 54.19 · sin opción 134/244 días
+  >> SOFI+F: 5,011 (+0.2%) · mínimo 4,491 · caída máx -11% · mantener 3,532 (-29.4%)
+  >> TQQQ: 5,698 (+14.0%) · mínimo 4,351 · caída máx -21% · mantener 5,176 (+3.5%)
+
+=== 30 días · volatilidad real x1.1
+SOFI  total   2,682 (+182, +7.3%) · mantener -1,311 · primas +609 · caída máx -12% (mantener -59%) · PUT 4 CALL 17 {'CERRADA AL 50 %': 18, 'VENCIÓ SIN VALOR': 0, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 13.97 precio 13.06 · sin opción 19/244 días
+F     total   2,600 (+100, +4.0%) · mantener -157 · primas +286 · caída máx -9% (mantener -36%) · PUT 7 CALL 11 {'CERRADA AL 50 %': 15, 'VENCIÓ SIN VALOR': 0, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 12.79 precio 12.50 · sin opción 33/244 días
+TQQQ  total   5,921 (+921, +18.4%) · mantener +176 · primas +1,356 · caída máx -22% (mantener -53%) · PUT 7 CALL 3 {'CERRADA AL 50 %': 7, 'VENCIÓ SIN VALOR': 0, 'ASIGNADO': 2, 'ACCIONES ENTREGADAS': 1} · acciones 100 costo 49.78 precio 54.19 · sin opción 119/244 días
+  >> SOFI+F: 5,282 (+5.6%) · mínimo 4,668 · caída máx -8% · mantener 3,532 (-29.4%)
+  >> TQQQ: 5,921 (+18.4%) · mínimo 4,540 · caída máx -22% · mantener 5,176 (+3.5%)
