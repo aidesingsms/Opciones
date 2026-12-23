@@ -6,7 +6,7 @@
 
 **Enfoques:** (a) servicio propio con precios de `datos` (Webull) y página en la oficina — elegido, no toca nada en marcha; (b) ampliar `simulador` — mezcla dos planes y usa otro token; (c) panel manual de registro — no prueba la estrategia.
 
-**Cuatro carteras alternativas de US$5,000 (no se suman):** SOFI 2,500 + F 2,500, y TQQQ 5,000; cada una a 8 y a 30 días (Orlando, 22-dic).
+**Cuatro carteras alternativas (no se suman):** SOFI 2,500 + F 2,500, y TQQQ 9,000 con máximo 1 contrato (Orlando, 23-dic; antes 5,000); cada una a 8 y a 30 días (Orlando, 22-dic).
 
 **Reglas**
 1. 10:00–15:45 ET, lunes a viernes, solo con cotización de menos de 20 min.

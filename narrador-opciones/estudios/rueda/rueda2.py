@@ -96,7 +96,7 @@ def preparar(tk, mult_rv=MULT_RV):
     return fechas, c, divs, iv
 
 
-def simular(datos, delta, dias, cierre):
+def simular(datos, delta, dias, cierre, permite=None):
     """Curva diaria de la cuenta. Todo el efectivo respalda un PUT; contratos fraccionarios."""
     fechas, c, divs, iv = datos
     ini = next(i for i in range(CALENTAMIENTO, len(c)) if iv[i])
@@ -122,7 +122,7 @@ def simular(datos, delta, dias, cierre):
             elif valor <= op["prima"] * (1 - cierre):
                 efectivo -= (valor * (1 + DESLIZ) + COMISION_PCT * s) * op["n"]
                 op = None
-        if not op:
+        if not op and (acc or permite is None or permite[i]):   # el filtro solo frena los PUT
             tipo, t = ("C" if acc else "P"), dias / 252
             k = strike(tipo, s, t, vol[tipo], delta)
             if tipo == "C":

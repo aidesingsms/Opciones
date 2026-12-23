@@ -23,7 +23,8 @@ HISTORIA = Path(os.environ.get("RUEDA_HISTORIA", "/historia"))
 ET = ZoneInfo("America/New_York")
 MES, SEMANA = (r.DIAS_META, r.DIAS_MIN, r.DIAS_MAX), (8, 5, 12)
 PLAZOS = {"8 días": SEMANA, "30 días": MES}
-GRUPOS = {"SOFI y Ford": {"SOFI": 2500.0, "F": 2500.0}, "TQQQ": {"TQQQ": 5000.0}}
+GRUPOS = {"SOFI y Ford": {"SOFI": 2500.0, "F": 2500.0}, "TQQQ": {"TQQQ": 9000.0}}
+MAX_CONTRATOS = {"TQQQ": 1}   # el efectivo extra es para no quedarse fuera si sube, no para duplicar el riesgo
 SIN_EARNINGS = {"TQQQ"}   # ETF: no reporta resultados
 ABRE, CIERRA, LIQUIDA = D.time(10, 0), D.time(15, 45), D.time(16, 5)
 FRESCO_SEG, CICLO_SEG, NOCHE_SEG, META_OPS = 20 * 60, 300, 1800, 30
@@ -192,6 +193,7 @@ def gestionar(c: sqlite3.Connection, b: dict[str, Any], precio: float, ahora: D.
                     else "Ningún PUT cumple las reglas ahora (delta, spread o earnings).")
     vence, o = x
     n = b["acciones"] // r.LOTE if tipo == "CALL" else r.contratos_put(b["efectivo"], o["strike"])
+    n = min(n, MAX_CONTRATOS.get(tk, n))
     if n < 1:
         return dict(q=None, nota=f"No alcanza: el PUT {o['strike']:g} pide US${o['strike'] * r.LOTE:,.0f}.")
     b, nueva = r.vender({**b, "mantener": b["mantener"] or b["capital"] / precio}, tipo, o, vence, n)

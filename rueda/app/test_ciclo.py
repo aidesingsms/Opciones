@@ -68,6 +68,11 @@ class Ciclo(unittest.TestCase):
         self.assertIsNone(R.abierta(self.c, "SOFI 8 días"))
         self.assertIsNotNone(R.abierta(self.c, "TQQQ 8 días"))
 
+    def test_tqqq_nunca_pasa_de_un_contrato(self):
+        self.px["TQQQ"] = 40.0
+        self.paso(2026, 12, 23, 10, 5)
+        self.assertEqual(R.abierta(self.c, "TQQQ 30 días")["n"], 1)
+
     def test_vuelta_completa(self):
         self.paso(2026, 12, 23, 10, 5)
         self.paso(2026, 12, 23, 10, 10)

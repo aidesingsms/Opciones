@@ -1,0 +1,49 @@
+
+== TQQQ 2010-2026 · 8 días
+  sin filtro           anual +42.5%  caída máx -75.5%  peor año  -74%  [2020:+80% 2022:-74% 2025:+84% 2026:+12%] · mitades +48%/+37% · asignado 67
+  A diaria+semanal     anual +37.3%  caída máx -75.5%  peor año  -74%  [2020:+80% 2022:-74% 2025:+84% 2026:+0%] · mitades +40%/+34% · asignado 63 · permite 65% · mejor que el azar en ganancia 92%, en caída 20%
+  B media 200          anual +38.5%  caída máx -75.5%  peor año  -74%  [2020:+80% 2022:-74% 2025:+84% 2026:+10%] · mitades +40%/+37% · asignado 62 · permite 74% · mejor que el azar en ganancia 90%, en caída 5%
+  C = A sin estirar    anual +35.9%  caída máx -75.5%  peor año  -74%  [2020:+85% 2022:-74% 2025:+84% 2026:-7%] · mitades +38%/+34% · asignado 59 · permite 56% · mejor que el azar en ganancia 100%, en caída 25%
+
+== TQQQ 2010-2026 · 30 días
+  sin filtro           anual +32.2%  caída máx -68.9%  peor año  -67%  [2020:+74% 2022:-67% 2025:+11% 2026:+14%] · mitades +41%/+24% · asignado 24
+  A diaria+semanal     anual +29.7%  caída máx -68.9%  peor año  -67%  [2020:+74% 2022:-67% 2025:+7% 2026:+14%] · mitades +37%/+23% · asignado 23 · permite 65% · mejor que el azar en ganancia 98%, en caída 25%
+  B media 200          anual +29.0%  caída máx -68.9%  peor año  -67%  [2020:+74% 2022:-67% 2025:+9% 2026:+14%] · mitades +35%/+23% · asignado 22 · permite 74% · mejor que el azar en ganancia 88%, en caída 28%
+  C = A sin estirar    anual +29.5%  caída máx -68.9%  peor año  -67%  [2020:+71% 2022:-67% 2025:+26% 2026:+3%] · mitades +35%/+24% · asignado 21 · permite 56% · mejor que el azar en ganancia 92%, en caída 40%
+{'A diaria+semanal': {'2022-01-03': True, '2020-02-20': True, '2026-01-02': True, '2026-06-01': True, '2026-10-05': True, '2026-11-11': False}, 'B media 200': {'2022-01-03': True, '2020-02-20': True, '2026-01-02': True, '2026-06-01': True, '2026-10-05': True, '2026-11-11': False}, 'C = A sin estirar': {'2022-01-03': True, '2020-02-20': False, '2026-01-02': True, '2026-06-01': False, '2026-10-05': True, '2026-11-11': False}}
+
+== TQQQ reconstruido 2007-2010 · 8 días
+  sin filtro           anual -25.4%  caída máx -88.3%  peor año  -82%  [2008:-82%] · mitades -20%/-30% · asignado 2
+  A diaria+semanal     anual -26.7%  caída máx -88.3%  peor año  -82%  [2008:-82%] · mitades -22%/-30% · asignado 2 · permite 44%
+  B media 200          anual -33.5%  caída máx -88.3%  peor año  -82%  [2008:-82%] · mitades -36%/-30% · asignado 1 · permite 29%
+  C = A sin estirar    anual -25.4%  caída máx -86.7%  peor año  -81%  [2008:-81%] · mitades -20%/-29% · asignado 2 · permite 36%
+
+== TQQQ reconstruido 2007-2010 · 30 días
+  sin filtro           anual -19.5%  caída máx -79.7%  peor año  -74%  [2008:-74%] · mitades -12%/-26% · asignado 2
+  A diaria+semanal     anual -20.7%  caída máx -79.7%  peor año  -74%  [2008:-74%] · mitades -15%/-26% · asignado 2 · permite 44%
+  B media 200          anual -27.2%  caída máx -79.7%  peor año  -74%  [2008:-74%] · mitades -28%/-26% · asignado 1 · permite 29%
+  C = A sin estirar    anual -11.8%  caída máx -69.1%  peor año  -63%  [2008:-63%] · mitades -1%/-21% · asignado 2 · permite 36%
+
+== QQQ 2007-2026 · 8 días
+  sin filtro           anual +12.8%  caída máx -48.4%  peor año  -39%  [2008:-39% 2020:+31% 2022:-30% 2025:+24% 2026:+8%] · mitades +10%/+15% · asignado 74
+  A diaria+semanal     anual +12.0%  caída máx -48.4%  peor año  -39%  [2008:-39% 2020:+31% 2022:-30% 2025:+24% 2026:+6%] · mitades +9%/+15% · asignado 72 · permite 69%
+  B media 200          anual +12.1%  caída máx -48.4%  peor año  -39%  [2008:-39% 2020:+31% 2022:-30% 2025:+24% 2026:+7%] · mitades +9%/+15% · asignado 73 · permite 76%
+  C = A sin estirar    anual +12.0%  caída máx -48.4%  peor año  -39%  [2008:-39% 2020:+31% 2022:-30% 2025:+24% 2026:+6%] · mitades +9%/+15% · asignado 72 · permite 69%
+
+== QQQ 2007-2026 · 30 días
+  sin filtro           anual +10.0%  caída máx -43.5%  peor año  -34%  [2008:-34% 2020:+24% 2022:-27% 2025:+13% 2026:+11%] · mitades +9%/+11% · asignado 26
+  A diaria+semanal     anual  +9.5%  caída máx -42.9%  peor año  -33%  [2008:-33% 2020:+24% 2022:-27% 2025:+13% 2026:+7%] · mitades +8%/+11% · asignado 25 · permite 69%
+  B media 200          anual  +9.5%  caída máx -43.5%  peor año  -34%  [2008:-34% 2020:+24% 2022:-27% 2025:+13% 2026:+11%] · mitades +8%/+11% · asignado 25 · permite 76%
+  C = A sin estirar    anual  +9.5%  caída máx -42.9%  peor año  -33%  [2008:-33% 2020:+24% 2022:-27% 2025:+13% 2026:+7%] · mitades +8%/+11% · asignado 25 · permite 69%
+
+== SPY 2007-2026 · 8 días
+  sin filtro           anual +10.5%  caída máx -49.5%  peor año  -34%  [2008:-34% 2020:+17% 2022:-12% 2025:+17% 2026:+17%] · mitades +8%/+13% · asignado 63
+  A diaria+semanal     anual +12.0%  caída máx -32.2%  peor año   -1%  [2008:+0% 2020:+17% 2022:-1% 2025:+17% 2026:+13%] · mitades +11%/+13% · asignado 66 · permite 67%
+  B media 200          anual +10.0%  caída máx -49.5%  peor año  -34%  [2008:-34% 2020:+17% 2022:-12% 2025:+17% 2026:+15%] · mitades +7%/+13% · asignado 61 · permite 73%
+  C = A sin estirar    anual +12.0%  caída máx -32.2%  peor año   -1%  [2008:+0% 2020:+17% 2022:-1% 2025:+17% 2026:+13%] · mitades +11%/+13% · asignado 66 · permite 67%
+
+== SPY 2007-2026 · 30 días
+  sin filtro           anual  +8.9%  caída máx -44.9%  peor año  -28%  [2008:-28% 2020:+19% 2022:-5% 2025:+11% 2026:+10%] · mitades +7%/+11% · asignado 23
+  A diaria+semanal     anual  +9.3%  caída máx -30.7%  peor año   -6%  [2008:+0% 2020:+19% 2022:-4% 2025:+10% 2026:+10%] · mitades +9%/+10% · asignado 21 · permite 67%
+  B media 200          anual  +8.3%  caída máx -45.8%  peor año  -29%  [2008:-29% 2020:+19% 2022:-6% 2025:+11% 2026:+10%] · mitades +6%/+10% · asignado 21 · permite 73%
+  C = A sin estirar    anual  +9.3%  caída máx -30.7%  peor año   -6%  [2008:+0% 2020:+19% 2022:-4% 2025:+10% 2026:+10%] · mitades +9%/+10% · asignado 21 · permite 67%
