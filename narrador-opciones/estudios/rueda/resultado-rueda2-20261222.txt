@@ -1,0 +1,106 @@
+RUEDA v2 · base: delta 0.25, ~30 días, cierre al 50% · efectivo sin interés
+
+== SPY: 2007-04-02 a 2026-12-21 · IV usada hoy 17%
+  mantener             anual +10.7%  caída máx -55.2%  peor año  -37%  [2008:-37% 2020:+18% 2022:-18% 2025:+18% 2026:+8%]
+  RUEDA                anual  +8.9%  caída máx -44.9%  peor año  -28%  [2008:-28% 2020:+19% 2022:-5% 2025:+11% 2026:+10%] · PUT 340, asignado 23x, con acciones 41%
+  mitades: +7.3% / +10.5%
+  a 1 semana: mediana +0.3% · mitad central -0.3% a +0.8% · 1 de 20 peor que -2.9% · peor -18.1% · gana 66%
+  a 1 mes   : mediana +0.9% · mitad central +0.0% a +2.1% · 1 de 20 peor que -5.1% · peor -30.3% · gana 75%
+    var. semanal       anual +11.1%  caída máx -49.6%  peor año  -34%  [2008:-34% 2020:+13% 2022:-12% 2025:+19% 2026:+14%]
+    var. delta 0.15    anual  +8.1%  caída máx -44.9%  peor año  -28%  [2008:-28% 2020:+23% 2022:-7% 2025:+5% 2026:+7%]
+    var. sin cierre 50% anual  +8.5%  caída máx -46.6%  peor año  -31%  [2008:-31% 2020:+24% 2022:-4% 2025:+9% 2026:+10%]
+
+== QQQ: 2007-04-02 a 2026-12-21 · IV usada hoy 23%
+  mantener             anual +15.8%  caída máx -53.4%  peor año  -42%  [2008:-42% 2020:+48% 2022:-33% 2025:+21% 2026:+11%]
+  RUEDA                anual +10.0%  caída máx -43.5%  peor año  -34%  [2008:-34% 2020:+24% 2022:-27% 2025:+13% 2026:+11%] · PUT 371, asignado 26x, con acciones 38%
+  mitades: +8.8% / +11.2%
+  a 1 semana: mediana +0.3% · mitad central -0.4% a +0.9% · 1 de 20 peor que -3.5% · peor -15.5% · gana 66%
+  a 1 mes   : mediana +1.1% · mitad central -0.1% a +2.4% · 1 de 20 peor que -6.5% · peor -28.0% · gana 74%
+    var. semanal       anual +13.0%  caída máx -49.2%  peor año  -40%  [2008:-40% 2020:+27% 2022:-31% 2025:+20% 2026:+7%]
+    var. delta 0.15    anual +10.6%  caída máx -44.5%  peor año  -35%  [2008:-35% 2020:+49% 2022:-25% 2025:+8% 2026:+10%]
+    var. sin cierre 50% anual +10.0%  caída máx -45.7%  peor año  -36%  [2008:-36% 2020:+14% 2022:-26% 2025:+12% 2026:+7%]
+
+== TQQQ: 2010-05-11 a 2026-12-21 · IV usada hoy 68%
+  mantener             anual +37.9%  caída máx -81.7%  peor año  -79%  [2020:+110% 2022:-79% 2025:+34% 2026:+3%]
+  RUEDA                anual +32.2%  caída máx -68.9%  peor año  -67%  [2020:+74% 2022:-67% 2025:+11% 2026:+14%] · PUT 239, asignado 24x, con acciones 49%
+  mitades: +41.1% / +23.7%
+  a 1 semana: mediana +1.0% · mitad central -1.3% a +3.0% · 1 de 20 peor que -9.0% · peor -42.5% · gana 65%
+  a 1 mes   : mediana +3.6% · mitad central -0.7% a +7.8% · 1 de 20 peor que -16.5% · peor -62.5% · gana 72%
+    var. semanal       anual +46.1%  caída máx -77.0%  peor año  -75%  [2020:+81% 2022:-75% 2025:+78% 2026:+5%]
+    var. delta 0.15    anual +37.3%  caída máx -69.4%  peor año  -68%  [2020:+94% 2022:-68% 2025:+67% 2026:+12%]
+    var. sin cierre 50% anual +35.3%  caída máx -70.7%  peor año  -69%  [2020:+74% 2022:-69% 2025:+39% 2026:+10%]
+
+== IWM: 2007-04-02 a 2026-12-21 · IV usada hoy 26%
+  mantener             anual  +7.8%  caída máx -58.6%  peor año  -34%  [2008:-34% 2020:+20% 2022:-20% 2025:+13% 2026:+10%]
+  RUEDA                anual  +7.1%  caída máx -46.2%  peor año  -24%  [2008:-24% 2020:+10% 2022:-13% 2025:+13% 2026:+4%] · PUT 270, asignado 26x, con acciones 52%
+  mitades: +5.9% / +8.3%
+  a 1 semana: mediana +0.3% · mitad central -0.6% a +1.0% · 1 de 20 peor que -3.7% · peor -23.8% · gana 63%
+  a 1 mes   : mediana +1.0% · mitad central -0.7% a +2.7% · 1 de 20 peor que -7.1% · peor -38.1% · gana 69%
+    var. semanal       anual  +8.7%  caída máx -49.4%  peor año  -25%  [2008:-25% 2020:+11% 2022:-20% 2025:+15% 2026:+11%]
+    var. delta 0.15    anual  +7.1%  caída máx -47.0%  peor año  -20%  [2008:-20% 2020:+8% 2022:-15% 2025:+13% 2026:+3%]
+    var. sin cierre 50% anual  +7.4%  caída máx -44.5%  peor año  -23%  [2008:-23% 2020:+10% 2022:-18% 2025:+9% 2026:+4%]
+    prima x1.0         anual  +5.1%  caída máx -49.6%  peor año  -27%  [2008:-27% 2020:+10% 2022:-18% 2025:+10% 2026:+0%]
+    prima x1.3         anual +11.3%  caída máx -42.7%  peor año  -21%  [2008:-21% 2020:+13% 2022:-5% 2025:+18% 2026:+6%]
+
+== SOXL: 2010-06-08 a 2026-12-21 · IV usada hoy 273%
+  mantener             anual +32.0%  caída máx -90.5%  peor año  -86%  [2020:+70% 2022:-86% 2025:+55% 2026:+5%]
+  RUEDA                anual +28.8%  caída máx -73.3%  peor año  -68%  [2020:+58% 2022:-68% 2025:+58% 2026:-3%] · PUT 194, asignado 22x, con acciones 60%
+  mitades: +37.0% / +21.5%
+  a 1 semana: mediana +1.4% · mitad central -2.4% a +4.3% · 1 de 20 peor que -12.2% · peor -50.3% · gana 63%
+  a 1 mes   : mediana +4.3% · mitad central -4.3% a +10.6% · 1 de 20 peor que -21.5% · peor -71.2% · gana 66%
+    var. semanal       anual +32.7%  caída máx -83.5%  peor año  -76%  [2020:+58% 2022:-76% 2025:+54% 2026:-0%]
+    var. delta 0.15    anual +27.3%  caída máx -71.1%  peor año  -63%  [2020:+67% 2022:-63% 2025:+63% 2026:-16%]
+    var. sin cierre 50% anual +37.7%  caída máx -73.0%  peor año  -68%  [2020:+99% 2022:-68% 2025:+60% 2026:+0%]
+    prima x1.0         anual +19.3%  caída máx -78.3%  peor año  -73%  [2020:+35% 2022:-73% 2025:+47% 2026:-29%]
+    prima x1.3         anual +41.9%  caída máx -70.4%  peor año  -60%  [2020:+79% 2022:-60% 2025:+73% 2026:+43%]
+
+== SLV: 2007-04-02 a 2026-12-21 · IV usada hoy 60%
+  mantener             anual  +5.5%  caída máx -76.3%  peor año  -41%  [2008:-24% 2020:+47% 2022:+2% 2025:+145% 2026:-41%]
+  RUEDA                anual  +3.2%  caída máx -60.9%  peor año  -31%  [2008:-23% 2020:+51% 2022:+6% 2025:+44% 2026:-25%] · PUT 150, asignado 17x, con acciones 77%
+  mitades: -0.4% / +7.0%
+  a 1 semana: mediana +0.3% · mitad central -1.4% a +1.7% · 1 de 20 peor que -5.2% · peor -26.4% · gana 56%
+  a 1 mes   : mediana +0.8% · mitad central -3.2% a +4.0% · 1 de 20 peor que -10.0% · peor -30.1% · gana 55%
+    var. semanal       anual  +0.7%  caída máx -73.2%  peor año  -46%  [2008:-30% 2020:+45% 2022:+2% 2025:+74% 2026:-46%]
+    var. delta 0.15    anual  +0.6%  caída máx -63.7%  peor año  -39%  [2008:-28% 2020:+53% 2022:+7% 2025:+30% 2026:-39%]
+    var. sin cierre 50% anual  +1.1%  caída máx -62.9%  peor año  -43%  [2008:-27% 2020:+50% 2022:+2% 2025:+23% 2026:-43%]
+    prima x1.0         anual  +0.6%  caída máx -63.8%  peor año  -31%  [2008:-30% 2020:+37% 2022:+2% 2025:+43% 2026:-27%]
+    prima x1.3         anual  +6.8%  caída máx -55.7%  peor año  -28%  [2008:-18% 2020:+51% 2022:+7% 2025:+45% 2026:-16%]
+
+== XLF: 2007-04-02 a 2026-12-21 · IV usada hoy 22%
+  mantener             anual  +5.4%  caída máx -82.7%  peor año  -55%  [2008:-55% 2020:-2% 2022:-11% 2025:+15% 2026:+2%]
+  RUEDA                anual  +3.6%  caída máx -70.3%  peor año  -46%  [2008:-46% 2020:+1% 2022:-3% 2025:+18% 2026:+1%] · PUT 144, asignado 18x, con acciones 75%
+  mitades: +0.1% / +7.1%
+  a 1 semana: mediana +0.3% · mitad central -0.8% a +1.2% · 1 de 20 peor que -4.1% · peor -24.2% · gana 60%
+  a 1 mes   : mediana +0.9% · mitad central -1.2% a +2.6% · 1 de 20 peor que -8.0% · peor -40.3% · gana 64%
+    var. semanal       anual  +5.2%  caída máx -74.3%  peor año  -50%  [2008:-50% 2020:+1% 2022:-1% 2025:+22% 2026:+6%]
+    var. delta 0.15    anual  +3.6%  caída máx -73.9%  peor año  -49%  [2008:-49% 2020:-1% 2022:+0% 2025:+16% 2026:+4%]
+    var. sin cierre 50% anual  +5.2%  caída máx -75.5%  peor año  -50%  [2008:-50% 2020:+3% 2022:+3% 2025:+30% 2026:+5%]
+    prima x1.0         anual  +3.5%  caída máx -74.4%  peor año  -49%  [2008:-49% 2020:+3% 2022:+3% 2025:+15% 2026:+1%]
+    prima x1.3         anual  +8.2%  caída máx -50.2%  peor año  -26%  [2008:-26% 2020:-0% 2022:+3% 2025:+15% 2026:+4%]
+
+== F: 2007-04-02 a 2026-12-21 · IV usada hoy 47%
+  mantener             anual  +6.0%  caída máx -86.9%  peor año  -66%  [2008:-66% 2020:-4% 2022:-42% 2025:+42% 2026:-0%]
+  RUEDA                anual  +5.9%  caída máx -71.9%  peor año  -49%  [2008:-49% 2020:-3% 2022:-41% 2025:+30% 2026:+0%] · PUT 138, asignado 13x, con acciones 76%
+  mitades: +9.8% / +2.1%
+  a 1 semana: mediana +0.3% · mitad central -1.7% a +2.0% · 1 de 20 peor que -6.6% · peor -42.0% · gana 56%
+  a 1 mes   : mediana +1.2% · mitad central -3.5% a +4.7% · 1 de 20 peor que -14.2% · peor -50.1% · gana 59%
+    var. semanal       anual  +4.0%  caída máx -80.6%  peor año  -59%  [2008:-59% 2020:-3% 2022:-45% 2025:+31% 2026:-0%]
+    var. delta 0.15    anual  +3.2%  caída máx -76.3%  peor año  -54%  [2008:-54% 2020:-2% 2022:-39% 2025:+30% 2026:+1%]
+    var. sin cierre 50% anual  +6.2%  caída máx -77.1%  peor año  -54%  [2008:-54% 2020:-3% 2022:-39% 2025:+30% 2026:+0%]
+    prima x1.0         anual  +2.4%  caída máx -77.4%  peor año  -56%  [2008:-56% 2020:-2% 2022:-43% 2025:+31% 2026:-0%]
+    prima x1.3         anual  +7.5%  caída máx -70.4%  peor año  -48%  [2008:-48% 2020:-3% 2022:-38% 2025:+29% 2026:+0%]
+
+== SOFI: 2021-04-01 a 2026-12-21 · IV usada hoy 59%
+  mantener             anual  -4.8%  caída máx -82.0%  peor año  -71%  [2022:-71% 2025:+70% 2026:-50%]
+  RUEDA                anual  -2.0%  caída máx -71.8%  peor año  -64%  [2022:-64% 2025:+47% 2026:-43%] · PUT 29, asignado 3x, con acciones 82%
+  mitades: -17.0% / +15.5%
+  a 1 semana: mediana +0.3% · mitad central -3.9% a +3.8% · 1 de 20 peor que -11.6% · peor -20.7% · gana 52%
+  a 1 mes   : mediana +0.0% · mitad central -9.8% a +8.2% · 1 de 20 peor que -19.6% · peor -32.7% · gana 50%
+    var. semanal       anual  -0.5%  caída máx -74.8%  peor año  -66%  [2022:-66% 2025:+83% 2026:-45%]
+    var. delta 0.15    anual  +0.9%  caída máx -69.3%  peor año  -63%  [2022:-63% 2025:+34% 2026:-27%]
+    var. sin cierre 50% anual  +6.5%  caída máx -63.3%  peor año  -61%  [2022:-61% 2025:+67% 2026:-34%]
+    prima x1.0         anual  -5.4%  caída máx -72.6%  peor año  -64%  [2022:-64% 2025:+38% 2026:-46%]
+    prima x1.3         anual  +3.1%  caída máx -66.5%  peor año  -59%  [2022:-59% 2025:+53% 2026:-38%]
+
+Contraste con índices reales de CBOE (primas reales, S&P 500, ATM mensual):
+  ^PUT                 anual  +7.1%  caída máx -37.1%  peor año  -27%  [2008:-27% 2020:+2% 2022:-8% 2025:+9% 2026:+9%]
