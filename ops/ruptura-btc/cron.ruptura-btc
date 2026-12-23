@@ -1,0 +1,2 @@
+# ruptura-btc v1: aviso de Telegram cuando BTC rompe el rango de 4 h con volumen (solo avisa)
+*/5 * * * * root flock -n /tmp/ruptura-btc.lock python3 /opt/opciones/ops/ruptura-btc/ruptura_btc.py revisar >> /var/log/ruptura-btc.log 2>&1
