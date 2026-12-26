@@ -1,0 +1,96 @@
+
+== BTC 1h-dia RUPTURA · stop mediano 1.3% · {'FALLIDA': 472, 'ENTRADA': 246, 'FINAL': 257, 'STOP': 61}
+  tal cual                 n=1036 gana 30% · R bruto +0.01 · R neto -0.22 (±0.04) · mitades -0.18/-0.25 · nuevos -0.27 · azar -0.21, le gana al 50% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n=0 POCOS DATOS
+  solo LONG (CALL)         n= 512 gana 30% · R bruto -0.01 · R neto -0.25 (±0.06) · mitades -0.24/-0.26 · nuevos -0.26 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 524 gana 31% · R bruto +0.03 · R neto -0.19 (±0.06) · mitades -0.12/-0.25 · nuevos -0.26 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== BTC 1h-dia MIXTO_RET · stop mediano 1.4% · {'FALLIDA': 587, 'FINAL': 275, 'STOP': 45, 'ENTRADA': 272, 'TIEMPO': 6}
+  tal cual                 n=1185 gana 28% · R bruto +0.00 · R neto -0.25 (±0.04) · mitades -0.23/-0.27 · nuevos -0.29 · azar -0.23, le gana al 0% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n= 637 gana 27% · R bruto -0.01 · R neto -0.26 (±0.05) · mitades -0.24/-0.28 · nuevos -0.29 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo LONG (CALL)         n= 635 gana 29% · R bruto +0.02 · R neto -0.23 (±0.05) · mitades -0.19/-0.28 · nuevos -0.33 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 550 gana 27% · R bruto -0.02 · R neto -0.27 (±0.05) · mitades -0.29/-0.26 · nuevos -0.25 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== BTC 1h-sem RUPTURA · stop mediano 1.4% · {'FALLIDA': 450, 'ENTRADA': 247, 'FINAL': 229, 'STOP': 61, 'TIEMPO': 1}
+  tal cual                 n= 988 gana 29% · R bruto +0.01 · R neto -0.22 (±0.04) · mitades -0.16/-0.27 · nuevos -0.28 · azar -0.20, le gana al 20% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n=0 POCOS DATOS
+  solo LONG (CALL)         n= 497 gana 30% · R bruto +0.00 · R neto -0.23 (±0.06) · mitades -0.21/-0.25 · nuevos -0.27 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 491 gana 29% · R bruto +0.01 · R neto -0.20 (±0.06) · mitades -0.11/-0.28 · nuevos -0.27 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== BTC 1h-sem MIXTO_RET · stop mediano 1.4% · {'FALLIDA': 409, 'STOP': 21, 'FINAL': 207, 'ENTRADA': 198, 'TIEMPO': 6}
+  tal cual                 n= 841 gana 30% · R bruto +0.05 · R neto -0.18 (±0.04) · mitades -0.18/-0.18 · nuevos -0.16 · azar -0.19, le gana al 95% · NO: R>0, mitades, nuevos, sin 3 mejores
+  con filtro A+B           n= 431 gana 28% · R bruto +0.03 · R neto -0.21 (±0.05) · mitades -0.22/-0.20 · nuevos -0.14 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo LONG (CALL)         n= 435 gana 29% · R bruto +0.03 · R neto -0.21 (±0.05) · mitades -0.19/-0.24 · nuevos -0.29 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 406 gana 32% · R bruto +0.07 · R neto -0.15 (±0.07) · mitades -0.16/-0.13 · nuevos +0.01 · NO: R>0, mitades, sin 3 mejores
+
+== BTC 4h-sem RUPTURA · stop mediano 2.7% · {'ENTRADA': 63, 'FINAL': 77, 'FALLIDA': 121, 'STOP': 25, 'TIEMPO': 2}
+  tal cual                 n= 288 gana 36% · R bruto +0.00 · R neto -0.13 (±0.07) · mitades -0.05/-0.20 · nuevos -0.22 · azar -0.13, le gana al 55% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n=0 POCOS DATOS
+  solo LONG (CALL)         n= 144 gana 33% · R bruto -0.01 · R neto -0.16 (±0.11) · mitades -0.10/-0.22 · nuevos -0.25 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 144 gana 38% · R bruto +0.02 · R neto -0.09 (±0.09) · mitades -0.02/-0.16 · nuevos -0.14 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== BTC 4h-sem MIXTO_RET · stop mediano 2.7% · {'FALLIDA': 111, 'ENTRADA': 52, 'FINAL': 59, 'STOP': 9}
+  tal cual                 n= 231 gana 34% · R bruto +0.00 · R neto -0.13 (±0.08) · mitades -0.19/-0.07 · nuevos -0.03 · azar -0.10, le gana al 20% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n= 139 gana 36% · R bruto -0.01 · R neto -0.14 (±0.09) · mitades -0.18/-0.09 · nuevos +0.02 · NO: R>0, mitades, sin 3 mejores
+  solo LONG (CALL)         n= 126 gana 33% · R bruto -0.01 · R neto -0.15 (±0.09) · mitades -0.19/-0.11 · nuevos -0.15 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 105 gana 36% · R bruto +0.01 · R neto -0.11 (±0.14) · mitades -0.19/-0.02 · nuevos +0.15 · NO: R>0, mitades, sin 3 mejores
+
+== BTC 4h-mes RUPTURA · stop mediano 2.9% · {'FINAL': 68, 'ENTRADA': 53, 'FALLIDA': 119, 'STOP': 20, 'TIEMPO': 2}
+  tal cual                 n= 262 gana 35% · R bruto -0.00 · R neto -0.12 (±0.07) · mitades -0.09/-0.16 · nuevos -0.20 · azar -0.11, le gana al 40% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n=0 POCOS DATOS
+  solo LONG (CALL)         n= 135 gana 32% · R bruto -0.03 · R neto -0.18 (±0.10) · mitades -0.17/-0.18 · nuevos -0.22 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 127 gana 39% · R bruto +0.03 · R neto -0.07 (±0.10) · mitades +0.01/-0.15 · nuevos -0.17 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== BTC 4h-mes MIXTO_RET · stop mediano 3.0% · {'FALLIDA': 96, 'ENTRADA': 40, 'FINAL': 49, 'STOP': 8, 'TIEMPO': 1}
+  tal cual                 n= 194 gana 35% · R bruto -0.01 · R neto -0.13 (±0.09) · mitades -0.17/-0.09 · nuevos -0.02 · azar -0.11, le gana al 30% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n= 105 gana 41% · R bruto +0.04 · R neto -0.08 (±0.12) · mitades -0.11/-0.06 · nuevos -0.00 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo LONG (CALL)         n= 106 gana 30% · R bruto -0.03 · R neto -0.17 (±0.11) · mitades -0.18/-0.16 · nuevos -0.11 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n=  88 gana 41% · R bruto +0.03 · R neto -0.08 (±0.15) · mitades -0.11/-0.05 · nuevos -0.03 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== ETH 1h-dia RUPTURA · stop mediano 1.7% · {'FINAL': 272, 'FALLIDA': 399, 'ENTRADA': 236, 'STOP': 47, 'TIEMPO': 5}
+  tal cual                 n= 959 gana 35% · R bruto +0.08 · R neto -0.12 (±0.04) · mitades -0.12/-0.11 · nuevos -0.09 · azar -0.15, le gana al 95% · NO: R>0, mitades, nuevos, sin 3 mejores
+  con filtro A+B           n=0 POCOS DATOS
+  solo LONG (CALL)         n= 490 gana 34% · R bruto +0.06 · R neto -0.15 (±0.06) · mitades -0.13/-0.16 · nuevos -0.14 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 469 gana 36% · R bruto +0.10 · R neto -0.08 (±0.06) · mitades -0.12/-0.05 · nuevos -0.04 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== ETH 1h-dia MIXTO_RET · stop mediano 1.8% · {'FALLIDA': 598, 'ENTRADA': 279, 'STOP': 55, 'FINAL': 296, 'TIEMPO': 8}
+  tal cual                 n=1236 gana 31% · R bruto +0.02 · R neto -0.18 (±0.04) · mitades -0.21/-0.16 · nuevos -0.18 · azar -0.16, le gana al 10% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n= 726 gana 30% · R bruto +0.03 · R neto -0.18 (±0.04) · mitades -0.21/-0.14 · nuevos -0.18 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo LONG (CALL)         n= 639 gana 32% · R bruto +0.05 · R neto -0.16 (±0.05) · mitades -0.19/-0.12 · nuevos -0.15 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 597 gana 29% · R bruto -0.01 · R neto -0.21 (±0.05) · mitades -0.23/-0.18 · nuevos -0.21 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== ETH 1h-sem RUPTURA · stop mediano 1.7% · {'FINAL': 246, 'FALLIDA': 403, 'TIEMPO': 5, 'STOP': 52, 'ENTRADA': 220}
+  tal cual                 n= 926 gana 35% · R bruto +0.06 · R neto -0.13 (±0.04) · mitades -0.12/-0.14 · nuevos -0.12 · azar -0.16, le gana al 90% · NO: R>0, mitades, nuevos, sin 3 mejores
+  con filtro A+B           n=0 POCOS DATOS
+  solo LONG (CALL)         n= 460 gana 35% · R bruto +0.05 · R neto -0.16 (±0.06) · mitades -0.13/-0.18 · nuevos -0.18 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 466 gana 35% · R bruto +0.07 · R neto -0.11 (±0.06) · mitades -0.11/-0.10 · nuevos -0.07 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== ETH 1h-sem MIXTO_RET · stop mediano 1.8% · {'FALLIDA': 428, 'FINAL': 213, 'ENTRADA': 198, 'STOP': 36, 'TIEMPO': 5}
+  tal cual                 n= 880 gana 31% · R bruto +0.01 · R neto -0.18 (±0.04) · mitades -0.19/-0.16 · nuevos -0.19 · azar -0.17, le gana al 45% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n= 471 gana 33% · R bruto +0.05 · R neto -0.14 (±0.05) · mitades -0.19/-0.10 · nuevos -0.12 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo LONG (CALL)         n= 455 gana 32% · R bruto +0.01 · R neto -0.19 (±0.06) · mitades -0.24/-0.14 · nuevos -0.13 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 425 gana 30% · R bruto +0.01 · R neto -0.16 (±0.06) · mitades -0.15/-0.18 · nuevos -0.23 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== ETH 4h-sem RUPTURA · stop mediano 3.4% · {'STOP': 19, 'FINAL': 75, 'TIEMPO': 1, 'ENTRADA': 67, 'FALLIDA': 121}
+  tal cual                 n= 283 gana 37% · R bruto +0.04 · R neto -0.07 (±0.07) · mitades -0.06/-0.08 · nuevos -0.12 · azar -0.10, le gana al 75% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n=0 POCOS DATOS
+  solo LONG (CALL)         n= 136 gana 39% · R bruto +0.05 · R neto -0.08 (±0.11) · mitades -0.06/-0.10 · nuevos -0.12 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 147 gana 36% · R bruto +0.03 · R neto -0.07 (±0.10) · mitades -0.07/-0.06 · nuevos -0.13 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== ETH 4h-sem MIXTO_RET · stop mediano 3.8% · {'FALLIDA': 110, 'FINAL': 70, 'ENTRADA': 70, 'STOP': 6}
+  tal cual                 n= 256 gana 38% · R bruto +0.07 · R neto -0.05 (±0.08) · mitades -0.09/-0.00 · nuevos -0.01 · azar -0.08, le gana al 80% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n= 156 gana 37% · R bruto +0.07 · R neto -0.05 (±0.09) · mitades -0.04/-0.05 · nuevos -0.04 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo LONG (CALL)         n= 125 gana 41% · R bruto +0.09 · R neto -0.03 (±0.11) · mitades -0.10/+0.04 · nuevos +0.07 · NO: R>0, mitades, sin 3 mejores
+  solo SHORT (PUT)         n= 131 gana 36% · R bruto +0.04 · R neto -0.06 (±0.11) · mitades -0.07/-0.06 · nuevos -0.03 · NO: R>0, mitades, nuevos, sin 3 mejores
+
+== ETH 4h-mes RUPTURA · stop mediano 3.6% · {'TIEMPO': 2, 'ENTRADA': 59, 'FALLIDA': 109, 'FINAL': 62, 'STOP': 14}
+  tal cual                 n= 246 gana 36% · R bruto +0.08 · R neto -0.03 (±0.11) · mitades -0.03/-0.02 · nuevos -0.00 · azar -0.07, le gana al 80% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n=0 POCOS DATOS
+  solo LONG (CALL)         n= 112 gana 35% · R bruto +0.11 · R neto -0.03 (±0.19) · mitades +0.03/-0.08 · nuevos -0.04 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 134 gana 37% · R bruto +0.07 · R neto -0.03 (±0.11) · mitades -0.07/+0.01 · nuevos +0.01 · NO: R>0, mitades, sin 3 mejores
+
+== ETH 4h-mes MIXTO_RET · stop mediano 3.9% · {'FALLIDA': 100, 'ENTRADA': 60, 'FINAL': 46, 'STOP': 9, 'TIEMPO': 2}
+  tal cual                 n= 217 gana 34% · R bruto +0.01 · R neto -0.11 (±0.09) · mitades -0.14/-0.08 · nuevos -0.13 · azar -0.09, le gana al 20% · NO: R>0, mitades, nuevos, sin 3 mejores, azar
+  con filtro A+B           n= 121 gana 34% · R bruto +0.01 · R neto -0.12 (±0.10) · mitades -0.14/-0.09 · nuevos -0.13 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo LONG (CALL)         n= 107 gana 34% · R bruto +0.03 · R neto -0.11 (±0.12) · mitades -0.11/-0.10 · nuevos -0.11 · NO: R>0, mitades, nuevos, sin 3 mejores
+  solo SHORT (PUT)         n= 110 gana 35% · R bruto -0.02 · R neto -0.11 (±0.12) · mitades -0.17/-0.06 · nuevos -0.10 · NO: R>0, mitades, nuevos, sin 3 mejores

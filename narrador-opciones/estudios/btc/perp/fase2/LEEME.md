@@ -11,3 +11,7 @@ Costos nivel 0: maker 2 pb, taker 12 pb por lado (+3 pb de deslizamiento en los 
    Un año cualquiera: 29 % de años perdedores. BTC estuvo 995 días bajo su máximo.
 Veredicto: M queda como CANDIDATA para papel, no para dinero real. Sin aprobar ni construir nada todavía.
 Datos: /root/analisis_perp_btc (velas_1h_26dic.csv, velas_1h_eth_26dic.csv, seg/).
+5. `gatillos_lento.py` (26-dic, pedido de Orlando): lógica de los gatillos del motor en velas de 1 h y 4 h, 5 años, costos Kalshi,
+   niveles de día/semana/mes. NO PASA en ninguna de las 8 versiones de BTC (R bruto −0.01 a +0.05; neto −0.12 a −0.25) ni en las 8 de ETH
+   (neto −0.03 a −0.18). Bruto ≈ 0 = igual que dirección al azar: el problema es la señal, no solo la comisión. A+B tampoco ayuda.
+   Límite: sin GEX, delta de agresores ni ORB; la salida se mide con las velas de la propia versión (stop primero).
