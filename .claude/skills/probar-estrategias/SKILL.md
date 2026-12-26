@@ -30,7 +30,8 @@ en solo lectura: agregar `&immutable=1`).
    Correr: `docker exec opciones-lab-1 python banco.py --probar <receta>` (o en el host con `LAB_VELAS=` y `NARRADOR_DB=`).
 3. **Medir en R** (R = distancia entrada–stop): stop por toque; si una vela toca stop y objetivo, cuenta stop; costo `LAB_COSTO_R` (0.10 R) restado a cada operación.
 4. **El examen** (lo aplica `examen()`): n ≥ 30 · R medio > 0 con costo · positivo en la 1ª y 2ª mitad del período ·
-   positivo en los días nuevos (último 30 %) · mejor que el azar (misma entrada y stop, dirección al azar).
+   positivo en los días nuevos (último 30 %) · mejor que el azar (misma entrada y stop, dirección al azar) ·
+   R medio > 0 al quitar los 3 mejores días (`sin_mejores`).
 5. **Por ticker**: mostrarlo siempre, pero avisar que elegir tickers con los mismos datos infla el resultado.
 6. **Comparar con lo que ya existe**: el motor (registro), la ruptura de premercado (`premercado_motor`), order blocks del motor.
 

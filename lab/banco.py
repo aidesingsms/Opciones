@@ -6,8 +6,8 @@ Datos (se unen y se deduplican por minuto):
   - /app/datos/velas/<TK>_5all.json   5 min con premercado (Tradier, semilla)
   - /fuentes/narrador/narrador_opciones.db, tabla barras_v: 1 min con premercado y volumen que el Narrador guarda cada día
 Estrategias = recetas (dicts) con bloques fijos; la IA semanal solo podrá escribir recetas, nunca código.
-Examen (igual para todas): n mínimo, R medio con costo, 1R/2R, las dos mitades del período, días nuevos (último 30 %)
-y comparación contra el azar (misma entrada y stop, dirección al azar).
+Examen (igual para todas): n mínimo, R medio con costo, 1R/2R, las dos mitades del período, días nuevos (último 30 %),
+comparación contra el azar (misma entrada y stop, dirección al azar) y R medio sin los 3 mejores días.
 
 v2: recetas "generica" (bloques fijos: series, condiciones, stop, objetivo, salida) que la IA semanal puede escribir;
 validar() las revisa antes de probarlas. Ver RECETA_GENERICA_DOC.
@@ -23,6 +23,7 @@ VELAS = os.environ.get("LAB_VELAS", "/app/datos/velas")
 NARR = os.environ.get("NARRADOR_DB", "/fuentes/narrador/narrador_opciones.db")
 COSTO_R = float(os.environ.get("LAB_COSTO_R", "0.10"))
 N_MIN = 30
+N_MEJORES_DIAS = 3  # sin-mejores v1: el R medio debe seguir > 0 al quitar estos días (los de más R total)
 TKS = ["SPY", "QQQ", "IWM", "TSLA", "NVDA", "SPCX", "AAPL", "AMZN", "GOOGL", "MSFT", "META", "AMD", "MRVL", "MSTR", "PLTR", "MU"]
 
 
@@ -377,6 +378,15 @@ def probar(nombre, rec=None, tks=None, desde=None, solo_ops=False):
     return ops if solo_ops else examen(nombre, rec, ops)
 
 
+def r_sin_mejores_dias(ops, k=N_MEJORES_DIAS):
+    """R medio al quitar los k días con más R total; None si no quedan operaciones."""
+    por_dia = defaultdict(float)
+    for o in ops: por_dia[o["dia"]] += o["r"]
+    mejores = set(sorted(por_dia, key=por_dia.get, reverse=True)[:k])
+    resto = [o["r"] for o in ops if o["dia"] not in mejores]
+    return round(st.mean(resto), 3) if resto else None
+
+
 def examen(nombre, rec, ops):
     out = {"nombre": nombre, "descripcion": rec.get("descripcion", ""), "n": len(ops), "costo_R": COSTO_R}
     if len(ops) < N_MIN:
@@ -386,13 +396,15 @@ def examen(nombre, rec, ops):
     a, b = [o for o in ops if o["dia"] < mitad], [o for o in ops if o["dia"] >= mitad]
     nuevos = [o for o in ops if o["dia"] >= corte]; az = [o["azar"] for o in ops if o["azar"] is not None]
     out.update(dias=len(dias_), r_medio=med(ops), gana=round(sum(o["r"] > 0 for o in ops) / len(ops), 3), mitad1=med(a), mitad2=med(b),
-               nuevos=med(nuevos), azar=round(st.mean(az), 3) if az else None,
+               nuevos=med(nuevos), sin_mejores=r_sin_mejores_dias(ops), azar=round(st.mean(az), 3) if az else None,
                por_ticker={tk: {"n": len(L), "r": med(L)} for tk in TKS if (L := [o for o in ops if o["tk"] == tk])})
-    pasa = out["r_medio"] > 0 and out["mitad1"] > 0 and out["mitad2"] > 0 and (out["nuevos"] or 0) > 0 and (out["azar"] is None or out["r_medio"] > out["azar"])
+    pasa = out["r_medio"] > 0 and out["mitad1"] > 0 and out["mitad2"] > 0 and (out["nuevos"] or 0) > 0 and (out["azar"] is None or out["r_medio"] > out["azar"]) \
+        and (out["sin_mejores"] or 0) > 0
     out["veredicto"] = "PASA" if pasa else "NO PASA"
-    out["motivo"] = "positiva en las dos mitades, en días nuevos y mejor que el azar, con costo" if pasa else \
+    out["motivo"] = "positiva en las dos mitades, en días nuevos, sin sus 3 mejores días y mejor que el azar, con costo" if pasa else \
         "; ".join(x for x in ["R medio ≤ 0" if out["r_medio"] <= 0 else "", "1ª mitad ≤ 0" if out["mitad1"] <= 0 else "",
                               "2ª mitad ≤ 0" if out["mitad2"] <= 0 else "", "días nuevos ≤ 0" if (out["nuevos"] or 0) <= 0 else "",
+                              f"sin sus {N_MEJORES_DIAS} mejores días ≤ 0" if (out["sin_mejores"] or 0) <= 0 else "",
                               "no le gana al azar" if out["azar"] is not None and out["r_medio"] <= out["azar"] else ""] if x)
     return out
 
@@ -401,7 +413,8 @@ def imprimir(r):
     print(f"\n=== {r['nombre']} · {r['veredicto']} ===\n  {r['descripcion']}\n  {r['motivo']}")
     if "r_medio" in r:
         print(f"  n={r['n']} · {r['dias']} días · R medio (con costo {r['costo_R']}R) {r['r_medio']:+.3f} · gana {r['gana']:.0%} · "
-              f"mitades {r['mitad1']:+.3f} / {r['mitad2']:+.3f} · días nuevos {r['nuevos']:+.3f} · azar {r['azar']:+.3f}")
+              f"mitades {r['mitad1']:+.3f} / {r['mitad2']:+.3f} · días nuevos {r['nuevos']:+.3f} · azar {r['azar']:+.3f} · "
+              f"sin {N_MEJORES_DIAS} mejores días {r['sin_mejores'] if r['sin_mejores'] is not None else '—'}")
         for tk, v in sorted(r["por_ticker"].items(), key=lambda x: -x[1]["r"]):
             print(f"    {tk:<6} n={v['n']:>3} R {v['r']:+.3f}")
 
