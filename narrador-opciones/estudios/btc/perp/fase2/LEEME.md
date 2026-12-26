@@ -15,3 +15,8 @@ Datos: /root/analisis_perp_btc (velas_1h_26dic.csv, velas_1h_eth_26dic.csv, seg/
    niveles de día/semana/mes. NO PASA en ninguna de las 8 versiones de BTC (R bruto −0.01 a +0.05; neto −0.12 a −0.25) ni en las 8 de ETH
    (neto −0.03 a −0.18). Bruto ≈ 0 = igual que dirección al azar: el problema es la señal, no solo la comisión. A+B tampoco ayuda.
    Límite: sin GEX, delta de agresores ni ORB; la salida se mide con las velas de la propia versión (stop primero).
+6. `ideas_red.py` (26-dic): ideas publicadas, una sola versión de cada una. NINGUNA pasa en BTC y ETH con costo de tomar precio:
+   21–23 UTC (bruto 4 pb/op), máximo de 10 días (+6.7 % con límite, −2.4 % tomando), mínimo de 10 días, bolsa cerrada, fin de semana (2),
+   caída ≥ 3 % en 1 h (+3 % BTC, −10 % ETH; los umbrales vecinos dan negativo), primera media hora → última (bruto < 0).
+7. `funding_kalshi.py`: SHORT en el perpetuo + BTC al contado (sin dirección). Funding de BTC +8.5 %/año desde el 3-jun pero +2.2 % en los
+   últimos 30 días y +0.6 % en 7; neto ≈ +5.7 %/año sobre el dinero total en 205 días, hoy ≈ +1.5 %. No compensa ahora; vigilar.

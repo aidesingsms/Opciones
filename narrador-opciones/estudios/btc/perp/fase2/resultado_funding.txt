@@ -1,0 +1,16 @@
+KXBTCPERP        pago cada 8 h · desde 03-Jun · total  +8.5 %/año · 90 días  +9.4 · 30 días  +2.2 · 7 días  +0.6
+KXETHPERP        pago cada 8 h · desde 03-Jun · total  -0.7 %/año · 90 días  +0.1 · 30 días  -1.7 · 7 días  +2.3
+KXSOLPERP        pago cada 8 h · desde 03-Jun · total  +1.5 %/año · 90 días  +2.3 · 30 días  +1.1 · 7 días  +3.4
+KXXRPPERP        pago cada 8 h · desde 03-Jun · total  +7.7 %/año · 90 días +13.3 · 30 días +11.9 · 7 días +24.5
+KXGOLDPERP       pago cada 24 h · desde 11-Sep · total  +9.3 %/año · 90 días +10.4 · 30 días  +8.4 · 7 días +11.5
+KXSILVERPERP     pago cada 24 h · desde 11-Sep · total  +7.0 %/año · 90 días  +8.1 · 30 días  +3.5 · 7 días  +4.1
+KXPLATINUMPERP   pago cada 24 h · desde 23-Sep · total  +6.5 %/año · 90 días  +6.1 · 30 días  -0.8 · 7 días  +2.6
+KXPALLADIUMPERP  pago cada 24 h · desde 23-Sep · total  +8.5 %/año · 90 días  +8.9 · 30 días  +2.4 · 7 días +11.9
+KXUS500PERP      pago cada 24 h · desde 06-Oct · total  +2.9 %/año · 90 días  +2.9 · 30 días  +2.1 · 7 días  +3.6
+KXTSLAPERP       pago cada 24 h · desde 05-Nov · total  +2.4 %/año · 90 días  +2.4 · 30 días  +1.3 · 7 días  +4.1
+
+BTC: SHORT en el perpetuo + el mismo monto de BTC al contado, 205 días: funding cobrado +4.79 % del monto
+  entrar y salir tomando precio (12+12 pb) + contado barato (10 pb): neto +4.45 % del monto = +5.7 %/año sobre el dinero total (contado + 40 % de garantía)
+  entrar y salir con límite (2+2 pb) + contado barato (10 pb): neto +4.65 % del monto = +5.9 %/año sobre el dinero total (contado + 40 % de garantía)
+  tomando precio + contado en app cara (120 pb): neto +3.35 % del monto = +4.3 %/año sobre el dinero total (contado + 40 % de garantía)
+  últimos 30 días: +0.18 % del monto = +1.5 %/año sobre el dinero total, antes de comisiones

@@ -1,0 +1,58 @@
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:17: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["4 Bolsa de EE. UU. cerrada, LONG"] = p((et.weekday < 5) & ((et.hour >= 16) | (et.hour < 9)) & ~((et.weekday == 0) & (et.hour < 9)) & ~((et.weekday == 4) & (et.hour >= 16)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:17: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["4 Bolsa de EE. UU. cerrada, LONG"] = p((et.weekday < 5) & ((et.hour >= 16) | (et.hour < 9)) & ~((et.weekday == 0) & (et.hour < 9)) & ~((et.weekday == 4) & (et.hour >= 16)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:17: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["4 Bolsa de EE. UU. cerrada, LONG"] = p((et.weekday < 5) & ((et.hour >= 16) | (et.hour < 9)) & ~((et.weekday == 0) & (et.hour < 9)) & ~((et.weekday == 4) & (et.hour >= 16)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:18: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  vie = dia[dia.index.weekday == 4]; sem = np.sign(vie / dia.shift(5).reindex(vie.index) - 1)     # viernes contra domingo anterior
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:19: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  w = pd.Series(np.nan, i); fs = i.weekday >= 5
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:20: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["5 Fin de semana sigue a la semana"] = pd.Series(np.where(fs, sem.reindex(i.normalize() - pd.to_timedelta(np.where(i.weekday == 5, 1, 2), unit="D")).values, 0), i).fillna(0)
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:21: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["6 Viernes 16 h a lunes 9 h ET, LONG"] = p(((et.weekday == 4) & (et.hour >= 16)) | (et.weekday >= 5) | ((et.weekday == 0) & (et.hour < 9)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:21: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["6 Viernes 16 h a lunes 9 h ET, LONG"] = p(((et.weekday == 4) & (et.hour >= 16)) | (et.weekday >= 5) | ((et.weekday == 0) & (et.hour < 9)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:21: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["6 Viernes 16 h a lunes 9 h ET, LONG"] = p(((et.weekday == 4) & (et.hour >= 16)) | (et.weekday >= 5) | ((et.weekday == 0) & (et.hour < 9)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:17: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["4 Bolsa de EE. UU. cerrada, LONG"] = p((et.weekday < 5) & ((et.hour >= 16) | (et.hour < 9)) & ~((et.weekday == 0) & (et.hour < 9)) & ~((et.weekday == 4) & (et.hour >= 16)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:17: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["4 Bolsa de EE. UU. cerrada, LONG"] = p((et.weekday < 5) & ((et.hour >= 16) | (et.hour < 9)) & ~((et.weekday == 0) & (et.hour < 9)) & ~((et.weekday == 4) & (et.hour >= 16)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:17: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["4 Bolsa de EE. UU. cerrada, LONG"] = p((et.weekday < 5) & ((et.hour >= 16) | (et.hour < 9)) & ~((et.weekday == 0) & (et.hour < 9)) & ~((et.weekday == 4) & (et.hour >= 16)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:18: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  vie = dia[dia.index.weekday == 4]; sem = np.sign(vie / dia.shift(5).reindex(vie.index) - 1)     # viernes contra domingo anterior
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:19: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  w = pd.Series(np.nan, i); fs = i.weekday >= 5
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:20: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["5 Fin de semana sigue a la semana"] = pd.Series(np.where(fs, sem.reindex(i.normalize() - pd.to_timedelta(np.where(i.weekday == 5, 1, 2), unit="D")).values, 0), i).fillna(0)
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:21: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["6 Viernes 16 h a lunes 9 h ET, LONG"] = p(((et.weekday == 4) & (et.hour >= 16)) | (et.weekday >= 5) | ((et.weekday == 0) & (et.hour < 9)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:21: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["6 Viernes 16 h a lunes 9 h ET, LONG"] = p(((et.weekday == 4) & (et.hour >= 16)) | (et.weekday >= 5) | ((et.weekday == 0) & (et.hour < 9)))
+/opt/opciones/narrador-opciones/estudios/btc/perp/fase2/ideas_red.py:21: Pandas4Warning: DatetimeIndex.weekday is deprecated and will be removed in a future version. Use DatetimeIndex.day_of_week instead.
+  S["6 Viernes 16 h a lunes 9 h ET, LONG"] = p(((et.weekday == 4) & (et.hour >= 16)) | (et.weekday >= 5) | ((et.weekday == 0) & (et.hour < 9)))
+
+== BTC · 2021-10-09 a 2026-12-26 · mantener -1.8 %/año
+1 Horas 21–23 UTC, LONG              ops  1904 · bruto/op   +4.0 pb · %/año límite   -1.3 · tomando  -61.8 · caída  -33% · mitades -2/-0 · t -0.02 · gana al azar 98% · 22:-25 23:+8 24:+26 25:+16 26:-23
+2 Máximo de 10 días, LONG 1 día      ops   178 · bruto/op  +28.8 pb · %/año límite   +6.7 · tomando   -2.4 · caída  -26% · mitades +9/+4 · t +0.95 · gana al azar 88% · 22:-16 23:+36 24:+21 25:-3 26:+0
+3 Mínimo de 10 días, LONG 1 día      ops   173 · bruto/op  -17.4 pb · %/año límite   -9.9 · tomando  -17.3 · caída  -55% · mitades -4/-16 · t -0.61 · gana al azar 18% · 22:-32 23:-3 24:+14 25:+8 26:-34
+4 Bolsa de EE. UU. cerrada, LONG     ops  1088 · bruto/op   +6.7 pb · %/año límite   +0.7 · tomando  -41.5 · caída  -56% · mitades +10/-8 · t +0.41 · gana al azar 78% · 22:-17 23:+47 24:+72 25:+8 26:-47
+5 Fin de semana sigue a la semana    ops   272 · bruto/op   -6.7 pb · %/año límite   -7.4 · tomando  -19.1 · caída  -43% · mitades -15/+1 · t -0.68 · gana al azar 50% · 22:-8 23:-15 24:+2 25:-14 26:+11
+6 Viernes 16 h a lunes 9 h ET, LONG  ops   272 · bruto/op   +9.6 pb · %/año límite   -0.4 · tomando  -13.1 · caída  -49% · mitades +2/-3 · t +0.26 · gana al azar 58% · 22:-42 23:+31 24:+10 25:+1 26:+6
+7 Caída ≥ 3 % en 1 h, LONG 24 h      ops    60 · bruto/op  +71.2 pb · %/año límite   +6.1 · tomando   +3.0 · caída  -26% · mitades +4/+9 · t +0.97 · gana al azar 94% · 22:-3 23:+14 24:-1 25:+20 26:+6
+
+== ETH · 2021-10-09 a 2026-12-26 · mantener -14.6 %/año
+1 Horas 21–23 UTC, LONG              ops  1904 · bruto/op   +4.8 pb · %/año límite   +0.8 · tomando  -61.0 · caída  -47% · mitades -8/+11 · t +0.33 · gana al azar 95% · 22:-38 23:+5 24:+45 25:+40 26:-25
+2 Máximo de 10 días, LONG 1 día      ops   166 · bruto/op  +25.4 pb · %/año límite   +3.9 · tomando   -4.4 · caída  -43% · mitades -4/+13 · t +0.63 · gana al azar 84% · 22:-7 23:+4 24:+11 25:+11 26:+16
+3 Mínimo de 10 días, LONG 1 día      ops   155 · bruto/op  -11.0 pb · %/año límite  -10.2 · tomando  -16.9 · caída  -57% · mitades -2/-18 · t -0.29 · gana al azar 26% · 22:-27 23:+11 24:-5 25:+3 26:-34
+4 Bolsa de EE. UU. cerrada, LONG     ops  1088 · bruto/op  +13.6 pb · %/año límite  +12.3 · tomando  -34.7 · caída  -61% · mitades +18/+7 · t +1.10 · gana al azar 100% · 22:-14 23:+48 24:+62 25:+100 26:-55
+5 Fin de semana sigue a la semana    ops   272 · bruto/op   +0.2 pb · %/año límite   -5.9 · tomando  -17.8 · caída  -43% · mitades -5/-7 · t -0.16 · gana al azar 51% · 22:+11 23:-10 24:+23 25:-39 26:+10
+6 Viernes 16 h a lunes 9 h ET, LONG  ops   272 · bruto/op   -2.2 pb · %/año límite   -9.3 · tomando  -20.8 · caída  -65% · mitades -13/-5 · t -0.21 · gana al azar 58% · 22:-53 23:+10 24:+25 25:-17 26:+9
+7 Caída ≥ 3 % en 1 h, LONG 24 h      ops   113 · bruto/op   +2.4 pb · %/año límite   -4.8 · tomando  -10.0 · caída  -62% · mitades -12/+3 · t -0.03 · gana al azar 35% · 22:-55 23:+15 24:+5 25:+15 26:+3
+
+== 8 Primera media hora predice la última · BTC 15 min 2023-12-18 a 2026-06-15
+   día UTC          n=909 · bruto -1.22 pb/op (t -1.32) · cuesta 4 pb con límite, 30 pb tomando
+   sesión EE. UU.   n=649 · bruto -0.49 pb/op (t -0.30) · cuesta 4 pb con límite, 30 pb tomando
