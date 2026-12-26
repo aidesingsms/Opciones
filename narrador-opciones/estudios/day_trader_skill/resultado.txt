@@ -1,0 +1,6 @@
+CALL (la skill)  objetivo 1R · NO PASA · n=331 · 36 días (2026-11-02 a 2026-12-24) · gana 47% · R sin costo -0.051 · con costo -0.151 · mitades -0.230/-0.065 · nuevos -0.013 · sin 3 mejores -0.251 · azar -0.061
+CALL (la skill)  objetivo 2R · NO PASA · n=331 · 36 días (2026-11-02 a 2026-12-24) · gana 40% · R sin costo -0.021 · con costo -0.121 · mitades -0.208/-0.027 · nuevos +0.094 · sin 3 mejores -0.247 · azar -0.036
+PUT (espejo)     objetivo 1R · NO PASA · n=354 · 37 días (2026-11-02 a 2026-12-24) · gana 54% · R sin costo +0.094 · con costo -0.006 · mitades +0.156/-0.166 · nuevos -0.045 · sin 3 mejores -0.134 · azar -0.108
+PUT (espejo)     objetivo 2R · NO PASA · n=354 · 37 días (2026-11-02 a 2026-12-24) · gana 46% · R sin costo +0.201 · con costo +0.101 · mitades +0.369/-0.164 · nuevos -0.027 · sin 3 mejores -0.134 · azar -0.050
+CALL y PUT       objetivo 1R · NO PASA · n=685 · 38 días (2026-11-02 a 2026-12-24) · gana 50% · R sin costo +0.024 · con costo -0.076 · mitades -0.065/-0.088 · nuevos -0.030 · sin 3 mejores -0.134 · azar -0.085
+CALL y PUT       objetivo 2R · NO PASA · n=685 · 38 días (2026-11-02 a 2026-12-24) · gana 43% · R sin costo +0.094 · con costo -0.006 · mitades +0.052/-0.067 · nuevos +0.031 · sin 3 mejores -0.106 · azar -0.043
