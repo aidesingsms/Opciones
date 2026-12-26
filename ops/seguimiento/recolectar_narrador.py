@@ -113,6 +113,16 @@ def estado_kalshi():
                           "stop": "STOP vendió" in (r.get("nota") or "")} for r in llenas][-30:]}
 
 
+def estado_flujo() -> dict:
+    """flujo v1: minutos desde que pm-flujo guardó datos por última vez (hora del archivo más nuevo; solo escribe si hay datos)."""
+    carpeta = f"{DATOS}/flujo"
+    sin_datos = {}
+    for tipo in ("trades", "gex"):
+        horas = [os.path.getmtime(f"{carpeta}/{n}") for n in os.listdir(carpeta) if n.startswith(f"{tipo}-")]
+        sin_datos[tipo] = round((time.time() - max(horas)) / 60, 1) if horas else None
+    return sin_datos
+
+
 def acierto(filas):
     n = len(filas)
     w = sum(1 for r in filas if r["resultado"] == "W")
@@ -151,7 +161,7 @@ def sombra_viva():
 
 def main():
     d = {"ts": datetime.now(ET).strftime("%Y-%m-%d %H:%M"), "sombra_seg": sombra_viva()}
-    for clave, fn in (("bot", estado_bot), ("senales", senales), ("kalshi", estado_kalshi)):
+    for clave, fn in (("bot", estado_bot), ("senales", senales), ("kalshi", estado_kalshi), ("flujo", estado_flujo)):
         try:
             d[clave] = fn()
         except Exception as e:  # noqa: BLE001 — se reporta como problema

@@ -18,6 +18,7 @@ ESTADO = "/var/lib/seguimiento-btc/estado.json"
 COMPOSE = "/opt/opciones/docker-compose.yml"
 HORA_DIARIO = 21
 LATIDO_MAX = 180       # s sin latido del bot = colgado
+FLUJO_MAX_MIN = 15         # flujo v1 (26-dic, Orlando): aviso si pm-flujo pasa este tiempo sin guardar datos
 SOMBRA_MAX = 60        # s sin estado de la sombra = caída
 FRENO_N = 20           # llenadas que pide el freno automático del bot
 AVISO_PERDIDA_DIA = 5.0   # aviso-perdida v1 (23-dic, Orlando): solo avisa si un bot pierde más de esto en el día; no detiene nada
@@ -101,6 +102,14 @@ def problemas(d):
     s = d.get("sombra_seg")
     if not isinstance(s, int) or s > SOMBRA_MAX:
         p["sombra"] = f"el Narrador (pm-sombra) no responde ({s})"
+    F = d.get("flujo") or {}   # flujo v1
+    if "error" in F:
+        p["grabador_error"] = f"no pude revisar el grabador de flujo ({F['error']})"
+    else:
+        for tipo, nombre in (("trades", "las operaciones de Coinbase"), ("gex", "el GEX de Deribit")):
+            if tipo in F and (F[tipo] is None or F[tipo] > FLUJO_MAX_MIN):
+                hace = "no hay ningún dato" if F[tipo] is None else f"hace {F[tipo]:.0f} min que no guarda datos"
+                p[f"grabador_{tipo}"] = f"el grabador pm-flujo no está guardando {nombre}: {hace}"
     if "error" in (d.get("senales") or {}):
         p["senales_error"] = f"no pude leer las señales ({d['senales']['error']})"
     return p
@@ -116,10 +125,10 @@ def alertas(d, E):
     P = problemas(d)
     for k, t in P.items():
         if k not in E["alertas"]:
-            msgs.append(f"🔴 BTC Polymarket: {t}")
+            msgs.append(f"🔴 {'BTC datos' if k.startswith('grabador') else 'BTC Polymarket'}: {t}")
     for k in E["alertas"]:
         if k not in P:
-            msgs.append(f"✅ BTC Polymarket: resuelto ({k.replace('_', ' ')})")
+            msgs.append(f"✅ {'BTC datos' if k.startswith('grabador') else 'BTC Polymarket'}: resuelto ({k.replace('_', ' ')})")
     B = d.get("bot") or {}
     nuevas = [x for x in B.get("llenadas", []) if x["pnl"] is not None and x["slug"] not in E["liquidadas"]]
     for x in nuevas:
