@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """kalshi v1 — bot de Kalshi para BTC 15 min (serie KXBTC15M), mismas reglas que el bot de Polymarket.
 
-p: modelo v2 del Narrador con el objetivo que publica Kalshi (precio y velas del Narrador, Coinbase).
+p: modelo v2 del Narrador con el objetivo que publica Kalshi (precio de Coinbase, fuente_cb.py; velas del Narrador).
 Entra cuando la p se bloquea (≥ 0.80 tras el 35 % de la ventana, sin impulso), con precio 0.85–0.93 en el libro real
 (niveles ≥ 1 contrato), ventaja ≥ 0 sobre la calibración de la sombra, ≥ 30 s para el cierre y fuera de las horas
 bloqueadas. Stop real: pérdida ≥ 30 % (salvo los últimos 3 min) o p del lado < 0.50. Límite del día y freno.
@@ -20,6 +20,7 @@ import uuid
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import fuente_cb
 import mercado
 import modelo
 
@@ -341,7 +342,8 @@ def leer_narrador() -> dict:
 
 # ---------------------------------------------------------------- bot
 class Bot:
-    def __init__(self, api=None, leer_estado=leer_narrador, leer_mercado=mercado.mercado_actual):
+    def __init__(self, api=None, leer_estado=leer_narrador, leer_mercado=mercado.mercado_actual, cb=None):
+        self.cb, self.px, self.fuente = cb, None, None   # coinbase v1
         self.api, self.leer_estado, self.leer_mercado = api, leer_estado, leer_mercado
         self.bloqueo = modelo.Bloqueo()
         self.seg, self.hechas = {}, set()
@@ -375,13 +377,17 @@ class Bot:
         m = self.m
         if self.ultimo.startswith(("sin ", "estado del")):
             self.ultimo = f"vigilando {m['ticker']}"
-        self.p_up = modelo.prob_up(E["px"], m["objetivo"], velas, m["fin_ms"] - ahora)
+        V15 = (E.get("ventanas") or {}).get("15") or {}
+        px, fuente = fuente_cb.elegir_precio(E["px"], self.cb.px() if self.cb else None, m["objetivo"], V15, m["fin_ms"])   # coinbase v1
+        if fuente != self.fuente:
+            log.info("precio de BTC: %s", fuente)
+        self.px, self.fuente = px, fuente
+        self.p_up = modelo.prob_up(px, m["objetivo"], velas, m["fin_ms"] - ahora)
         if m["ticker"] not in self.zz:   # zigzag v1: solo se recuerda la ventana actual
             self.zz = {m["ticker"]: {}}
-        registrar_cruce(self.zz[m["ticker"]], ahora / 1000, E["px"], m["objetivo"], C["zigzag_cada_seg"])
+        registrar_cruce(self.zz[m["ticker"]], ahora / 1000, px, m["objetivo"], C["zigzag_cada_seg"])
         if m["ticker"] not in self.sube:   # subida v1: solo se recuerda la ventana actual
             self.sube = {m["ticker"]: []}
-        V15 = (E.get("ventanas") or {}).get("15") or {}
         if V15.get("fin") and abs(V15["fin"] - m["fin_ms"]) < 1000:   # el pm es de la misma ventana
             registrar_lado(self.sube[m["ticker"]], ahora / 1000, V15.get("pm"))
         L = self.bloqueo.actualizar(m["ticker"], m["inicio_ms"], m["fin_ms"], self.p_up, modelo.impulso(velas)[2], ahora)
@@ -639,6 +645,7 @@ class Bot:
         real, abierto = pnl_dia(filas, C["modo"], hoy_et(), C["perdida_desde"])
         d = {"ts": ahora_ms(), "inicio": int(self.inicio * 1000), "modo": C["modo"], "stop_modo": C["stop_modo"], "parado": os.path.exists(PARAR),
              "ticker": (self.m or {}).get("ticker"), "objetivo": (self.m or {}).get("objetivo"), "p_up": round(self.p_up, 4) if self.p_up is not None else None,
+             "px": self.px, "fuente": self.fuente,
              "pnl_hoy": real, "en_juego": abierto, "saldo": self.saldo, "saldo_total": getattr(self, "saldo_total", None), "shard": getattr(self, "shard", SHARD_DEFECTO), "ultimo": self.ultimo, "freno": resumen_freno(filas, C["modo"], C["freno_desde"])}
         dias = resumen_dias(filas, C["modo"], C["capital"])
         hoy = hoy_et()
@@ -669,7 +676,7 @@ def main():
         if st == 200:
             por = saldos_por_shard(d)
             log.info("Saldo por shard: %s · el bot usa el shard %d ($%.2f)", por, SHARD_DEFECTO, por.get(SHARD_DEFECTO, 0.0))
-    b = Bot(api=api)
+    b = Bot(api=api, cb=fuente_cb.Coinbase().iniciar())
     log.info("Bot Kalshi iniciado · modo %s · $%s/op · stop %s · precio %.2f–%.2f", C["modo"].upper(), C["usd_por_op"], C["stop_modo"], C["precio_min"], C["precio_max"])
     avisado = False
     while True:
