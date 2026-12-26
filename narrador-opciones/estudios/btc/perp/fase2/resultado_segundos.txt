@@ -1,0 +1,21 @@
+segundos 508133 válidos 100% spread mediano pb 0.64
+
+1) movimiento medio del perp a favor (pb) cuando la señal está en su 0.1 % / 1 % más extremo · hace falta > 24 tomando, > 4 con límite
+  Coinbase − perp (desvío vs media 5 min)    0.1%  señal 35.3 pb | 1s -0.07 (4/7d) · 5s -0.26 (4/7d) · 15s -0.22 (5/7d) · 60s -0.27 (6/7d) · 300s -0.71 (5/7d) · 900s +5.51 (3/7d)
+  Coinbase − perp (desvío vs media 5 min)    1.0%  señal 11.4 pb | 1s +0.06 (7/7d) · 5s +0.07 (5/7d) · 15s +0.01 (4/7d) · 60s +0.15 (5/7d) · 300s -2.99 (3/7d) · 900s +0.05 (5/7d)
+  BRTI − perp (desvío vs media 5 min)        0.1%  señal 35.7 pb | 1s -0.15 (4/7d) · 5s -0.33 (4/7d) · 15s -0.06 (5/7d) · 60s -0.04 (6/7d) · 300s -0.25 (5/7d) · 900s +4.30 (2/7d)
+  BRTI − perp (desvío vs media 5 min)        1.0%  señal 11.6 pb | 1s +0.06 (5/7d) · 5s +0.05 (5/7d) · 15s +0.04 (4/7d) · 60s +0.32 (5/7d) · 300s -1.75 (5/7d) · 900s +0.54 (5/7d)
+  Coinbase últimos 5 s                       0.1%  señal 26.6 pb | 1s -0.29 (2/7d) · 5s -1.12 (1/7d) · 15s -0.80 (2/7d) · 60s -2.40 (2/7d) · 300s -0.37 (2/7d) · 900s +9.68 (5/7d)
+  Coinbase últimos 5 s                       1.0%  señal 12.4 pb | 1s -0.02 (3/7d) · 5s +0.02 (4/7d) · 15s +0.55 (5/7d) · 60s +0.17 (3/7d) · 300s +0.40 (2/7d) · 900s +1.31 (3/7d)
+  Coinbase últimos 60 s                      0.1%  señal 77.4 pb | 1s -0.35 (0/6d) · 5s -1.89 (0/6d) · 15s -4.72 (1/6d) · 60s -10.15 (2/6d) · 300s -1.71 (1/6d) · 900s +4.20 (2/6d)
+  Coinbase últimos 60 s                      1.0%  señal 42.2 pb | 1s +0.01 (4/7d) · 5s -0.01 (4/7d) · 15s -0.26 (2/7d) · 60s -1.04 (1/7d) · 300s +1.62 (1/7d) · 900s +8.10 (4/7d)
+  perp últimos 60 s                          0.1%  señal 81.1 pb | 1s -0.42 (2/6d) · 5s -1.81 (0/6d) · 15s -4.55 (1/6d) · 60s -9.93 (2/6d) · 300s +0.02 (2/6d) · 900s +4.32 (2/6d)
+  perp últimos 60 s                          1.0%  señal 43.8 pb | 1s -0.00 (4/7d) · 5s +0.01 (4/7d) · 15s -0.17 (2/7d) · 60s -1.26 (2/7d) · 300s +1.38 (1/7d) · 900s +7.50 (4/7d)
+
+2) orden límite al mejor precio, espera 30 s; resultado bruto contra el precio medio (pb), antes de comisión de 2 pb por lado
+  siempre                                    60s: se llena 75% · bruto -1.00 · neto con salida límite -5.00 · días brutos positivos 0/7
+  siempre                                    300s: se llena 75% · bruto -0.98 · neto con salida límite -4.98 · días brutos positivos 0/7
+  siempre                                    900s: se llena 75% · bruto -0.88 · neto con salida límite -4.88 · días brutos positivos 0/7
+  solo con Coinbase a favor (1 % extremo)    60s: se llena 26% · bruto -1.79 · neto con salida límite -5.79 · días brutos positivos 3/7
+  solo con Coinbase a favor (1 % extremo)    300s: se llena 26% · bruto -3.83 · neto con salida límite -7.83 · días brutos positivos 0/7
+  solo con Coinbase a favor (1 % extremo)    900s: se llena 26% · bruto -2.60 · neto con salida límite -6.60 · días brutos positivos 4/7

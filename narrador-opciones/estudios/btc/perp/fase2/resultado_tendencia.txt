@@ -1,0 +1,32 @@
+
+== BTC 2022-03-06 a 2026-12-25
+  mantener sin apalancar %/año   +5.0  Sharpe  0.35  caída  -66.8
+  mantener vol 25 %      %/año   -1.4  Sharpe  0.10  caída  -54.0
+  D LONG y SHORT  %/año   +6.1 (maker  +9.2)  Sharpe  0.42  caída  -26.2  mitades +7.6/+4.6  últ30% +12.5  t 0.91  le gana al placebo 90%  sin 10 mejores días -5.7  giro/año 22x
+      2022:+2 2023:+4 2024:+15 2025:-12 2026:+22
+  D solo LONG     %/año   +4.9 (maker  +6.5)  Sharpe  0.44  caída  -18.8  mitades +11.7/-1.5  últ30% -9.9  t 0.97  le gana al placebo 94%  sin 10 mejores días -4.0  giro/año 12x
+      2022:-3 2023:+18 2024:+29 2025:-9 2026:-6
+  D solo SHORT    %/año   +0.9 (maker  +2.3)  Sharpe  0.13  caída  -39.8  mitades -3.8/+5.9  últ30% +24.8  t 0.29  le gana al placebo 80%  sin 10 mejores días -8.7  giro/año 10x
+      2022:+5 2023:-12 2024:-11 2025:-3 2026:+30
+  M LONG y SHORT  %/año  +11.9 (maker +15.9)  Sharpe  0.63  caída  -24.9  mitades +18.4/+5.6  últ30% +7.4  t 1.38  le gana al placebo 99%  sin 10 mejores días -1.1  giro/año 27x
+      2022:+2 2023:+28 2024:+19 2025:-8 2026:+20
+  M solo LONG     %/año   +8.8 (maker +10.7)  Sharpe  0.65  caída  -15.7  mitades +16.3/+1.8  últ30% -10.4  t 1.42  le gana al placebo 99%  sin 10 mejores días -1.2  giro/año 13x
+      2022:-7 2023:+35 2024:+32 2025:-7 2026:-3
+  M solo SHORT    %/año   +2.8 (maker  +4.6)  Sharpe  0.25  caída  -29.2  mitades +1.9/+3.7  últ30% +19.9  t 0.56  le gana al placebo 88%  sin 10 mejores días -7.9  giro/año 14x
+      2022:+10 2023:-5 2024:-10 2025:-1 2026:+23
+
+== ETH 2022-03-06 a 2026-12-25
+  mantener sin apalancar %/año  -10.2  Sharpe  0.18  caída  -72.5
+  mantener vol 25 %      %/año   -4.9  Sharpe -0.03  caída  -49.3
+  D LONG y SHORT  %/año  +10.4 (maker +12.5)  Sharpe  0.65  caída  -25.2  mitades +5.9/+15.0  últ30% +22.3  t 1.43  le gana al placebo 98%  sin 10 mejores días -1.3  giro/año 15x
+      2022:+4 2023:-5 2024:+15 2025:+13 2026:+26
+  D solo LONG     %/año   +3.2 (maker  +4.2)  Sharpe  0.35  caída  -14.9  mitades +3.9/+2.6  últ30% -0.1  t 0.76  le gana al placebo 87%  sin 10 mejores días -4.0  giro/año 7x
+      2022:-2 2023:-4 2024:+20 2025:+8 2026:-5
+  D solo SHORT    %/año   +6.2 (maker  +7.2)  Sharpe  0.51  caída  -22.2  mitades +1.2/+11.4  últ30% +21.4  t 1.11  le gana al placebo 98%  sin 10 mejores días -4.3  giro/año 7x
+      2022:+5 2023:-1 2024:-6 2025:+3 2026:+32
+  M LONG y SHORT  %/año   +8.2 (maker +11.1)  Sharpe  0.48  caída  -32.4  mitades +1.0/+16.0  últ30% +23.5  t 1.06  le gana al placebo 94%  sin 10 mejores días -3.9  giro/año 20x
+      2022:+7 2023:-7 2024:-2 2025:+17 2026:+28
+  M solo LONG     %/año   +2.1 (maker  +3.5)  Sharpe  0.22  caída  -20.9  mitades +0.5/+3.8  últ30% +0.8  t 0.48  le gana al placebo 81%  sin 10 mejores días -7.0  giro/año 10x
+      2022:-8 2023:+2 2024:+10 2025:+11 2026:-3
+  M solo SHORT    %/año   +5.3 (maker  +6.7)  Sharpe  0.41  caída  -30.3  mitades -0.5/+11.5  últ30% +22.5  t 0.90  le gana al placebo 94%  sin 10 mejores días -5.3  giro/año 10x
+      2022:+13 2023:-8 2024:-11 2025:+5 2026:+32
