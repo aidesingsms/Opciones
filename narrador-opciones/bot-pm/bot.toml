@@ -2,7 +2,7 @@
 modo = "real"                 # "real" envía órdenes · "preview" solo las arma
 activos = ["BTC"]
 ventanas = [15]               # v5: solo 15m (en 5m el margen desaparece al pagar para llenar)
-usd_por_op = 2.0              # 23-dic (Orlando, modo aprendizaje): 2 USD por operación; antes 5
+usd_por_op = 5.0              # 26-dic (Orlando): 5 USD por operación, igual que Kalshi; antes 2
 perdida_max_dia = 1000000.0    # 21-dic (Orlando): sin límite diario (monitorear); antes 50
 perdida_desde = "2026-12-17 16:34:17"   # 17-dic (Orlando): reinicio de contadores; antes 2026-12-16 18:52:51
 precio_max = 0.93             # v5: arriba de 0.93 no queda margen
