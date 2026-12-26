@@ -5,6 +5,7 @@ import logging
 import os
 import sqlite3
 import urllib.request
+from contextlib import closing
 from datetime import timedelta
 
 import reglas as R
@@ -29,11 +30,11 @@ class Vigia:
         sql = ("select d.id decision_id, d.ts, d.gatillo_id, d.ticker, d.direccion, d.conviccion_final, "
                "c.entrada, c.stop, c.riesgo from decisiones d left join corredor c on c.gatillo_id = d.gatillo_id "
                "where d.tipo='SENAL' and d.enviado=1 and d.aprobada=1 and d.ts >= ? order by d.id")
-        with self._con() as con:
+        with closing(self._con()) as con:
             return [dict(r) for r in con.execute(sql, (ts_minimo,))]
 
     def corredor(self, gatillo_id):
-        with self._con() as con:
+        with closing(self._con()) as con:
             r = con.execute("select estado, stop, trail, motivo from corredor where gatillo_id=?", (gatillo_id,)).fetchone()
         return dict(r) if r else None
 
