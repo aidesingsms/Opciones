@@ -259,6 +259,7 @@ def estado_api():
                 "hoy": resumen([(m, p) for r, m, p in G if r["dia"] == hoy]), "semana": resumen([(m, p) for r, m, p in G if r["dia"] >= lunes]),
                 "total": resumen([(m, p) for r, m, p in G]), "desde": todas[0]["dia"] if todas else None,
                 "dias": [{"dia": d, **resumen(v)} for d, v in sorted(dias.items())[-20:]], "posiciones": list(reversed(pos)),
+                "apertura": apertura_api(G, pos, hoy, lunes),   # academy-radar v1
                 "plan": plan_api(todas, G, hoy, lunes, n.isoformat(timespec="seconds")),   # plan-1230 v1
                 "capital_hoy": capital([r for r, _, _ in G if r["dia"] == hoy], n.isoformat(timespec="seconds")) if any(r["dia"] == hoy for r, _, _ in G) else None,
                 "por_ticker": sorted(({"tk": tk, **resumen([(m, p) for r, m, p in G if r["tk"] == tk])} for tk in {r["tk"] for r, _, _ in G}),
@@ -266,6 +267,14 @@ def estado_api():
                 "reglas": "1 contrato por gatillo · vencimiento más próximo · strike más cercano · compra al ask, vende al bid · papel"}
     finally:
         c.close()
+
+
+def apertura_api(G, pos, hoy, lunes):
+    """Solo las rupturas del premercado (9:30–9:45), que son las que siguen en CallPut Academy. academy-radar v1"""
+    A = [(r, m, p) for r, m, p in G if r["modo"] == "PREMERCADO"]
+    return {"hoy": resumen([(m, p) for r, m, p in A if r["dia"] == hoy]), "semana": resumen([(m, p) for r, m, p in A if r["dia"] >= lunes]),
+            "total": resumen([(m, p) for r, m, p in A]), "desde": A[0][0]["dia"] if A else None,
+            "posiciones": [x for x in reversed(pos) if x["modo"] == "PREMERCADO"]}
 
 
 # ---------------------------------------------------------------- plan-1230 v1: cuenta "Plan 12:30" (filtro de las mismas posiciones)

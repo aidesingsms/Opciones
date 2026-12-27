@@ -60,6 +60,7 @@ class Registro(unittest.TestCase):
         papel.actualizar(self.c, "x", dict(S), self.B, abierta, ["SPY"], T0 + 245, self.pedir, print)
         r = papel.resumen(self.c)
         self.assertEqual((r["nueva"]["n"], r["filas"][0]["contrato"], r["filas"][0]["pasa"]), (0, "SPY100", 1))
+        self.assertEqual((r["filas"][0]["maximo"], r["filas"][0]["nivel"]), (3.0, 102.25), "abierta: ya protege el 75 % de +3")
         cerrada = abierta + minutos([(0, 0, 0, 0), (102.9, 102.9, 102, 102)])[1:]
         papel.actualizar(self.c, "x", {**S, "resultado": "SALIDA", "r": 2.0, "t_fin": T0 + 300}, self.B, cerrada, ["SPY"], T0 + 305, self.pedir, print)
         r = papel.resumen(self.c)

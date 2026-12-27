@@ -58,6 +58,7 @@
   <section class="card"><h2>🎙️ Narrador de la señal</h2><div id="narr"><p class="mu">Elige una señal en la tabla o un ticker con señal.</p></div></section>
   <section class="card full"><h2>Señales del día <span class="sub" id="resumen"></span></h2><div class="tabla" id="tabla"></div></section>
   <section class="card full"><h2>🧪 Prueba en papel <span class="sub" id="papelSub">radar de hoy vs versión nueva</span></h2><div class="tabla" id="papel"></div></section>
+  <section class="card full"><h2>🎯 Gatillos y apertura en papel <span class="sub" id="gatSub">1 contrato por gatillo del motor</span></h2><div class="tabla" id="gat"></div></section>
   <section class="card full"><details><summary class="sub">Reglas (las mismas del indicador «Ruptura 3m + Confirmación» de TradingView)</summary><ul>
     <li>Vela de 3 min que cierra fuera del rango de las 10 anteriores y fuera de la banda de Bollinger (15, 2), del color de la ruptura.</li>
     <li>Volumen ≥ 1.5× la media de 20 velas; ruptura entre 0.5 y 1 ATR (más es perseguir); EMAs 9/21/50 y VWAP a favor; sin order block contrario a menos de 0.75 ATR.</li>
@@ -227,6 +228,23 @@
     } catch (e) { $('papelSub').textContent = 'no se pudo cargar la prueba en papel'; }
   }
   papel(); setInterval(papel, 60000);
+  // ---------- gatillos en papel (gatillos-papel v1): antes estaban en CallPut Academy ----------
+  async function gatillos() {
+    try {
+      const r = await fetch(BASE + '/api/gatillos-papel', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const g = await r.json(), col = (x) => x > 0 ? 'up' : x < 0 ? 'dn' : 'mu', usd = (x) => x == null ? '—' : (x < 0 ? '−' : '+') + 'US$' + Math.abs(x).toFixed(0);
+      const hm = (s) => s ? String(s).slice(11, 16) : '—', c = (x) => '<td class="' + col(x) + '">' + usd(x) + '</td>', gan = (x) => x.n ? Math.round(x.ganadoras / x.n * 100) + ' %' : '—';
+      $('gatSub').textContent = '1 contrato por gatillo del motor · primas reales de Tradier (ask al entrar, bid al salir) · sin comisión · desde ' + (g.desde || 'hoy');
+      const fila = (n, x) => '<tr><td>' + n + '</td><td>' + x.motor.n + '</td>' + c(x.motor.usd) + '<td>' + gan(x.motor) + '</td>' + c(x.parcial.usd) + '<td>' + gan(x.parcial) + '</td></tr>';
+      const cab = '<th>Operaciones</th><th>Salida del motor</th><th>Ganan</th><th>Venta en la parcial</th><th>Ganan</th></tr>';
+      $('gat').innerHTML = '<table><tr><th>Período</th>' + cab + fila('Hoy', g.hoy) + fila('Semana', g.semana) + fila('<b>Total</b>', g.total) + (g.apertura ? fila('🔔 Apertura (9:30–9:45) · hoy', g.apertura.hoy) + fila('🔔 Apertura · semana', g.apertura.semana) + fila('<b>🔔 Apertura · total</b>', g.apertura.total) : '') + '</table>' +
+        (g.posiciones.length ? '<table><tr><th>Hora</th><th class="l">Ticker</th><th class="l">Tipo</th><th class="l">Contrato</th><th>Entrada</th><th>En la parcial</th><th>Ahora / salida</th><th>US$ motor</th><th>US$ parcial</th><th class="l">Estado</th></tr>' +
+          g.posiciones.map((x) => '<tr><td>' + hm(x.abierta_ts) + '</td><td class="l ' + (x.lado === 'CALL' ? 'up' : 'dn') + '"><b>' + esc(x.tk) + ' ' + esc(x.lado) + '</b></td><td class="l">' + esc(String(x.modo || '').toLowerCase()) + '</td><td class="l">' + esc(x.contrato) + '</td><td>' + f2(x.entrada) + (x.aproximada ? ' ≈' : '') + '</td><td>' + f2(x.parcial_prima) + '</td><td>' + f2(x.estado === 'CERRADA' ? x.cierre_prima : x.ult_bid) + '</td>' + c(x.usd_motor) + c(x.usd_parcial) + '<td class="l">' + esc(String(x.estado).toLowerCase()) + '</td></tr>').join('') + '</table>' : '<p class="sub">Sin gatillos hoy.</p>') +
+        '<details><summary class="sub">Por ticker y por día</summary><table><tr><th>Ticker</th>' + cab + g.por_ticker.map((x) => fila(esc(x.tk), x)).join('') + '</table><table><tr><th>Día</th>' + cab + g.dias.slice().reverse().map((x) => fila(esc(x.dia), x)).join('') + '</table></details>' +
+        (g.plan ? '<p class="sub">🎯 ' + esc(g.plan.nombre) + ' (' + esc(g.plan.reglas) + '): hoy ' + usd(g.plan.hoy.usd) + ' · semana ' + usd(g.plan.semana.usd) + ' · total ' + usd(g.plan.total.usd) + ' en ' + g.plan.total.n + ' operaciones</p>' : '');
+    } catch (e) { $('gatSub').textContent = 'no se pudieron cargar los gatillos en papel'; }
+  }
+  gatillos(); setInterval(gatillos, 30000);
   function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
   let arr = null;
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); arr = { x: e.offsetX, fin: S.vista && S.vista.fin }; });

@@ -81,6 +81,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @keyframes narfade{0%{opacity:0}4%{opacity:1}78%{opacity:1}100%{opacity:0}}
 .reads{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12.5px;border-top:1px solid var(--line);padding-top:5px}
 .reads b{color:var(--up)}.reads b.dn{color:var(--down)}
+.wbx{display:grid;gap:4px;font-size:13px;margin:4px 0 8px}.wbx .r{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.wbx .t{color:var(--muted)}
 .pres{display:grid;gap:2px;margin-top:6px;font-size:13px}
 .pres .row{display:flex;justify-content:space-between;gap:8px}
 .bar{height:10px;border-radius:6px;background:var(--down);overflow:hidden;position:relative}
@@ -227,15 +228,16 @@ body.solo .tabs button{min-height:26px;padding:1px 6px;font-size:12px}
   <div class="lvrow"><div><span class="lvtf">Soporte 1m</span> <b class="up" id="sup">—</b></div><div><span class="lvtf">Resist. 1m</span> <b class="down" id="res">—</b></div><div>VWAP 1m <b id="vwap">—</b></div></div>
   <div class="obrow"><span id="ob">Order block</span><span id="conf">Esperando confirmación</span></div>
   <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Velas con niveles y eventos"></svg><svg id="cross" aria-hidden="true"></svg></div>
-  <div class="gsec">MAPA GEX · muros, imán, barreras y vacíos</div><div class="gmap" id="gmap"></div>
-  <div class="gsec">NODOS A ±1.5% DEL PRECIO</div><div class="gnodes" id="gnodes"></div>
-  <div class="lectg" id="lect"></div>
-  <div class="reads"><div>Vela anterior: <b id="r1">—</b></div><div>Última vela cerrada: <b id="r2">—</b></div></div>
   <div class="pres">
     <div class="row"><span class="up" id="buyp">Compra —</span><span class="muted">Últimos 60 s</span><span class="down" id="sellp">Venta —</span></div>
     <div class="bar"><i id="barb" style="width:50%"></i></div>
     <div class="row num muted"><span id="buyv">—</span><span id="flowsrc" class="small"></span><span id="sellv">—</span></div>
   </div>
+  <div class="gsec">WEBULL · FLUJO, ACTIVIDAD INUSUAL Y MERCADO</div><div class="wbx" id="wbx" aria-live="polite">Cargando…</div>
+  <div class="gsec">MAPA GEX · muros, imán, barreras y vacíos</div><div class="gmap" id="gmap"></div>
+  <div class="gsec">NODOS A ±1.5% DEL PRECIO</div><div class="gnodes" id="gnodes"></div>
+  <div class="lectg" id="lect"></div>
+  <div class="reads"><div>Vela anterior: <b id="r1">—</b></div><div>Última vela cerrada: <b id="r2">—</b></div></div>
 </section>
 <section class="card" id="infc"><div class="nh" style="margin-bottom:6px"><b style="color:var(--accent)">📋 INFORME</b><span class="small muted" id="inftk">—</span></div><div class="infb" id="inf"></div></section>
 </div>
@@ -1019,14 +1021,51 @@ function avisoParcial(x, side, px) { // aviso-parcial v1: la decisión de tomar 
       'Con 1 contrato tú decides: tomar la ganancia aquí o seguir. Ojo: la prima pierde valor con el tiempo (theta), volver a la entrada ya es pérdida en la opción.'));
   return box;
 }
+// ---------- academy-radar v1: en CallPut Academy las señales CALL/PUT son las del radar; del motor solo quedan las rupturas de apertura ----------
+const RHOY = { d: null, prev: null, err: null };
+async function cargarRadarHoy() {
+  if (!ACAD) return;
+  try { const r = await fetch(API + 'radar-hoy', { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json(); RHOY.err = d.error ? 'radar sin conexión, reintentando' : null; if (!d.error || !RHOY.d) RHOY.d = d; narrarRadar(); render();
+  } catch (e) { RHOY.err = 'radar sin conexión, reintentando'; }
+}
+const REST = { 'IGNICIÓN': 'ESPERA LA 2.ª VELA', 'DÉBIL': 'DÉBIL: NO ENTRAR', 'FALLÓ': 'FALLÓ: NO ENTRAR', RANGO: 'RANGO BAJO: NO ENTRAR', SIN_RANGO: 'SIN DATO: NO ENTRAR' }, RFIN = { STOP: 'tocó el stop', OBJETIVO: 'protegió la ganancia', TIEMPO: 'pasaron 30 min' };
+const prot = (s) => s.nivel != null && s.maximo >= 2, pxProt = (s) => s.px_conf + (s.lado === 'CALL' ? 2 : -2) * s.atr;
+const hET = (t) => etFmt.format(new Date(t * 1000)), senalDe = (tk, side) => ((RHOY.d && RHOY.d.senales) || []).filter((s) => s.tk === tk && s.lado === side).pop();
+function tarjetaRadar(tk, side) {
+  const s = senalDe(tk, side), viva = !!s && s.estado === 'CONFIRMADA' && !s.resultado, esp = !!s && s.estado === 'IGNICIÓN';
+  const c = el('div', 'mlado ' + (side === 'CALL' ? 'call' : 'put') + (viva ? ' on' : esp ? ' ret' : '')), lt = el('div', 'lt');
+  lt.append(el('b', null, side), el('span', 'mest' + (viva ? ' on' : esp ? ' ret' : ''), !s ? 'VIGILANDO' : viva ? 'SEÑAL ACTIVA' : s.resultado ? 'TERMINÓ' : REST[s.estado] || s.estado)); c.append(lt);
+  if (!s) { c.append(el('div', 'mpor', RHOY.err || 'Sin ruptura de ' + side + ' hoy.')); return c; }
+  if (s.estado === 'CONFIRMADA') { const g = el('div', 'mniv'), f = (n, v, cl) => g.append(el('span', null, n), el('b', cl || null, v)); f('Entrada', f2(s.px_conf)); f(prot(s) ? 'Stop protegido' : 'Stop', f2(prot(s) ? s.nivel : s.stop), prot(s) ? 'up' : 'down');
+    if (s.resultado) f('Salida', hET(s.t_fin) + ' ET'); else if (!prot(s)) f('Proteger desde', f2(pxProt(s)), 'up'); else f('Máximo', d3.format('+.1f')(s.maximo) + ' ATR', 'up'); c.append(g); }
+  c.append(el('div', 'mpor', 'Ruptura ' + hET(s.t_ign + 180) + ' ET en ' + f2(s.precio) + ' · volumen ' + d3.format('.1f')(s.volr) + '×' + (s.t_conf ? ' · 2.ª vela ' + d3.format('+.2f')(s.mov) + ' ATR' : '') + (s.rango != null ? ' · rango del día ' + Math.round(s.rango * 100) + '%' : '') + (s.resultado ? ' · ' + (RFIN[s.resultado] || s.resultado) + ' ' + hET(s.t_fin) : viva ? ' · o a los 30 min' : '')));
+  return c;
+}
+function listaRadar() {
+  const act = el('div', 'mact'), L = ((RHOY.d && RHOY.d.senales) || []).filter((s) => s.estado === 'CONFIRMADA' || s.estado === 'IGNICIÓN').slice(-12).reverse();
+  act.append(el('span', 'muted', L.length ? 'Señales de hoy:' : 'Sin señales hoy todavía'));
+  for (const s of L) { const b = el('button', s.resultado ? '' : s.estado === 'CONFIRMADA' ? (s.lado === 'CALL' ? 'call' : 'put') : 'parc', s.tk + ' ' + s.lado + (s.resultado ? ' · terminó' : s.estado === 'IGNICIÓN' ? ' ⚡' : ' ✅')); b.title = hET(s.t_ign + 180) + ' ET'; b.addEventListener('click', () => { if (TKS.includes(s.tk)) selectTk(s.tk); }); act.append(b); }
+  return act;
+}
+function narrarRadar() { // avisa cuando nace o termina una señal del ticker que se está viendo
+  const ahora = {}; for (const s of (RHOY.d && RHOY.d.senales) || []) ahora[s.tk + s.t_ign] = s.estado + (s.resultado || '');
+  if (RHOY.prev) for (const s of (RHOY.d && RHOY.d.senales) || []) { const k = s.tk + s.t_ign; if (s.tk !== S.tk || RHOY.prev[k] === ahora[k] || s.estado !== 'CONFIRMADA') continue;
+    say('SEÑAL ' + s.lado + (s.resultado ? ' · SALIDA' : '') + ' · ' + s.tk, s.resultado ? s.tk + ': terminó la señal ' + s.lado + ', ' + (RFIN[s.resultado] || '') + '.'
+      : s.tk + ': la segunda vela confirmó la ruptura ' + s.lado + '. Entrada ' + f2(s.px_conf) + ', stop ' + f2(s.stop) + '. Protege la ganancia desde ' + f2(pxProt(s)) + ', o salida a los 30 minutos.', 'radar' + k + ahora[k], 2); }
+  RHOY.prev = ahora;
+}
+if (ACAD) { cargarRadarHoy(); setInterval(cargarRadarHoy, 15000); }
 const MEST = { ACTIVADO: 'ACTIVADO', PARCIAL: 'PARCIAL ✓', RETESTEO: 'ESPERANDO RETESTEO', VIGILANDO: 'VIGILANDO' };
 function renderMotor() {
   const box = $('motorc'); if (!box) return; const tk = S.tk, px = S.last.p, out = [];
-  const hd = el('div', 'mh'); hd.append(el('b', null, 'GATILLOS DEL MOTOR · ' + tk), el('span', 'small muted', S.motor ? 'motor ' + etFmt.format(new Date(S.motor.at || Date.now())) + ' ET · modo ' + (S.motor.modo || '—') : S.motorErr || 'cargando…')); out.push(hd);
+  const hd = el('div', 'mh'); hd.append(el('b', null, (ACAD ? 'SEÑALES CALL / PUT · ' : 'GATILLOS DEL MOTOR · ') + tk), el('span', 'small muted', ACAD ? RHOY.err || (RHOY.d && RHOY.d.act ? (RHOY.d.abierto ? 'en vivo · ' : 'mercado cerrado · ') + hET(RHOY.d.act) + ' ET' : 'cargando…') : S.motor ? 'motor ' + etFmt.format(new Date(S.motor.at || Date.now())) + ' ET · modo ' + (S.motor.modo || '—') : S.motorErr || 'cargando…')); out.push(hd);
   const lados = el('div', 'mlados');
+  if (ACAD) for (const side of ['CALL', 'PUT']) lados.append(tarjetaRadar(tk, side)); // academy-radar v1
   for (const side of ['CALL', 'PUT']) {
+    if (ACAD && !(ladoMotor(tk, side) || {}).act) continue; // academy-radar v1: del motor, solo una ruptura de apertura activa
     const x = ladoMotor(tk, side), cls = side === 'CALL' ? 'call' : 'put', pz = !!(x && x.act && x.t && x.t.state === 'PARCIAL'), c = el('div', 'mlado ' + cls + (x && x.act ? ' on' : x && x.ret ? ' ret' : '') + (pz ? ' parc' : ''));
-    const est = x && x.t ? x.t.state : 'VIGILANDO', lt = el('div', 'lt'); lt.append(el('b', null, side), el('span', 'mest' + (pz ? ' parc' : x && x.act ? ' on' : x && x.ret ? ' ret' : ''), (x && x.re ? 'RE-ENTRADA · ' : '') + (MEST[est] || est))); c.append(lt);
+    const est = x && x.t ? x.t.state : 'VIGILANDO', lt = el('div', 'lt'); lt.append(el('b', null, (ACAD ? 'APERTURA ' : '') + side), el('span', 'mest' + (pz ? ' parc' : x && x.act ? ' on' : x && x.ret ? ' ret' : ''), (x && x.re ? 'RE-ENTRADA · ' : '') + (MEST[est] || est))); c.append(lt);
     if (!x || !x.P) { c.append(el('div', 'mpor', S.motor ? 'Sin plan de ' + side + ' en este momento.' : (S.motorErr || 'Esperando el motor…'))); lados.append(c); continue; }
     const P = x.P, g = el('div', 'mniv'), fila = (n, v, src, cl) => { g.append(el('span', null, n)); const b = el('b', cl || null, v != null ? f2(v) : '—'); g.append(b); if (src) g.append(el('i', null, src)); };
     if (x.act) fila('Entrada real', x.t.fill, P.entrySrc ? 'plan ' + f2(P.entry) + ' · ' + P.entrySrc : null); else fila('Entrada', P.entry, P.entrySrc);
@@ -1052,18 +1091,19 @@ function renderMotor() {
   else if (ivAtm) cel('IV ATM', (ivAtm * 100).toFixed(1) + '%' + (iv && iv.err ? ' · percentil no disponible' : ''));
   out.push(V);
   // activados de todos los tickers
+  if (ACAD) out.push(listaRadar()); // academy-radar v1
   const act = el('div', 'mact'), lista = [];
   for (const [t2, T] of Object.entries((S.motor && S.motor.trades) || {})) for (const [k, v] of Object.entries(T || {})) if (v && (v.state === 'ACTIVADO' || v.state === 'PARCIAL')) lista.push([t2, v.side || k.replace('_RE', ''), v.state]);
-  act.append(el('span', 'muted', lista.length ? 'Activados:' : 'Sin gatillos activados'));
+  act.append(el('span', 'muted', ACAD ? 'Apertura:' : lista.length ? 'Activados:' : 'Sin gatillos activados'));
   for (const [t2, sd, st] of lista) { const b = el('button', (sd === 'CALL' ? 'call' : 'put') + (st === 'PARCIAL' ? ' parc' : ''), t2 + ' ' + sd + (st === 'PARCIAL' ? ' ✓ parcial' : '')); b.title = st; b.addEventListener('click', () => { if (TKS.includes(t2)) selectTk(t2); }); act.append(b); }
-  out.push(act);
+  if (!ACAD || lista.length) out.push(act);
   const al = ((S.motor && S.motor.alerts) || []).find((a) => a.tk === tk && Date.now() - Number(String(a.id).split('-')[0]) < 30 * 60000);
   if (al) out.push(el('div', 'malerta', '⚠ ' + al.side + ' — ' + al.txt));
-  out.push(el('div', 'note', 'Referencia educativa: es lo que calcula el motor de Gatillos, no una orden ni una recomendación personalizada.'));
+  out.push(el('div', 'note', ACAD ? 'Ruptura de 3 min con Bollinger y volumen, confirmada por la 2.ª vela (9:45–15:30 ET, sin 12:00–13:30) y con al menos 50% del rango diario ya recorrido. Salida: stop; al ir +2 ATR, protege el 75% de lo ganado; o 30 min. De 9:30 a 9:45, ruptura de apertura. Referencia educativa: no es una orden ni una recomendación personalizada.' : 'Referencia educativa: es lo que calcula el motor de Gatillos, no una orden ni una recomendación personalizada.'));
   box.replaceChildren(...out);
   // narración: cuando un lado del ticker se activa
   for (const side of ['CALL', 'PUT']) { const x = ladoMotor(tk, side), k = tk + side, st = x && x.t ? x.t.state : 'VIGILANDO';
-    if (S.motorPrev && S.motorPrev[k] && S.motorPrev[k] !== st && x && x.act) say('GATILLO ' + side + ' ' + (st === 'PARCIAL' ? 'PARCIAL' : 'ACTIVADO') + ' · ' + tk, tk + ': el motor ' + (st === 'PARCIAL' ? 'tocó la parcial del ' + side + ' en ' + f2(x.P.partial) + ': tú decides si tomas la ganancia o sigues' : 'activó el ' + side + ' en ' + f2(x.t.fill)) + '. Stop ' + f2(x.t.stopNow) + ', parcial ' + f2(x.P.partial) + ', final ' + f2(x.P.final) + '.', 'motor' + k + st, 2);
+    if (S.motorPrev && S.motorPrev[k] && S.motorPrev[k] !== st && x && x.act) say((ACAD ? 'APERTURA ' : 'GATILLO ') + side + ' ' + (st === 'PARCIAL' ? 'PARCIAL' : 'ACTIVADO') + ' · ' + tk, tk + ': el motor ' + (st === 'PARCIAL' ? 'tocó la parcial del ' + side + ' en ' + f2(x.P.partial) + ': tú decides si tomas la ganancia o sigues' : 'activó el ' + side + ' en ' + f2(x.t.fill)) + '. Stop ' + f2(x.t.stopNow) + ', parcial ' + f2(x.P.partial) + ', final ' + f2(x.P.final) + '.', 'motor' + k + st, 2);
     (S.motorPrev = S.motorPrev || {})[k] = st; }
 }
 
@@ -1071,7 +1111,7 @@ function renderMotor() {
 // ---------- grafico-tv v2: indicadores, cambio de ticker y cuadrícula ----------
 const IND_DEF = [['bb', 'Bandas de Bollinger (15, 2)', 1], ['vwap', 'VWAP (nivel)', 1], ['vol', 'Volumen', 1], ['vp', 'Perfil de volumen', 1], ['ob', 'Order blocks 3m/5m (score ≥ 70)', 1],
   ['ema9', 'EMA 9', 0], ['ema21', 'EMA 21', 0], ['ema50', 'EMA 50', 0], ['sma200', 'SMA 200', 0], ['vwapc', 'VWAP (curva)', 0],
-  ['rsi', 'RSI 14 (panel)', 0], ['macd', 'MACD 12, 26, 9 (panel)', 0], ['atr', 'ATR 14 (panel)', 0],
+  ['rsi', 'RSI 14 (panel)', 0], ['macd', 'MACD 12, 26, 9 (panel)', 0],
   ['delta', 'Delta por vela', 0], ['grandes', 'Operaciones grandes', 0], ['evflujo', 'Ráfagas, absorción y desequilibrio', 0],
   ['hvn', 'Zonas de volumen 24 h (HVN)', 0], ['pocv', 'POC sin visitar (5 días)', 0], ['fprint', 'Footprint (al acercar)', 0]]; // quantiva-e2 v1
 const IND_COL = { ema9: '#f2c14e', ema21: '#4cc3ff', ema50: '#ff9f43', sma200: '#e8f5ef', vwapc: '#4fd1c5' };
@@ -1089,7 +1129,6 @@ function indicadores(full) {
   if (IND.vwapc) put('vwapc', full.map((b) => (b.vwap != null ? b.vwap : null)));
   if (IND.rsi) put('rsi', rsiArr(c));
   if (IND.macd) { const e12 = ema(c, 12), e26 = ema(c, 26), mc = e12.map((v, i) => v - e26[i]), sg = ema(mc, 9); put('macd', mc); put('macds', sg); put('macdh', mc.map((v, i) => v - sg[i])); }
-  if (IND.atr) put('atr', atrArr(full));
   return M;
 }
 function pintarMenuInd() {
@@ -1176,8 +1215,8 @@ function radarCapa(s, bars, cx, y, inY, ms, xr) {
     if (i >= 0) lab(i, d > 0 ? bars[i].h : bars[i].l, r.tipo === 'ESTIRADA' ? 'ⓘ estirada' : (info ? 'ⓘ ' + r.tipo.toLowerCase() + ' ' : '⚡ ') + (+r.volr).toFixed(1) + '×', info ? '#7fa8ff' : '#f2c14e', d > 0);
     const j = r.t_conf ? idx(r.t_conf + 179) : -1;
     if (j >= 0) {
-      const c = r.estado === 'CONFIRMADA' ? (d > 0 ? '#3fe08f' : '#ff5f7e') : r.estado === 'DÉBIL' ? '#f2c14e' : '#ff8a8a';
-      lab(j, d > 0 ? bars[j].l : bars[j].h, r.estado === 'CONFIRMADA' ? '✅ ' + r.lado : r.estado === 'DÉBIL' ? '⚠ débil' : '❌ falló', c, d < 0);
+      const noEntra = r.estado === 'RANGO' || r.estado === 'SIN_RANGO', c = r.estado === 'CONFIRMADA' ? (d > 0 ? '#3fe08f' : '#ff5f7e') : r.estado === 'DÉBIL' ? '#f2c14e' : '#ff8a8a';
+      lab(j, d > 0 ? bars[j].l : bars[j].h, r.estado === 'CONFIRMADA' ? '✅ ' + r.lado : r.estado === 'DÉBIL' ? '⚠ débil' : noEntra ? '⛔ rango' : '❌ falló', c, d < 0);
     }
     if (r.estado !== 'CONFIRMADA' || j < 0) continue;
     let k = r.t_fin ? idx(r.t_fin - 1) : bars.length - 1; if (k < 0) k = bars.length - 1;
@@ -1188,12 +1227,12 @@ function radarCapa(s, bars, cx, y, inY, ms, xr) {
       g.append('text').attr('x', x1 + 4).attr('y', y(p) + 4).attr('font-size', 9.5).attr('font-family', 'var(--display)').attr('fill', c).attr('fill-opacity', 0.75).text(t + ' ' + p.toFixed(2));
     }
     if (r.resultado && r.t_fin && idx(r.t_fin - 1) >= 0)
-      lab(k, r.px_fin, (r.resultado === 'SALIDA' ? '🚪 ' : r.resultado === 'STOP' ? '🛑 ' : r.resultado === 'OBJETIVO' ? '🎯 ' : '⏱ ') + (r.r > 0 ? '+' : '') + r.r.toFixed(2) + 'R', r.r > 0 ? '#3fe08f' : '#ff5f7e', r.r > 0 ? d > 0 : d < 0);
+      lab(k, r.px_fin, (r.resultado === 'SALIDA' ? '🚪 ' : r.resultado === 'STOP' ? '🛑 ' : r.resultado === 'OBJETIVO' ? '🎯 ' : '⏱ ') + (ACAD ? 'salida' : (r.r > 0 ? '+' : '') + r.r.toFixed(2) + 'R'), ACAD ? '#e8f5ef' : r.r > 0 ? '#3fe08f' : '#ff5f7e', ACAD ? r.resultado !== 'STOP' ? d > 0 : d < 0 : r.r > 0 ? d > 0 : d < 0);
   }
 }
 function draw() {
   const svg = $('svg'), W = Math.max(300, $('fig').clientWidth); if (!S.bars.length) { svg.innerHTML = ''; return; }
-  const PAN = ['rsi', 'macd', 'atr'].filter((k) => IND[k] && !S.zoom), PH = W < 520 ? 70 : 86;
+  const PAN = ['rsi', 'macd'].filter((k) => IND[k] && !S.zoom), PH = W < 520 ? 70 : 86;
   const narrow = W < 520, big = W >= 760, H = SOLO ? Math.max(220, Math.round(innerHeight - $('fig').getBoundingClientRect().top - 8 - PAN.length * PH)) : narrow ? 330 : big ? Math.round(Math.min(640, Math.max(420, W * 0.5))) : 380, now = Date.now(), lv = levels(), E = events(), HT = H + PAN.length * PH;
   if (!S.init) { for (const e of E.ev) S.seen.set(e.k, 0); S.init = true; } else for (const e of E.ev) if (!S.seen.has(e.k)) { S.seen.set(e.k, now); say(TITLE[e.type], why(e, lv), e.k); }
   const day = etDay(S.bars[S.bars.length - 1].t), hi1 = S.tf > 15, all = hi1 ? serieAlta(S.tf) : serieBaja(S.tf), ms = S.tf * 60000;
@@ -1328,8 +1367,8 @@ function draw() {
     const b = barDe(g.t); if (!b || !inY(g.entrada)) continue; const up = g.direccion === 'CALL', c = up ? 'var(--up)' : 'var(--down)';
     const gg = s.append('g').attr('transform', `translate(${cx(b)},${y(g.entrada)})`);
     gg.append('rect').attr('x', -6).attr('y', -6).attr('width', 12).attr('height', 12).attr('transform', 'rotate(45)').attr('fill', 'rgb(6 18 16 / .9)').attr('stroke', c).attr('stroke-width', 1.6);
-    gg.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('font-size', 8.5).attr('font-weight', 800).attr('fill', c).text('G');
-    gg.append('title').text('Gatillo ' + g.direccion + ' ' + etFmt.format(new Date(g.t)) + ' ET · entrada ' + f2(g.entrada) + (g.r_final != null ? ' · resultado ' + (g.resultado || '') + ' ' + d3.format('+.2f')(g.r_final) + 'R' : ' · abierto'));
+    gg.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('font-size', 8.5).attr('font-weight', 800).attr('fill', c).text(ACAD ? 'A' : 'G');
+    gg.append('title').text((ACAD ? 'Apertura ' : 'Gatillo ') + g.direccion + ' ' + etFmt.format(new Date(g.t)) + ' ET · entrada ' + f2(g.entrada) + (ACAD ? '' : g.r_final != null ? ' · resultado ' + (g.resultado || '') + ' ' + d3.format('+.2f')(g.r_final) + 'R' : ' · abierto'));
   }
   for (const e of hi1 ? [] : E.ev) {
     const b = byT.get(Math.floor(e.bt / ms) * ms); if (!b) continue;
@@ -1484,14 +1523,14 @@ function renderCtx() {
   $('cx-fl').className = fl ? (fl.neto15 >= 0 ? 'up' : 'down') : 'muted';
   const vx = C && C.vix; $('cx-vix').textContent = vx ? f2(vx.vix) + (vx.vix9d ? ' · 9d ' + f2(vx.vix9d) : '') : '—';
   const G = (C && C.gatillos) || [], st = (C && C.stats_gatillos) || {}, box = $('cx-gat'); box.replaceChildren();
-  const tit = el('div', 'muted', 'Gatillos de ' + S.tk + ' (20 días): ' + (['CALL', 'PUT'].filter((k) => st[k]).map((k) => k + ' ' + st[k].ganadas + '/' + st[k].n + ' ganadas, ' + d3.format('+.1f')(st[k].r_total) + 'R').join(' · ') || 'sin cerrados'));
+  const tit = el('div', 'muted', ACAD ? 'Rupturas de apertura de ' + S.tk + ' (20 días)' + (G.length ? '' : ': ninguna') : 'Gatillos de ' + S.tk + ' (20 días): ' + (['CALL', 'PUT'].filter((k) => st[k]).map((k) => k + ' ' + st[k].ganadas + '/' + st[k].n + ' ganadas, ' + d3.format('+.1f')(st[k].r_total) + 'R').join(' · ') || 'sin cerrados'));
   box.append(tit);
-  for (const g of G.slice(-4).reverse()) { const d = el('div', 'g'); d.append(el('span', g.direccion === 'CALL' ? 'up' : 'down', g.direccion + ' ' + new Intl.DateTimeFormat('es', { timeZone: 'America/New_York', day: '2-digit', month: 'short' }).format(new Date(g.t)) + ' ' + etFmt.format(new Date(g.t))), el('span', 'num', f2(g.entrada)), el('b', g.r_final == null ? 'warn' : g.r_final > 0 ? 'up' : 'down', g.r_final == null ? 'abierto' : d3.format('+.2f')(g.r_final) + 'R')); box.append(d); }
+  for (const g of G.slice(-4).reverse()) { const d = el('div', 'g'); d.append(el('span', g.direccion === 'CALL' ? 'up' : 'down', g.direccion + ' ' + new Intl.DateTimeFormat('es', { timeZone: 'America/New_York', day: '2-digit', month: 'short' }).format(new Date(g.t)) + ' ' + etFmt.format(new Date(g.t))), el('span', 'num', f2(g.entrada)), ACAD ? '' : el('b', g.r_final == null ? 'warn' : g.r_final > 0 ? 'up' : 'down', g.r_final == null ? 'abierto' : d3.format('+.2f')(g.r_final) + 'R')); box.append(d); }
   const M = MODEL; let t = '';
   if (!M || M.vacio) t = 'Calibración: el servicio aún no termina de revisar el historial.';
   else { const usa = WINS.filter((W) => M.horizontes[W] && M.horizontes[W].usa_modelo).map((W) => WCORTO[W]);
     t = 'Calibrado con ' + M.dias + ' días de historial (' + M.desde + ' a ' + M.hasta + '), revisado ' + M.entrenado + '. ' + (usa.length ? 'Usa GEX, flujo, VIX y gatillos en ' + usa.join(', ') + '.' : 'GEX, flujo, VIX y gatillos todavía no mejoran la probabilidad fuera de muestra: el veredicto usa el modelo base calibrado y el contexto se muestra como referencia.'); }
-  $('cx-mod').textContent = t;
+  $('cx-mod').textContent = ACAD ? t.replace(/, VIX y gatillos/g, ' y VIX') : t;
 }
 async function cargarModelo() { try { const r = await fetch(API + 'modelo', { cache: 'no-store' }); if (r.ok) MODEL = await r.json(); } catch (e) {} }
 async function cargarCtx(tk, g) { try { const r = await fetch(API + 'contexto?tk=' + encodeURIComponent(tk), { cache: 'no-store' }); if (r.ok && g === gen) S.ctx = await r.json(); } catch (e) {} }
@@ -2161,12 +2200,43 @@ if (typeof document !== 'undefined') (() => {   // lectura de datos: servicio fl
   setInterval(() => { acumular(); const k = S.tk; if (k !== ult || Date.now() - Q2S.serv.at > 15000) { ult = k; servicio(); } }, 4000);
 })();
 // ---------- fin quantiva-e2
+// webull-extra v1: flujo de dinero por tamaño, actividad inusual, sectores y miedo y codicia (solo lectura; si la fuente no los da, se oculta)
+(() => {
+  const box = document.getElementById('wbx'); if (!box || typeof call !== 'function') return;
+  if (window.ACADEMIA || /callput/.test(location.hostname)) { box.hidden = true; if (box.previousElementSibling) box.previousElementSibling.hidden = true; return; } // CallPut usa Tradier: sin estos datos de Webull
+  const num = (v) => { const n = +v; return isFinite(n) ? n : null; }, pc = (n) => (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
+  const fila = (t, v, cls) => { const r = el('div', 'r'); r.append(el('span', 't', t)); const b = el('b', cls || null, v); r.append(b); return r; };
+  let tk = null, mercado = null, mercadoAt = 0, ocupado = false;
+  async function pedir(tool, args) { try { return await call(WB, tool, args); } catch (e) { return null; } }
+  async function pintar() {
+    if (ocupado || document.hidden || typeof S === 'undefined') return; ocupado = true;
+    try {
+      const t = S.tk, cat = ETF.has(t) ? 'US_ETF' : 'US_STOCK', out = [];
+      const [fl, ia] = await Promise.all([pedir('get_stock_capital_flow', { symbol: t, category: cat, count: 1 }), pedir('get_stock_unusual_activities', { symbol: t, category: 'US_STOCK', count: 5 })]);
+      const dias = fl ? listOf(fl) : [], d = dias.length ? dias[dias.length - 1] : null;
+      if (d) { const net = (k) => (num(d[k + '_in']) || 0) - (num(d[k + '_out']) || 0), g = net('large'), m = net('medium'), c = net('small'), cl = (v) => (v >= 0 ? 'up' : 'down');
+        out.push(fila(t + ' · dinero neto hoy (Webull)', '', null));
+        out.push(fila('Órdenes grandes', money(g), cl(g))); out.push(fila('Medianas', money(m), cl(m))); out.push(fila('Pequeñas', money(c), cl(c))); }
+      const li = ia ? listOf(ia) : [];
+      out.push(fila('Actividad inusual', li.length ? li.length + ' alertas' : 'ninguna ahora', null));
+      for (const x of li.slice(0, 3)) out.push(el('div', 't', (x.alert_type || 'alerta') + (x.volume ? ' · vol ' + d3.format(',')(Math.round(+x.volume)) : '') + (x.time ? ' · ' + new Date(+x.time || x.time).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : '')));
+      if (Date.now() - mercadoAt > 300000) { mercadoAt = Date.now(); const [sc, fg] = await Promise.all([pedir('get_market_sectors', { category: 'US_STOCK' }), pedir('get_fear_and_greed', {})]);
+        mercado = { sc: sc ? listOf(sc).filter((s) => num(s.change_ratio) != null).sort((a, b) => b.change_ratio - a.change_ratio) : [], fg: fg && (fg.data || fg).current ? (fg.data || fg).current : null }; }
+      if (mercado && mercado.fg) out.push(fila('Miedo y codicia', mercado.fg.fear_greed_index + ' · ' + mercado.fg.grade, null));
+      if (mercado && mercado.sc.length >= 6) { const s = mercado.sc, f = (a) => a.map((x) => x.name.split(' ')[0] + ' ' + pc(+x.change_ratio * 100)).join(' · ');
+        out.push(fila('Sectores arriba', f(s.slice(0, 3)), 'up')); out.push(fila('Sectores abajo', f(s.slice(-3).reverse()), 'down')); }
+      if (!out.length) { box.textContent = 'Sin datos de Webull por ahora.'; return; }
+      box.replaceChildren(...out); tk = t;
+    } catch (e) { box.textContent = 'Sin datos de Webull por ahora.'; } finally { ocupado = false; }
+  }
+  setTimeout(pintar, 4000); setInterval(pintar, 30000);
+})();
 }
 if (window.ACADEMIA) document.querySelectorAll('.lvtf').forEach((e) => { e.textContent = e.textContent.replace('1m', '15m'); }); // academia-niveles v1
 
 // ---------- simulador v1: 1 contrato en papel por cada gatillo del motor (solo CallPut Academy) ----------
 (function () {
-  if (!window.ACADEMIA && !location.pathname.startsWith('/oficina/')) return; // simulador-plan v1: también en el panel
+  if (!location.pathname.startsWith('/oficina/') || window.ACADEMIA) return; // academy-radar v1: en Academy no se muestran resultados ni papel
   const box = document.getElementById('simc'); if (!box) return;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = (v) => v == null ? '—' : (v >= 0 ? '+' : '−') + '$' + Math.abs(v).toFixed(0);

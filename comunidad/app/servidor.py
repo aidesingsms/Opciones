@@ -14,7 +14,7 @@ Rutas (con o sin el prefijo /comunidad):
   GET  /narrador/             el Narrador, con datos de la cuenta Tradier del usuario
   GET  /narrador/tshim.js     conector Narrador → Tradier
   GET  /vendor/d3.min.js      d3 (para no depender del panel)
-  GET  /narrador/api/modelo | contexto | grandes | simulador
+  GET  /narrador/api/modelo | contexto | grandes | radar | radar-hoy
   POST /tradier               puente de SOLO LECTURA a Tradier con el token que manda el navegador
   GET  /salud
 
@@ -45,7 +45,6 @@ PUERTO = int(os.environ.get("PUERTO", "8700"))
 PREFIJO = "/comunidad"
 AQUI = os.path.dirname(os.path.abspath(__file__))
 NARRADOR_HTML = os.environ.get("NARRADOR_HTML", "/fuentes/narrador/index.html")
-SIM_URL = os.environ.get("SIM_URL", "http://simulador:8750")   # simulador v1
 NOPC_URL = os.environ.get("NOPC_URL", "http://narrador-opciones:8650")
 RADAR_URL = os.environ.get("RADAR_URL", "http://radar:8760")   # radar v1
 NARRADOR_BTC_URL = os.environ.get("NARRADOR_BTC_URL", "http://2.25.89.216:8500/oficina/narrador")   # callput-btc v1
@@ -219,7 +218,7 @@ def pagina_narrador():
                          ('<script src="/vendor/d3.min.js"></script>', '<script src="../vendor/d3.min.js"></script>'),
                          ("<title>Narrador Opciones", "<title>CallPut Academy · Narrador"),
                          ("<h1>AIDESING · NARRADOR OPCIONES</h1>", "<h1>CALLPUT ACADEMY · NARRADOR</h1>"),
-                         ("CALL · PUT · 15M · 1H · 4H · GEX · INFORME EN VIVO", "BY AIDESING · HERRAMIENTA EDUCATIVA · GEX · RUPTURA + RETESTEO"),
+                         ("CALL · PUT · 15M · 1H · 4H · GEX · INFORME EN VIVO", "BY AIDESING · HERRAMIENTA EDUCATIVA · GEX · SEÑALES CALL / PUT"),
                          ("document.title = 'Narrador Opciones · ' + tk", "document.title = 'CallPut Academy · ' + tk"),
                          ("cinta Webull (muestra)", "cinta Tradier (lado estimado)"), ("' · Webull'", "' · Tradier'"),
                          ("'Webull: ' + S.err", "'Tradier: ' + S.err"), ("</head>", MARCA_CSS + "</head>")):
@@ -247,8 +246,75 @@ def pagina_btc():
 _motor = {"t": 0, "d": None}
 
 
+APERTURA_CAMPOS = ("path", "state", "side", "mode", "at", "since", "fill", "best", "stopNow", "conv", "plan")
+
+
+def solo_apertura(e):
+    """academy-radar v1: del motor solo se publican las rupturas de apertura (premercado, 9:30–9:45). Los demás gatillos, planes, alertas
+    y traza ya no salen a CallPut Academy."""
+    trades = {}
+    for tk, lados in (e.get("trades") or {}).items():
+        x = {k: {kk: v[kk] for kk in APERTURA_CAMPOS if kk in v} for k, v in (lados or {}).items() if v and v.get("path") == "premercado"}
+        if x:
+            trades[tk] = x
+    return {"trades": trades, "plans": {}, "alerts": [], "traza": {}, "modo": e.get("modo"), "at": e.get("at")}
+
+
+def gatillos_apertura(lista):
+    """Rupturas de apertura del Registro, sin su resultado. academy-radar v1"""
+    return [{k: g.get(k) for k in ("id", "ts", "t", "direccion", "modo", "entrada")} for g in lista or [] if g.get("modo") == "PREMERCADO"]
+
+
+SENAL_CAMPOS = ("tk", "lado", "dia", "t_ign", "precio", "volr", "ext", "estado", "t_conf", "px_conf", "mov", "stop", "resultado", "t_fin", "px_fin")
+
+
+MOTIVO_ACADEMY = {"GANANCIA": "OBJETIVO", "STOP": "STOP", "TIEMPO": "TIEMPO"}
+
+
+def senal_academy(s, tk, filas):
+    """Una señal del radar con la versión nueva: solo se entra si el día ya recorrió ≥ 50 % de su rango y la salida protege desde +2 ATR.
+    Los datos salen del registro en papel; sin ellos (o con rango bajo) la señal se muestra como 'no entrar'."""
+    x = {**{k: s.get(k) for k in SENAL_CAMPOS}, "tk": tk, "tipo": s.get("tipo") or "SEÑAL", "resultado": None, "t_fin": None, "px_fin": None}
+    if s.get("estado") != "CONFIRMADA" or x["tipo"] != "SEÑAL":
+        return x
+    f = filas.get(f"{tk}|{s['t_ign']}") or {}
+    x.update(rango=f.get("usado"), atr=f.get("atr"))
+    if f.get("pasa") != 1:
+        return {**x, "estado": "RANGO" if f.get("pasa") == 0 else "SIN_RANGO", "stop": None}
+    if f.get("r_nueva") is not None:
+        return {**x, "resultado": MOTIVO_ACADEMY.get(f.get("motivo"), "TIEMPO"), "t_fin": f["t_nueva"], "px_fin": f["px_nueva"]}
+    return {**x, "nivel": f.get("nivel"), "maximo": f.get("maximo")}
+
+
+def radar_hoy(estado, papel):
+    """Señales CALL/PUT del radar (todos los tickers) con la versión nueva. No publica resultados (R, dólares) ni operaciones en papel:
+    eso solo se ve en la página del radar del panel. academy-radar v1"""
+    por_id = {f.get("id"): f for f in papel.get("filas") or []}
+    return {"hoy": estado.get("hoy"), "abierto": estado.get("abierto"), "act": estado.get("act"), "error": bool(estado.get("error")),
+            "senales": [senal_academy(s, s.get("tk"), por_id) for s in estado.get("senales") or [] if (s.get("tipo") or "SEÑAL") == "SEÑAL"]}
+
+
+_radar_hoy = {"t": 0, "d": None}
+
+
+def leer_radar_hoy():
+    if time.time() - _radar_hoy["t"] < 8 and _radar_hoy["d"] is not None:
+        return _radar_hoy["d"]
+    try:
+        x = []
+        for ruta in ("/api/estado", "/api/papel"):
+            with urllib.request.urlopen(RADAR_URL + ruta, timeout=8) as r:
+                x.append(json.loads(r.read()))
+        d = radar_hoy(*x)
+    except Exception as ex:  # noqa: BLE001 — la página muestra "sin conexión" y reintenta
+        log("radar-hoy", type(ex).__name__)
+        d = {"error": True, "senales": []}
+    _radar_hoy.update(t=time.time(), d=d)
+    return d
+
+
 def estado_motor():
-    """Lee el estado que publica el motor en la app (red interna + token) y deja solo planes, gatillos, alertas y traza."""
+    """Lee el estado que publica el motor en la app (red interna + token)."""
     if time.time() - _motor["t"] < 8 and _motor["d"] is not None:
         return _motor["d"]
     tok = os.environ.get("REGISTRO_TOKEN_MOTOR", "")
@@ -258,9 +324,7 @@ def estado_motor():
             req = urllib.request.Request(APP_URL + "/interno/estado", headers={"Authorization": "Bearer " + tok})
             with urllib.request.urlopen(req, timeout=8) as r:
                 e = json.loads(r.read() or b"{}")
-            limpiar = lambda tr: {k: {kk: vv for kk, vv in (v or {}).items() if kk not in ("opt",)} for k, v in (tr or {}).items()}
-            d = {"trades": {tk: limpiar(v) for tk, v in (e.get("trades") or {}).items()}, "plans": e.get("plans") or {},
-                 "alerts": (e.get("alerts") or [])[:30], "traza": e.get("traza") or {}, "modo": e.get("modo"), "at": e.get("at")}
+            d = solo_apertura(e)
         except Exception as ex:  # noqa: BLE001
             log("motor", type(ex).__name__)
     _motor.update(t=time.time(), d=d)
@@ -501,10 +565,9 @@ class H(BaseHTTPRequestHandler):
                 if not tk.isalnum() or len(tk) > 8:
                     return self._json({"error": "ticker"}, 400)
                 c = nopc("/api/contexto?tk=" + tk)
-                # solo lo propio: gatillos del motor y sus estadísticas
+                ap = gatillos_apertura(c.get("gatillos"))   # academy-radar v1: solo rupturas de apertura
                 return self._json({"tk": tk, "ts": c.get("ts"), "gex": None, "gex2": None, "flujo": None, "vix": None,
-                                   "gatillos": c.get("gatillos") or [], "estado_gatillos": c.get("estado_gatillos") or [],
-                                   "stats_gatillos": c.get("stats_gatillos"), "noticias": [], "noticias_mercado": [],
+                                   "gatillos": ap, "estado_gatillos": [], "stats_gatillos": None, "noticias": [], "noticias_mercado": [],
                                    "eventos": [], "sentimiento": None, "cierres": {}})
             if p == "/narrador/api/kronos":   # trayectoria de Kronos (modelo propio, se puede compartir)
                 tk = (urllib.parse.parse_qs(q).get("tk") or ["SPY"])[0].upper()
@@ -540,19 +603,17 @@ class H(BaseHTTPRequestHandler):
                     return self._json({"error": "ticker"}, 400)
                 try:
                     with urllib.request.urlopen(RADAR_URL + "/api/senales?dias=3&tk=" + tk, timeout=8) as r:
-                        return self._json(json.loads(r.read() or b"{}"))
+                        d = json.loads(r.read() or b"{}")
+                    with urllib.request.urlopen(RADAR_URL + "/api/papel", timeout=8) as r:   # academy-radar v1: marcas con la versión nueva
+                        por_id = {f.get("id"): f for f in json.loads(r.read()).get("filas") or []}
+                    return self._json({"tk": tk, "senales": [senal_academy(s, tk, por_id) for s in d.get("senales") or []]})
                 except Exception as e:  # noqa: BLE001 — sin radar, el resto de la página sigue funcionando
                     log("radar", type(e).__name__)
                     return self._json({"tk": tk, "senales": []})
+            if p == "/narrador/api/radar-hoy":   # academy-radar v1
+                return self._json(leer_radar_hoy())
             if p == "/narrador/api/grandes":
                 return self._json([])
-            if p == "/narrador/api/simulador":   # simulador v1: 1 contrato en papel por gatillo del motor (servicio aparte)
-                try:
-                    with urllib.request.urlopen(SIM_URL + "/api/simulador", timeout=8) as r:
-                        return self._json(json.loads(r.read() or b"{}"))
-                except Exception as e:  # noqa: BLE001 — el resto de la página sigue funcionando
-                    log("simulador", type(e).__name__)
-                    return self._json({"error": "simulador no disponible"}, 503)
             return self._enviar(404, b"no", "text/plain")
         except Exception as e:  # noqa: BLE001
             log("GET", p, type(e).__name__, e)

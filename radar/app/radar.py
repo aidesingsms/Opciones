@@ -27,6 +27,7 @@ CONFIG = os.environ.get("RADAR_CONFIG", "/datos/config.toml")
 DATOS_URL = os.environ.get("DATOS_URL", "http://datos:8000/tool")
 PUERTO = int(os.environ.get("PUERTO", "8760"))
 PREFIJO = "/oficina/radar"
+SIM_URL = os.environ.get("SIM_URL", "http://simulador:8750")   # gatillos-papel v1
 
 CFG_DEF = {
     "tickers": ["SPY", "QQQ", "IWM", "TSLA", "NVDA", "SPCX", "AAPL", "AMZN", "GOOGL", "MSFT", "META", "AMD", "MRVL", "MSTR", "PLTR", "MU"],
@@ -669,6 +670,13 @@ class Web(BaseHTTPRequestHandler):
                     return self._json(papel.resumen(c))
                 finally:
                     c.close()
+            if ruta == "/api/gatillos-papel":   # gatillos-papel v1: el simulador de gatillos se ve aquí
+                try:
+                    with urllib.request.urlopen(SIM_URL + "/api/simulador", timeout=8) as r:
+                        return self._json(json.loads(r.read()))
+                except OSError as e:
+                    log("simulador:", type(e).__name__)
+                    return self._json({"error": "simulador no disponible"}, 503)
             if ruta == "/api/estado":
                 return self._json(api_estado())
             if ruta in ("/api/velas", "/api/senales"):

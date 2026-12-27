@@ -13,7 +13,7 @@ FRESCO = 180            # una cotización solo vale si se pide en los 3 min sigu
 DIAS_VENCE = 8          # hasta cuántos días adelante se busca vencimiento
 
 COLS = ("id", "dia", "tk", "lado", "t_conf", "ent", "atr", "usado", "pasa", "vol_mecha", "dentro_ob", "r_hoy", "t_hoy", "r_nueva", "motivo", "t_nueva",
-        "px_nueva", "maximo", "contrato", "delta", "bid_ent", "ask_ent", "bid_hoy", "ask_hoy", "bid_nueva", "ask_nueva")
+        "px_nueva", "maximo", "contrato", "delta", "bid_ent", "ask_ent", "bid_hoy", "ask_hoy", "bid_nueva", "ask_nueva", "nivel")
 TABLA = """CREATE TABLE IF NOT EXISTS papel(id TEXT PRIMARY KEY, dia TEXT, tk TEXT, lado TEXT, t_conf INTEGER, ent REAL, atr REAL, usado REAL,
     pasa INTEGER, vol_mecha INTEGER, dentro_ob INTEGER, r_hoy REAL, t_hoy INTEGER, r_nueva REAL, motivo TEXT, t_nueva INTEGER, px_nueva REAL,
     maximo REAL, contrato TEXT, delta REAL, bid_ent REAL, ask_ent REAL, bid_hoy REAL, ask_hoy REAL, bid_nueva REAL, ask_nueva REAL)"""
@@ -40,6 +40,20 @@ def salida(s, m1, ahora):
     if ult and (ult[0] >= ini + SEGUNDOS_MAX or ahora >= ini + SEGUNDOS_MAX + 60):
         return {"r": (ult[1] - ent) * d / atr, "motivo": "TIEMPO", "t": ult[0], "px": ult[1], "max": mejor}
     return None
+
+
+def en_curso(s, m1, ahora):
+    """Máximo a favor (ATR) y precio de stop vigente de una operación abierta: desde +2 ATR el stop protege el 75 % de lo ganado."""
+    d, ent, atr, ini = s["dir"], s["px_conf"], s["atr"], s["t_conf"] + 180
+    favor = [((h if d == 1 else l) - ent) * d / atr for t, _, h, l, _, _ in m1 if ini <= t < ini + SEGUNDOS_MAX and t + 60 <= ahora]
+    mejor = max([0.0, *favor])
+    return mejor, (ent + d * atr * max((s["stop"] - ent) * d / atr, mejor * (1 - CEDE)) if mejor >= ACTIVA else s["stop"])
+
+
+def crear_tabla(c):
+    c.execute(TABLA)
+    if "nivel" not in [r[1] for r in c.execute("PRAGMA table_info(papel)")]:
+        c.execute("ALTER TABLE papel ADD COLUMN nivel REAL")
 
 
 def rango_usado(s, B, diarias):
@@ -97,7 +111,7 @@ def cotizar(simbolo, pedir):
 # ---------------- registro ----------------
 def actualizar(c, sid, s, B, m1, tks, ahora, pedir, log):
     """Crea o completa la fila en papel de una señal confirmada."""
-    c.execute(TABLA)
+    crear_tabla(c)
     fila = c.execute(f"SELECT {','.join(COLS)} FROM papel WHERE id=?", (sid,)).fetchone()
     p = dict(zip(COLS, fila)) if fila else {k: None for k in COLS}
     if p["r_nueva"] is not None and p["r_hoy"] is not None:
@@ -115,6 +129,8 @@ def actualizar(c, sid, s, B, m1, tks, ahora, pedir, log):
     x = salida(s, m1, ahora)
     if x and p["r_nueva"] is None:
         p.update(r_nueva=x["r"], motivo=x["motivo"], t_nueva=x["t"], px_nueva=x["px"], maximo=x["max"])
+    elif p["r_nueva"] is None:
+        p["maximo"], p["nivel"] = en_curso(s, m1, ahora)
     try:
         cotizaciones(p, s, ahora, pedir)
     except Exception as e:  # noqa: BLE001 — sin cotización la fila queda sin dólares, pero el R se guarda igual
@@ -144,7 +160,7 @@ def _grupo(filas, k):
 
 
 def resumen(c):
-    c.execute(TABLA)
+    crear_tabla(c)
     filas = [dict(zip(COLS, r)) for r in c.execute(f"SELECT {','.join(COLS)} FROM papel ORDER BY t_conf")]
     pasan = [f for f in filas if f["pasa"] == 1]
     spread = [(f["ask_ent"] - f["bid_ent"]) / ((f["ask_ent"] + f["bid_ent"]) / 2) * 100 for f in filas if f["ask_ent"]]
