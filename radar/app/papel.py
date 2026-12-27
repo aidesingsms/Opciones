@@ -37,7 +37,7 @@ def salida(s, m1, ahora):
             r = min((o - ent) * d / atr, nivel)
             return {"r": r, "motivo": "GANANCIA" if nivel > stop else "STOP", "t": t + 60, "px": ent + d * r * atr, "max": mejor}
         mejor, ult = max(mejor, (a_favor - ent) * d / atr), (t + 60, c)
-    if ult and (ult[0] >= ini + SEGUNDOS_MAX or ahora >= ini + SEGUNDOS_MAX + 120):
+    if ult and (ult[0] >= ini + SEGUNDOS_MAX or ahora >= ini + SEGUNDOS_MAX + 60):
         return {"r": (ult[1] - ent) * d / atr, "motivo": "TIEMPO", "t": ult[0], "px": ult[1], "max": mejor}
     return None
 

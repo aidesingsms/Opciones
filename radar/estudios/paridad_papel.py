@@ -9,7 +9,7 @@ conf, D = E.R.cfg(), M.cargar()
 n = malos = dif_u = senales = 0; maxd = 0
 for tk, m1 in D.items():
     B = E.R.velas_3m(m1); a, _ = E.R.calcular(B, conf, 9e9); b, _ = N.calcular(B, conf, 9e9)
-    assert [{k: v for k, v in x.items() if k != "dentro_ob"} for x in b] == a; senales += len(a)
+    assert [{k: v for k, v in x.items() if k != "dentro_ob"} for x in b] == [{k: v for k, v in x.items() if k != "dentro_ob"} for x in a]; senales += len(a)
     X = E.contexto(m1); por = {}
     for x in m1: por.setdefault(N.datetime.fromtimestamp(x[0], N.ET).strftime("%Y-%m-%d"), []).append(x)
     dd = [{"dia": k, **{q: v[q] for q in "hlc"}} for k, v in sorted(X["dias"].items())]

@@ -430,7 +430,14 @@ def mercado_abierto(now):
     return d.weekday() < 5 and 570 <= m < 965
 
 
+def es_tardia(s, fila, hoy):
+    """Al recalcular días anteriores con menos historia aparecen señales que nunca existieron y cambian las ya guardadas (tardias v1).
+    De otro día solo se sigue una señal confirmada que quedó sin resultado."""
+    return s["dia"] != hoy and not (fila and fila["estado"] == "CONFIRMADA" and fila["resultado"] is None)
+
+
 def procesar(c, conf, datos, ahora):
+    hoy = datetime.fromtimestamp(ahora, ET).strftime("%Y-%m-%d")
     vel = {}
     for tk in conf["tickers"]:
         m1 = datos.get(tk) or []
@@ -439,9 +446,11 @@ def procesar(c, conf, datos, ahora):
         vel[tk] = {"B": B[-260:], "ind": extra.get("ind", [])[-260:], "bull": extra.get("bull", []), "bear": extra.get("bear", [])}
         for s in sen:
             s["tk"] = tk
-            seguir(s, B, m1, conf, ahora)
             sid = f"{tk}|{s['t_ign']}"
-            fila = c.execute("SELECT narr_ia, tg_conf, tg_fin, estado FROM senales WHERE id=?", (sid,)).fetchone()
+            fila = c.execute("SELECT narr_ia, tg_conf, tg_fin, estado, resultado FROM senales WHERE id=?", (sid,)).fetchone()
+            if es_tardia(s, dict(zip(("estado", "resultado"), fila[3:])) if fila else None, hoy):
+                continue
+            seguir(s, B, m1, conf, ahora)
             fr = frenos(s, B, m1)
             narr = narrar(s, fr)
             narr_ia = fila[0] if fila else None
@@ -459,7 +468,7 @@ def procesar(c, conf, datos, ahora):
             avisar(c, conf, sid, s, narr_ia or narr, fila, ahora)
             if conf["papel"] and s["estado"] == "CONFIRMADA" and s.get("tipo", "SEÑAL") == "SEÑAL" and s["dia"] >= conf["papel_desde"]:   # papel v1
                 try:
-                    papel.actualizar(c, sid, s, B, m1, conf["tickers"], time.time(), pedir_datos, log)
+                    papel.actualizar(c, sid, s, B, m1, conf["tickers"], ahora, pedir_datos, log)
                 except Exception as e:  # noqa: BLE001 — el papel nunca detiene al radar
                     log("papel:", str(e)[:160])
     c.commit()
@@ -564,7 +573,7 @@ def filas_senales(c, where, args):
     cols = ["id", "dia", "tk", "lado", "t_ign", "precio", "atr", "volr", "ext", "obd", "rhi", "rlo", "estado", "t_conf", "px_conf", "mov",
             "obj", "stop", "resultado", "r", "t_fin", "px_fin", "narr", "narr_ia", "extra", "tipo"]
     out = []
-    for r in c.execute(f"SELECT {','.join(cols)} FROM senales WHERE {where} ORDER BY t_ign", args):
+    for r in c.execute(f"SELECT {','.join(cols)} FROM senales WHERE ({where}) AND COALESCE(tipo,'')<>'TARDÍA' ORDER BY t_ign", args):
         d = dict(zip(cols, r))
         d["obd"] = None if d["obd"] is not None and d["obd"] >= 99 else d["obd"]
         d["extra"] = json.loads(d["extra"] or "{}")
