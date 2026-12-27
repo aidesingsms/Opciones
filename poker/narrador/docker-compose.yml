@@ -1,0 +1,41 @@
+# Poker entre amigos con voz, en el servidor del Narrador BTC (/opt/poker). Red propia; no toca los bots.
+name: poker
+x-seguro: &seguro
+  restart: unless-stopped
+  user: "1000:1000"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  cpus: "0.5"
+  logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
+services:
+  poker:
+    <<: *seguro
+    image: node:22-alpine
+    container_name: poker
+    command: ["node", "--no-warnings", "/app/servidor.js"]
+    environment:
+      - TZ=America/New_York
+      - PUERTO=8900
+      - POKER_DB=/datos/poker.db
+      - ORIGEN=https://poker.aidesing.com
+      - VOZ_URL=wss://poker.aidesing.com
+      - VOZ_API=http://poker-voz:7880
+      - POKER_VOZ_CLAVE=${POKER_VOZ_CLAVE:-}
+    volumes:
+      - ./app:/app:ro
+      - ./datos:/datos
+    mem_limit: 128m
+    ports: ["127.0.0.1:8900:8900"]
+  poker-voz:
+    <<: *seguro
+    image: livekit/livekit-server:v1.14.1
+    container_name: poker-voz
+    command: ["--config", "/voz.yaml", "--node-ip", "${VOZ_IP:-2.25.89.216}"]
+    environment:
+      - "LIVEKIT_KEYS=poker: ${POKER_VOZ_CLAVE:-}"
+      - GOMEMLIMIT=200MiB
+    volumes:
+      - ./voz.yaml:/voz.yaml:ro
+    mem_limit: 256m
+    ports: ["127.0.0.1:7880:7880"]   # el audio público (7881/tcp, 7882/udp) se abre al publicar
