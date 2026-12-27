@@ -1,4 +1,6 @@
 // Una mano de Texas Hold'em sin límite. Funciones puras: cada acción devuelve una mano nueva.
+import { repartir } from './botes.js';
+
 const SIGUIENTE_FASE = { preflop: 'flop', flop: 'turn', turn: 'river', river: 'fin' };
 const CARTAS_DE_FASE = { flop: 3, turn: 1, river: 1, fin: 0 };
 
@@ -73,7 +75,14 @@ function avanzar(m, asiento) {
     siguienteFase(m);
     desde = m.boton;
   }
+  return terminar(m);
+}
+
+function terminar(m) {
   m.turno = null;
+  const { premios, resultado } = repartir(desdeIzquierda(m.jugadores, m.boton), m.comunes);
+  for (const j of m.jugadores) j.fichas += premios.get(j.id);
+  m.resultado = resultado;
   return m;
 }
 
