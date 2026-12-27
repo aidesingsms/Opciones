@@ -1,0 +1,23 @@
+# Poker entre amigos (proyecto aparte). Solo fichas: sin dinero, sin claves y sin tocar el trading.
+name: poker
+services:
+  poker:
+    image: node:22-alpine
+    container_name: poker
+    restart: unless-stopped
+    command: ["node", "--no-warnings", "/app/servidor.js"]
+    environment:
+      - TZ=America/New_York
+      - PUERTO=8900
+      - POKER_DB=/datos/poker.db
+      - ORIGEN=https://poker.aidesing.com
+    volumes:
+      - ./app:/app:ro
+      - ./datos:/datos
+    cpus: "0.5"
+    mem_limit: 128m
+    networks: [red]
+networks:
+  red:
+    external: true
+    name: opciones_default
