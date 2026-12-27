@@ -67,7 +67,7 @@ def casos_de(datos, conf):
                 banda = bb[1] if d == 1 else bb[2]
                 pasos.append({"min": [(f(o), f(h if d == 1 else l), f(l if d == 1 else h), f(c)) for _, o, h, l, c, _ in mins],
                               "o": f(b["o"]), "c": f(b["c"]), "dentro": f(b["c"]) < f(banda)})
-            casos.append({"tk": tk, "dia": s["dia"], "hora": R.hora(s["t_ign"]), "lado": s["lado"], "stop": f(s["stop"]), "v": pasos})
+            casos.append({"tk": tk, "dia": s["dia"], "hora": R.hora(s["t_ign"]), "lado": s["lado"], "stop": f(s["stop"]), "v": pasos, "s": s, "j": j})
     return casos
 
 
