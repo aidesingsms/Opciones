@@ -1,0 +1,53 @@
+minutos 2095200 vacios 0 [Timestamp('2023-01-01 00:00:00'), Timestamp('2026-12-25 23:59:00')]
+
+EMBUDO: rupturas 5m 41636 | +volumen 32572 | +tendencia 9821 | +retesteo 3093 | +agresor a favor 1506
+stop mediano pb 11.4
+
+=== Costo KALSHI REAL 25 pb, objetivo 2:1 neto, todas las salidas y limites diarios
+0 ruptura+retesteo, sin filtros              n= 3081 gana=  7% bruto=  -0.4±0.5 espejo=  +1.1 neto= -25.4pb R=-0.75 | neto/año -25 -27 -23 -26
+1 +volumen                                   n= 3067 gana=  7% bruto=  +0.3±0.5 espejo=  +0.7 neto= -24.7pb R=-0.72 | neto/año -24 -26 -23 -26
+2 +volumen +medias 15m                       n= 2743 gana=  8% bruto=  +0.3±0.6 espejo=  +0.1 neto= -24.7pb R=-0.70 | neto/año -25 -26 -24 -25
+3 REGLA (vol+medias+estructura)              n= 2045 gana=  9% bruto=  +0.3±0.8 espejo=  -0.2 neto= -24.7pb R=-0.68 | neto/año -24 -26 -22 -27
+4 REGLA + momentum 28d                       n= 1155 gana=  9% bruto=  +0.9±1.1 espejo=  +0.2 neto= -24.1pb R=-0.66 | neto/año -23 -26 -21 -26
+5 REGLA + agresor a favor (>0)               n= 1235 gana=  8% bruto=  -0.4±1.0 espejo=  -0.4 neto= -25.4pb R=-0.70 | neto/año -22 -29 -23 -27
+6 REGLA + agresor fuerte (>0.10)             n=  881 gana=  8% bruto=  -0.9±1.1 espejo=  +0.6 neto= -25.9pb R=-0.71 | neto/año -21 -30 -23 -28
+7 REGLA + agresor EN CONTRA (<0)             n= 1344 gana=  9% bruto=  +0.5±1.0 espejo=  -0.8 neto= -24.5pb R=-0.67 | neto/año -25 -24 -23 -27
+8 REGLA + 28d + agresor                      n=  660 gana=  9% bruto=  +0.4±1.4 espejo=  -1.2 neto= -24.6pb R=-0.68 | neto/año -21 -30 -21 -25
+3L REGLA solo LONG                           n= 1128 gana=  8% bruto=  +0.8±1.0 espejo=  +0.5 neto= -24.2pb R=-0.69 | neto/año -23 -25 -23 -26
+3S REGLA solo SHORT                          n= 1087 gana=  9% bruto=  -0.3±1.1 espejo=  -1.0 neto= -25.3pb R=-0.68 | neto/año -24 -26 -23 -28
+3e REGLA + espacio hasta pivote 24h          n= 1034 gana= 10% bruto=  +0.1±1.3 espejo=  -2.1 neto= -24.9pb R=-0.62 | neto/año -20 -26 -24 -28
+3v REGLA sin salidas 30min/estructura        n= 2055 gana= 12% bruto=  +1.0±0.9 espejo=  +0.7 neto= -24.0pb R=-0.67 | neto/año -22 -26 -22 -27
+3n REGLA sin limites diarios                 n= 2655 gana=  9% bruto=  -0.1±0.7 espejo=  -0.4 neto= -25.1pb R=-0.68 | neto/año -24 -26 -23 -28
+salidas: {'30min': {'size': 80, 'mean': -21.3}, '4h': {'size': 19, 'mean': 11.5}, 'estructura': {'size': 614, 'mean': -32.2}, 'objetivo': {'size': 161, 'mean': 85.8}, 'stop': {'size': 1171, 'mean': -36.7}}
+objetivo mediano pb 95.9 | ops/dia 1.41
+
+=== Costo EJEMPLO DE ORLANDO 12.5 pb, objetivo 2:1 neto, todas las salidas y limites diarios
+0 ruptura+retesteo, sin filtros              n= 3166 gana= 10% bruto=  -0.3±0.4 espejo=  +0.7 neto= -12.8pb R=-0.60 | neto/año -13 -13 -12 -13
+1 +volumen                                   n= 3152 gana= 11% bruto=  +0.0±0.4 espejo=  +0.6 neto= -12.5pb R=-0.58 | neto/año -12 -13 -12 -13
+2 +volumen +medias 15m                       n= 2824 gana= 12% bruto=  -0.0±0.5 espejo=  +0.0 neto= -12.5pb R=-0.56 | neto/año -12 -14 -13 -12
+3 REGLA (vol+medias+estructura)              n= 2108 gana= 13% bruto=  +0.8±0.6 espejo=  -0.3 neto= -11.7pb R=-0.52 | neto/año -12 -12 -10 -13
+4 REGLA + momentum 28d                       n= 1194 gana= 14% bruto=  +1.0±0.9 espejo=  -0.1 neto= -11.5pb R=-0.50 | neto/año -11 -14 -10 -12
+5 REGLA + agresor a favor (>0)               n= 1263 gana= 13% bruto=  +0.1±0.8 espejo=  -0.1 neto= -12.4pb R=-0.54 | neto/año -11 -14 -11 -13
+6 REGLA + agresor fuerte (>0.10)             n=  896 gana= 13% bruto=  -0.6±0.9 espejo=  +0.6 neto= -13.1pb R=-0.55 | neto/año -10 -15 -12 -14
+7 REGLA + agresor EN CONTRA (<0)             n= 1364 gana= 13% bruto=  +0.8±0.8 espejo=  -0.7 neto= -11.7pb R=-0.51 | neto/año -11 -11 -11 -13
+8 REGLA + 28d + agresor                      n=  678 gana= 14% bruto=  +0.6±1.2 espejo=  -0.9 neto= -11.9pb R=-0.51 | neto/año -10 -16 -9 -12
+3L REGLA solo LONG                           n= 1158 gana= 13% bruto=  +0.7±0.8 espejo=  +1.0 neto= -11.8pb R=-0.54 | neto/año -10 -11 -11 -14
+3S REGLA solo SHORT                          n= 1124 gana= 14% bruto=  +0.7±1.0 espejo=  -1.3 neto= -11.8pb R=-0.50 | neto/año -12 -13 -10 -13
+3e REGLA + espacio hasta pivote 24h          n= 1127 gana= 16% bruto=  +1.4±1.1 espejo=  -1.9 neto= -11.1pb R=-0.43 | neto/año -6 -12 -11 -14
+3v REGLA sin salidas 30min/estructura        n= 2119 gana= 17% bruto=  +1.4±0.8 espejo=  +0.4 neto= -11.1pb R=-0.51 | neto/año -10 -12 -10 -12
+3n REGLA sin limites diarios                 n= 2724 gana= 14% bruto=  +0.3±0.6 espejo=  +0.0 neto= -12.2pb R=-0.52 | neto/año -11 -13 -11 -14
+salidas: {'30min': {'size': 79, 'mean': -8.6}, '4h': {'size': 3, 'mean': 2.8}, 'estructura': {'size': 617, 'mean': -19.7}, 'objetivo': {'size': 268, 'mean': 58.8}, 'stop': {'size': 1141, 'mean': -24.1}}
+objetivo mediano pb 58.5 | ops/dia 1.45
+
+MOVIMIENTO BRUTO a favor (pb) tras la entrada, sin stop ni objetivo:
+0 ruptura+retesteo, sin filtros              n=13701 5m= -0.3±0.1 15m= -0.7±0.2 30m= -1.1±0.3 60m= -1.4±0.5 240m= -2.2±0.9
+1 +volumen                                   n= 9877 5m= -0.2±0.2 15m= -0.5±0.3 30m= -0.9±0.4 60m= -1.6±0.6 240m= -1.0±1.1
+2 +volumen +medias 15m                       n= 5415 5m= -0.1±0.3 15m= -0.7±0.5 30m= -1.2±0.6 60m= -2.1±0.8 240m= -1.3±1.6
+3 REGLA (vol+medias+estructura)              n= 3093 5m= +0.1±0.4 15m= -0.7±0.6 30m= -1.4±0.9 60m= -3.3±1.2 240m= -1.3±2.1
+4 REGLA + momentum 28d                       n= 1628 5m= +0.8±0.6 15m= +0.3±0.9 30m= +0.8±1.3 60m= -2.4±1.8 240m= -1.1±3.3
+5 REGLA + agresor a favor (>0)               n= 1506 5m= -0.3±0.6 15m= -1.5±0.9 30m= -1.2±1.3 60m= -3.7±1.7 240m= -4.2±3.2
+6 REGLA + agresor fuerte (>0.10)             n=  978 5m= -0.3±0.7 15m= -1.3±1.1 30m= -2.4±1.5 60m= -3.7±2.1 240m= -3.4±3.9
+7 REGLA + agresor EN CONTRA (<0)             n= 1587 5m= +0.6±0.5 15m= +0.1±0.9 30m= -1.5±1.2 60m= -3.0±1.6 240m= +1.5±2.9
+8 REGLA + 28d + agresor                      n=  805 5m= +0.4±0.9 15m= -0.4±1.4 30m= +1.7±2.0 60m= -1.4±2.6 240m= -3.2±5.0
+3L REGLA solo LONG                           n= 1515 5m= +0.6±0.5 15m= -0.0±0.9 30m= -0.0±1.2 60m= -2.0±1.5 240m= +2.0±2.9
+3S REGLA solo SHORT                          n= 1578 5m= -0.3±0.6 15m= -1.4±0.9 30m= -2.6±1.3 60m= -4.6±1.8 240m= -4.4±3.1
