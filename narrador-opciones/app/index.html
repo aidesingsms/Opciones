@@ -2012,8 +2012,9 @@ if (typeof document !== 'undefined') (() => {
     const nomDia = (d) => d === hoy ? 'HOY' : new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z')).toUpperCase();
     for (const d of g) {
       out.push(el('div', 'qdia', nomDia(d.dia)));
-      out.push(lista(d.eventos.map((e) => fila(hora(e.t), QE1.traducirEvento(e.nombre), [e.previo != null && e.previo !== '' ? 'previo ' + e.previo : '', e.pronostico ? 'pronóstico ' + e.pronostico : '', e.real ? 'real ' + e.real : ''].filter(Boolean).join(' · '), /alto/i.test(e.impacto || '') ? 'alto' : null)), ''));
+      out.push(lista(d.eventos.map((e) => fila(hora(e.t), QE1.traducirEvento(e.nombre), [e.previo != null && e.previo !== '' ? 'previo ' + e.previo : '', e.pronostico ? 'pronóstico ' + e.pronostico : '', e.real ? 'real ' + e.real : '', e.fuente ? 'fuente ' + e.fuente : ''].filter(Boolean).join(' · '), /alto/i.test(e.impacto || '') ? 'alto' : null)), ''));
     }
+    if (window.ACADEMIA && st.ag.ev.some((e) => e.fuente)) out.push(el('p', 'note', 'Cifras de fuentes oficiales: BLS y Reserva Federal de Nueva York. El previo es el valor ya revisado y el real puede tardar unos minutos. BLS.gov no responde por los datos ni por los análisis hechos con ellos después de obtenerlos de BLS.gov.')); // agenda-oficial v1
     pan.replaceChildren(...(out.length ? out : [lista([], QE1.textoVacio('agenda'))]));
   }
   async function leer(ruta) { try { const r = await fetch(API + ruta, { credentials: 'same-origin', cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; } }

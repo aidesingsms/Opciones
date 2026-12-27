@@ -38,6 +38,7 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import oficiales
 import btc   # callput-btc v1: Narrador BTC para miembros (sin nada de los bots)
 
 VERSION = "comunidad v4"
@@ -576,7 +577,7 @@ class H(BaseHTTPRequestHandler):
                     d = nopc("/api/agenda?dias=" + dias)
                 except Exception:  # noqa: BLE001
                     return self._json({"eventos": []})
-                return self._json({"ts": d.get("ts"), "eventos": filtrar_agenda(d.get("eventos"))})
+                return self._json({"ts": d.get("ts"), "eventos": oficiales.agenda(filtrar_agenda(d.get("eventos")), log)})   # agenda-oficial v1: cifras de BLS y la Fed
             if p == "/narrador/api/estado":   # gatillos-motor v1: estado del motor (planes y gatillos), sin datos de opciones ni registro
                 return self._json(estado_motor())
             if p == "/narrador/api/radar":   # radar v1: rupturas de 3 min del servicio radar (solo lectura)
