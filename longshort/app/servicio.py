@@ -30,7 +30,8 @@ PRODUCTOS = {"BTC": "BTC-USD", "ETH": "ETH-USD"}
 KRAKEN = {"BTC": "PF_XBTUSD", "ETH": "PF_ETHUSD"}
 DERIBIT = {"BTC": "BTC-PERPETUAL", "ETH": "ETH-PERPETUAL"}
 
-CFG_DEF = {"capital": 10000.0, "riesgo": 0.01, "activos": ["BTC", "ETH"], "telegram": True, "resumen_hora_et": 21}
+CFG_DEF = {"capital": 10000.0, "riesgo": 0.01, "activos": ["BTC", "ETH"], "telegram": True, "resumen_hora_et": 21,
+           "maker": 0.0002, "taker": 0.0012}       # comisiones por lado de Kalshi perps, nivel 0
 ESTADO = {"listo": False, "error": None, "act": 0, "datos": {}, "precio": {}, "funding": {}}
 LOCK = threading.Lock()
 
@@ -167,7 +168,7 @@ def calcular(c, activo, conf, inicio):
     if len(h1) < 2000 or len(d1) < 250:
         return None
     b4 = E.velas_4h(h1)
-    p = {"capital": float(conf["capital"]), "risk": float(conf["riesgo"])}
+    p = {"capital": float(conf["capital"]), "risk": float(conf["riesgo"]), "maker": float(conf["maker"]), "taker": float(conf["taker"])}
     out = {"versiones": {}, "velas4": E.velas_4h(h1_todo)[-600:], "velas1": h1_todo[-24 * 30:]}
     hace_1a = int(time.time()) - 365 * 86400
     for ver in E.VERSIONES:
