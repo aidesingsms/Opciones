@@ -1,0 +1,15 @@
+BTC 2021-12-01 2026-12-25 | pb medios del dia(s) siguiente(s): senal > +1 menos senal < -1; t con bloques sin traslape
+  OI cambio 1d                     1d    +4 (t +0.1, mitades +36/-23, n 233+237) | 3d   -83 (t -1.0, mitades -78/-83, n 66+79) | 7d  -167 (t -0.8, mitades +12/-354, n 22+38)
+  OI cambio 7d                     1d   -26 (t -1.2, mitades -9/-42, n 301+319) | 3d   -93 (t -1.2, mitades -26/-170, n 95+110) | 7d  -189 (t -1.3, mitades -443/+60, n 47+44)
+  cuentas largas/cortas            1d   -32 (t -1.7, mitades -68/-0, n 436+405) | 3d  -117 (t -2.2, mitades -201/-53, n 146+133) | 7d  -181 (t -1.4, mitades -185/-178, n 68+57)
+  largas/cortas cambio 1d          1d   +14 (t +0.6, mitades +7/+23, n 243+262) | 3d   -37 (t -0.5, mitades -25/-46, n 78+85) | 7d    +3 (t +0.0, mitades +126/-109, n 36+50)
+  grandes: posicion                1d    -5 (t -0.3, mitades -1/-25, n 350+319) | 3d   -19 (t -0.3, mitades -39/-47, n 117+105) | 7d   -52 (t -0.4, mitades -137/-152, n 53+41)
+  grandes menos publico            1d   +29 (t +1.5, mitades +53/+7, n 339+347) | 3d   +36 (t +0.7, mitades +144/-64, n 114+126) | 7d   +81 (t +0.6, mitades +230/-3, n 54+45)
+  agresor compra/venta             1d   -24 (t -1.2, mitades -45/+1, n 268+260) | 3d   -34 (t -0.5, mitades -86/+11, n 84+85) | 7d  +179 (t +1.0, mitades +275/+88, n 34+33)
+  OI sube x direccion precio 7d    1d   +18 (t +0.6, mitades +19/+17, n 180+121) | 3d   +84 (t +0.8, mitades +19/+126, n 54+41) | 7d  +311 (t +1.3, mitades +313/+379, n 27+20)
+
+CRIPTOS: 3 mas fuertes LONG y 3 mas debiles SHORT, cambio semanal, costo 20 pb por lado
+   7 d: Sharpe +0.22 mitades -0.25/+0.73 %/ano +2.3 caida -41
+  14 d: Sharpe -0.04 mitades +0.08/-0.15 %/ano -2.1 caida -34
+  28 d: Sharpe -0.03 mitades +0.39/-0.41 %/ano -2.1 caida -51
+  60 d: Sharpe -0.01 mitades +0.05/-0.06 %/ano -1.8 caida -43

@@ -1,0 +1,40 @@
+
+=== MACRO (18 mercados): 2004-06-29 a 2026-12-24 | costo 9.3 %/ano | nocional medio 1.3x
+REGLA 20/60/120                              %/ano  -4.0 Sharpe -0.32 caida  -70.3 t -1.5 | mitades Sharpe -0.01/-0.63 | desde 2022 -10.1%
+   por ano: 04:+8 05:-11 06:-0 07:-3 08:+18 09:+5 10:+0 11:-7 12:-11 13:-1 14:+3 15:-6 16:-9 17:-8 18:+6 19:-19 20:+10 21:-7 22:-2 23:-14 24:-21 25:-8 26:-4
+   aporte %/ano por clase: {'metales': np.float64(-0.4), 'energia': np.float64(0.2), 'indices': np.float64(-0.0), 'divisas': np.float64(-3.3)}
+   activos con aporte > 0: 5 de 18
+   le gana al placebo (senal corrida en el tiempo): 98%; Sharpe placebo mediano -0.69
+  doble costo                                %/ano -12.6 Sharpe -1.14 caida  -95.7 t -5.4 | mitades Sharpe -0.72/-1.58 | desde 2022 -18.7%
+  sin costo                                  %/ano  +5.3 Sharpe +0.52 caida  -24.9 t +2.5 | mitades Sharpe +0.71/+0.33 | desde 2022 -0.5%
+  financiamiento con estres                  %/ano  -7.1 Sharpe -0.61 caida  -83.9 t -2.9 | mitades Sharpe -0.24/-1.00 | desde 2022 -14.1%
+  un dia de retraso                          %/ano  -4.9 Sharpe -0.39 caida  -72.7 t -1.9 | mitades Sharpe -0.09/-0.70 | desde 2022 -11.0%
+  vecino (10, 30, 60)                        %/ano  -9.9 Sharpe -0.90 caida  -91.1 t -4.3 | mitades Sharpe -0.65/-1.15 | desde 2022 -13.0%
+  vecino (40, 120, 240)                      %/ano  -1.6 Sharpe -0.09 caida  -51.6 t -0.4 | mitades Sharpe +0.29/-0.49 | desde 2022 -8.8%
+  vecino (60,)                               %/ano  -3.1 Sharpe -0.25 caida  -62.5 t -1.2 | mitades Sharpe +0.06/-0.55 | desde 2022 -10.5%
+  vecino (120,)                              %/ano  +0.4 Sharpe +0.09 caida  -41.5 t +0.4 | mitades Sharpe +0.35/-0.18 | desde 2022 -7.3%
+  vecino (250,)                              %/ano  +1.5 Sharpe +0.19 caida  -28.6 t +0.9 | mitades Sharpe +0.48/-0.11 | desde 2022 -2.5%
+  solo LONG                                  %/ano  -2.4 Sharpe -0.16 caida  -60.3 t -0.8 | mitades Sharpe -0.15/-0.17 | desde 2022 -5.1%
+  siempre LONG (sin senal)                   %/ano  +1.2 Sharpe +0.17 caida  -42.2 t +0.8 | mitades Sharpe +0.03/+0.30 | desde 2022 +0.6%
+   correlacion con SPY -0.11 | peor mes -7.9 % | meses positivos 44 %
+   probabilidad de ano perdedor 68%, peor 5 % -18.8 %
+
+=== TODO (18 + BTC y ETH): 2004-06-29 a 2026-12-24 | costo 8.5 %/ano | nocional medio 1.2x
+REGLA 20/60/120                              %/ano  -0.6 Sharpe -0.00 caida  -44.8 t -0.0 | mitades Sharpe -0.04/+0.03 | desde 2022 -7.3%
+   por ano: 04:+8 05:-11 06:-0 07:-3 08:+18 09:+5 10:+0 11:-7 12:-11 13:-1 14:+3 15:-6 16:+13 17:+15 18:+9 19:-12 20:+15 21:-3 22:-3 23:-13 24:-16 25:-5 26:+2
+   aporte %/ano por clase: {'metales': np.float64(-0.2), 'energia': np.float64(0.4), 'indices': np.float64(-0.2), 'divisas': np.float64(-2.8), 'cripto': np.float64(2.8)}
+   activos con aporte > 0: 9 de 20
+   le gana al placebo (senal corrida en el tiempo): 100%; Sharpe placebo mediano -0.63
+  doble costo                                %/ano  -8.7 Sharpe -0.77 caida  -89.2 t -3.6 | mitades Sharpe -0.74/-0.79 | desde 2022 -15.2%
+  sin costo                                  %/ano  +8.2 Sharpe +0.77 caida  -19.6 t +3.7 | mitades Sharpe +0.68/+0.87 | desde 2022 +1.3%
+  financiamiento con estres                  %/ano  -3.6 Sharpe -0.27 caida  -63.5 t -1.3 | mitades Sharpe -0.27/-0.28 | desde 2022 -10.9%
+  un dia de retraso                          %/ano  -1.5 Sharpe -0.08 caida  -48.2 t -0.4 | mitades Sharpe -0.11/-0.06 | desde 2022 -8.5%
+  vecino (10, 30, 60)                        %/ano  -5.2 Sharpe -0.44 caida  -73.4 t -2.1 | mitades Sharpe -0.62/-0.27 | desde 2022 -8.4%
+  vecino (40, 120, 240)                      %/ano  +2.2 Sharpe +0.25 caida  -33.9 t +1.2 | mitades Sharpe +0.29/+0.21 | desde 2022 -4.3%
+  vecino (60,)                               %/ano  -0.6 Sharpe -0.00 caida  -42.4 t -0.0 | mitades Sharpe +0.02/-0.02 | desde 2022 -7.7%
+  vecino (120,)                              %/ano  +2.8 Sharpe +0.31 caida  -35.6 t +1.5 | mitades Sharpe +0.31/+0.31 | desde 2022 -5.1%
+  vecino (250,)                              %/ano  +4.4 Sharpe +0.46 caida  -25.1 t +2.2 | mitades Sharpe +0.47/+0.45 | desde 2022 +1.5%
+  solo LONG                                  %/ano  +1.7 Sharpe +0.21 caida  -46.3 t +1.0 | mitades Sharpe -0.15/+0.59 | desde 2022 -2.8%
+  siempre LONG (sin senal)                   %/ano  +3.0 Sharpe +0.33 caida  -39.4 t +1.6 | mitades Sharpe +0.04/+0.64 | desde 2022 +0.5%
+   correlacion con SPY -0.12 | peor mes -7.5 % | meses positivos 49 %
+   probabilidad de ano perdedor 53%, peor 5 % -16.1 %

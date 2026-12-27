@@ -1,0 +1,12 @@
+TODO (20, 60, 120) tomando precio (15-18 pb) %/ano  -0.6 Sharpe -0.00 caida  -44.8 t -0.0 | mitades Sharpe -0.04/+0.03 | desde 2022 -7.3%
+TODO (20, 60, 120) limite, ~5 pb             %/ano  +5.2 Sharpe +0.52 caida  -26.3 t +2.4 | mitades Sharpe +0.44/+0.59 | desde 2022 -1.7%
+TODO (20, 60, 120) ETF en broker, ~3 pb      %/ano  +6.4 Sharpe +0.62 caida  -23.5 t +2.9 | mitades Sharpe +0.54/+0.70 | desde 2022 -0.5%
+TODO (250,) tomando precio (15-18 pb)        %/ano  +4.4 Sharpe +0.46 caida  -25.1 t +2.2 | mitades Sharpe +0.47/+0.45 | desde 2022 +1.5%
+TODO (250,) limite, ~5 pb                    %/ano  +6.5 Sharpe +0.65 caida  -21.5 t +3.0 | mitades Sharpe +0.61/+0.69 | desde 2022 +3.9%
+TODO (250,) ETF en broker, ~3 pb             %/ano  +6.9 Sharpe +0.69 caida  -20.8 t +3.2 | mitades Sharpe +0.64/+0.73 | desde 2022 +4.3%
+sin divisas (20, 60, 120) tomando precio (15-18 pb) %/ano  +2.9 Sharpe +0.31 caida  -33.0 t +1.5 | mitades Sharpe +0.10/+0.54 | desde 2022 -3.6%
+sin divisas (20, 60, 120) limite, ~5 pb      %/ano  +6.8 Sharpe +0.65 caida  -22.2 t +3.1 | mitades Sharpe +0.44/+0.87 | desde 2022 -0.0%
+sin divisas (20, 60, 120) ETF en broker, ~3 pb %/ano  +7.5 Sharpe +0.72 caida  -20.1 t +3.4 | mitades Sharpe +0.51/+0.93 | desde 2022 +0.7%
+sin divisas (250,) tomando precio (15-18 pb) %/ano  +6.1 Sharpe +0.61 caida  -22.2 t +2.9 | mitades Sharpe +0.52/+0.71 | desde 2022 +3.0%
+sin divisas (250,) limite, ~5 pb             %/ano  +7.3 Sharpe +0.72 caida  -20.0 t +3.4 | mitades Sharpe +0.63/+0.82 | desde 2022 +4.2%
+sin divisas (250,) ETF en broker, ~3 pb      %/ano  +7.5 Sharpe +0.74 caida  -19.6 t +3.5 | mitades Sharpe +0.65/+0.85 | desde 2022 +4.4%
