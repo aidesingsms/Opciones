@@ -87,7 +87,12 @@ poker.aidesing.com {
 		Referrer-Policy "same-origin"
 		-Server
 	}
-	reverse_proxy poker:8900 {
+	# TEMPORAL (27-dic-2026): el poker vive en 2.25.89.216; reenvía a quien recuerde la IP vieja. Quitar el bloque el 28-dic.
+	reverse_proxy https://2.25.89.216 {
+		header_up Host poker.aidesing.com
+		transport http {
+			tls_server_name poker.aidesing.com
+		}
 		flush_interval -1
 	}
 }

@@ -38,4 +38,7 @@ services:
     volumes:
       - ./voz.yaml:/voz.yaml:ro
     mem_limit: 256m
-    ports: ["127.0.0.1:7880:7880"]   # el audio público (7881/tcp, 7882/udp) se abre al publicar
+    ports:
+      - "127.0.0.1:7880:7880"            # señal: sale por nginx en /rtc
+      - "2.25.89.216:7881:7881/tcp"      # audio, respaldo (Docker lo abre sin pasar por ufw)
+      - "2.25.89.216:7882:7882/udp"      # audio
