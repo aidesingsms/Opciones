@@ -56,6 +56,15 @@ async function seOye(p) {
   return await energia(p) - antes > 1e-4;
 }
 const estado = (p, valor, ms = 15000) => p.locator(`#voz[data-estado="${valor}"]`).waitFor({ timeout: ms });
+/** Tras recargar, Chrome puede bloquear el sonido: se toca "Tocar para oír" y queda el estado que había. */
+async function volverTrasRecargar(p, valor) {
+  await p.reload();
+  await p.locator(`#voz:is([data-estado="${valor}"], [data-estado="sin-sonido"])`).waitFor({ timeout: 15000 });
+  await p.waitForTimeout(3000); // el bloqueo se nota al llegar el primer audio, un poco después de conectar
+  if (await p.locator('#voz').getAttribute('data-estado') === 'sin-sonido') await p.locator('#voz').click();
+  await estado(p, valor);
+  await p.waitForTimeout(PAUSA_DEDO);
+}
 const foto = (p, n) => capturas && p.screenshot({ path: `${capturas}/voz-${n}.png` });
 const menu = async (p, texto) => {
   await p.getByRole('button', { name: 'Menú' }).click();
@@ -98,8 +107,7 @@ try {
   await ana.waitForTimeout(3000);
   await estado(ana, 'silenciada', 60000); await estado(beto, 'silenciada', 60000);
   assert.ok(!await seOye(beto), 'tras reconectar, Ana sigue silenciada');
-  await ana.reload();
-  await estado(ana, 'silenciada');
+  await volverTrasRecargar(ana, 'silenciada');
   assert.ok(await ana.evaluate(() => window.micros.length === 0), 'recargar en silencio no abre el micrófono');
   await ana.locator('#voz').click();
   await estado(ana, 'abierta');
@@ -107,8 +115,7 @@ try {
   assert.ok(await seOye(beto), 'al activar el micrófono se vuelve a oír');
 
   // Recargar devuelve a la voz; abrir otra pestaña se la lleva sin pelearse.
-  await ana.reload();
-  await ana.locator('#voz:is([data-estado=abierta],[data-estado=sin-sonido])').waitFor({ timeout: 15000 });
+  await volverTrasRecargar(ana, 'abierta');
   const otra = await ana.context().newPage();
   await otra.goto(url);
   await estado(ana, 'otra-pestana');
@@ -139,7 +146,8 @@ try {
   await ana.waitForTimeout(500);
   assert.ok(await ana.evaluate(() => window.micros.every(m => m.readyState === 'ended')), 'al terminar no quedan micrófonos activos');
   // Los cortes provocados dejan avisos de red en la consola; cualquier otro error cuenta.
-  assert.deepEqual(errores.filter(e => !/WebSocket|ERR_|livekit|Fetch API|Failed to|publication|track resolver|leave request|reconnect|Content Security Policy/i.test(e)), []);
+  const inesperados = errores.filter(e => !/WebSocket|ERR_|livekit|Fetch API|Failed to|publication|track resolver|leave request|reconnect|Content Security Policy/i.test(e));
+  assert.deepEqual(inesperados, []);
   console.log('PASA: voz');
 } catch (error) {
   console.log('Consola:', errores.map(e => e.slice(0, 120)));
