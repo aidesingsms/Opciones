@@ -997,6 +997,7 @@ function atrDiario() {
   const rg = T.length ? d3.max(T, (b) => b.h) - d3.min(T, (b) => b.l) : null; return { atr, rg, used: rg != null ? rg / atr : null };
 }
 function ladoMotor(tk, side) {
+  if (ACAD) return ladoApertura(tk, side); // sin-webull v1
   const M = S.motor; if (!M) return null;
   const T = (M.trades || {})[tk] || {}, tr = T[side], re = T[side + '_RE'], pl = ((M.plans || {})[tk] || {})[side];
   const on = (x) => x && (x.state === 'ACTIVADO' || x.state === 'PARCIAL'), t = on(re) ? re : tr;
@@ -1029,17 +1030,43 @@ async function cargarRadarHoy() {
     const d = await r.json(); RHOY.err = d.error ? 'radar sin conexión, reintentando' : null; if (!d.error || !RHOY.d) RHOY.d = d; narrarRadar(); render();
   } catch (e) { RHOY.err = 'radar sin conexión, reintentando'; }
 }
-const REST = { 'IGNICIÓN': 'ESPERA LA 2.ª VELA', 'DÉBIL': 'DÉBIL: NO ENTRAR', 'FALLÓ': 'FALLÓ: NO ENTRAR', RANGO: 'RANGO BAJO: NO ENTRAR', SIN_RANGO: 'SIN DATO: NO ENTRAR' }, RFIN = { STOP: 'tocó el stop', OBJETIVO: 'protegió la ganancia', TIEMPO: 'pasaron 30 min' };
-const prot = (s) => s.nivel != null && s.maximo >= 2, pxProt = (s) => s.px_conf + (s.lado === 'CALL' ? 2 : -2) * s.atr;
+// ---------- sin-webull v1: los precios de las señales salen de las velas de la cuenta Tradier del miembro ----------
+function cierreEn(t) { let r = null; for (const b of S.bars) if (b.t < t && b.t >= t - 180000) r = b; return r ? r.c : null; }
+let atrCache = { k: '', v: [] };
+function atr3En(t) { // ATR 14 (RMA) de las velas de 3 min cerradas hasta t
+  const u = S.bars[S.bars.length - 1]; if (!u) return null; const k = S.tk + S.bars.length + u.t + u.c;
+  if (atrCache.k !== k) { const B = []; for (const b of S.bars) { const q = Math.floor(b.t / 180000) * 180000, l = B[B.length - 1]; if (l && l.t === q) { l.h = Math.max(l.h, b.h); l.l = Math.min(l.l, b.l); l.c = b.c; } else B.push({ t: q, h: b.h, l: b.l, c: b.c }); }
+    let a = null, sm = 0; const v = B.map((b, i) => { const tr = i ? Math.max(b.h - b.l, Math.abs(b.h - B[i - 1].c), Math.abs(b.l - B[i - 1].c)) : b.h - b.l; if (i < 14) { sm += tr; a = i === 13 ? sm / 14 : null; } else a = (a * 13 + tr) / 14; return { t: b.t, a }; }); atrCache = { k, v }; }
+  const x = atrCache.v.filter((q) => q.t + 180000 <= t).pop(); return x ? x.a : null;
+}
+function precioSenal(s) { // { ent, stop, atr, max, prot, nivel, sal } o null si la cuenta Tradier todavía no tiene esas velas
+  if (s.tk !== S.tk || !s.t_conf) return null; const t0 = s.t_conf * 1000, t1 = t0 + 180000, d = s.lado === 'CALL' ? 1 : -1, V = S.bars.filter((b) => b.t >= t0 && b.t < t1), atr = atr3En(t0);
+  if (!V.length || V[V.length - 1].t < t1 - 60000 || !atr) return null;
+  const ent = V[V.length - 1].c, stop = d > 0 ? d3.min(V, (b) => b.l) : d3.max(V, (b) => b.h), fin = s.t_fin ? (s.t_fin - 60) * 1000 : Infinity;
+  const max = Math.max(0, d3.max(S.bars.filter((b) => b.t >= t1 && b.t < fin && b.t < t1 + 1800000), (b) => ((d > 0 ? b.h : b.l) - ent) * d / atr) || 0), prot = max >= 2 || s.resultado === 'OBJETIVO', nivel = prot ? ent + d * atr * Math.max(max, 2) * 0.75 : stop;
+  return { ent, stop, atr, max, prot, nivel, meta: ent + d * 2 * atr, sal: s.resultado === 'STOP' ? stop : s.resultado === 'OBJETIVO' ? nivel : s.t_fin ? cierreEn(s.t_fin * 1000) : null };
+}
+function ladoApertura(tk, side) { // ruptura de 9:30–9:45: entrada al cierre de su vela, stop según la regla, parcial 1R y final 2R
+  const x = (((S.motor && S.motor.trades) || {})[tk] || {})[side], act = !!x && (x.state === 'ACTIVADO' || x.state === 'PARCIAL'); if (!act) return { act: false, ret: false, t: null, P: null, tz: null, re: false };
+  const at = Date.parse(x.at) + 180000, abre = at - (etMin(at) - 570) * 60000, d = side === 'CALL' ? 1 : -1, ent = tk === S.tk ? cierreEn(at) : null; let P = null, t = { state: x.state, at: x.at, mode: x.mode };
+  if (ent != null) { const V = x.stopTipo === 'nivel' ? S.ext.filter((b) => b.t >= abre - 19800000 && b.t < abre) : S.bars.filter((b) => b.t >= abre && b.t < at);
+    const stop = !V.length ? null : (x.stopTipo === 'nivel') === (d > 0) ? d3.max(V, (b) => b.h) : d3.min(V, (b) => b.l), R = stop == null ? 0 : (ent - stop) * d;
+    if (R > 0) { const Q = S.bars.filter((b) => b.t >= at); P = { side, entry: ent, entrySrc: 'Ruptura del premercado', partial: ent + d * R, partialSrc: '1R', final: ent + 2 * d * R, finalSrc: '2R', stop, stopSrc: x.stopTipo === 'nivel' ? 'Nivel del premercado' : 'Rango desde 9:30' };
+      t = { ...t, fill: ent, best: Q.length ? (d > 0 ? d3.max(Q, (b) => b.h) : d3.min(Q, (b) => b.l)) : ent, stopNow: x.state === 'PARCIAL' ? ent : stop }; } }
+  return { act, ret: false, t, P, tz: null, re: false };
+}
+const REST = { 'IGNICIÓN': 'ESPERA LA 2.ª VELA', 'DÉBIL': 'DÉBIL: NO ENTRAR', 'FALLÓ': 'FALLÓ: NO ENTRAR', "RANGO BAJO": 'RANGO BAJO: NO ENTRAR', SIN_RANGO: 'SIN DATO: NO ENTRAR' }, RFIN = { STOP: 'tocó el stop', OBJETIVO: 'protegió la ganancia', TIEMPO: 'pasaron 30 min' };
 const hET = (t) => etFmt.format(new Date(t * 1000)), senalDe = (tk, side) => ((RHOY.d && RHOY.d.senales) || []).filter((s) => s.tk === tk && s.lado === side).pop();
 function tarjetaRadar(tk, side) {
   const s = senalDe(tk, side), viva = !!s && s.estado === 'CONFIRMADA' && !s.resultado, esp = !!s && s.estado === 'IGNICIÓN';
   const c = el('div', 'mlado ' + (side === 'CALL' ? 'call' : 'put') + (viva ? ' on' : esp ? ' ret' : '')), lt = el('div', 'lt');
   lt.append(el('b', null, side), el('span', 'mest' + (viva ? ' on' : esp ? ' ret' : ''), !s ? 'VIGILANDO' : viva ? 'SEÑAL ACTIVA' : s.resultado ? 'TERMINÓ' : REST[s.estado] || s.estado)); c.append(lt);
   if (!s) { c.append(el('div', 'mpor', RHOY.err || 'Sin ruptura de ' + side + ' hoy.')); return c; }
-  if (s.estado === 'CONFIRMADA') { const g = el('div', 'mniv'), f = (n, v, cl) => g.append(el('span', null, n), el('b', cl || null, v)); f('Entrada', f2(s.px_conf)); f(prot(s) ? 'Stop protegido' : 'Stop', f2(prot(s) ? s.nivel : s.stop), prot(s) ? 'up' : 'down');
-    if (s.resultado) f('Salida', hET(s.t_fin) + ' ET'); else if (!prot(s)) f('Proteger desde', f2(pxProt(s)), 'up'); else f('Máximo', d3.format('+.1f')(s.maximo) + ' ATR', 'up'); c.append(g); }
-  c.append(el('div', 'mpor', 'Ruptura ' + hET(s.t_ign + 180) + ' ET en ' + f2(s.precio) + ' · volumen ' + d3.format('.1f')(s.volr) + '×' + (s.t_conf ? ' · 2.ª vela ' + d3.format('+.2f')(s.mov) + ' ATR' : '') + (s.rango != null ? ' · rango del día ' + Math.round(s.rango * 100) + '%' : '') + (s.resultado ? ' · ' + (RFIN[s.resultado] || s.resultado) + ' ' + hET(s.t_fin) : viva ? ' · o a los 30 min' : '')));
+  const p = s.estado === 'CONFIRMADA' ? precioSenal(s) : null; // sin-webull v1
+  if (p) { const g = el('div', 'mniv'), f = (n, v, cl) => g.append(el('span', null, n), el('b', cl || null, v)); f('Entrada', f2(p.ent)); f(p.prot ? 'Stop protegido' : 'Stop', f2(p.prot ? p.nivel : p.stop), p.prot ? 'up' : 'down');
+    if (s.resultado) f('Salida', hET(s.t_fin) + ' ET'); else if (!p.prot) f('Proteger desde', f2(p.meta), 'up'); c.append(g); }
+  else if (s.estado === 'CONFIRMADA') c.append(el('div', 'mpor', 'Esperando los precios de tu cuenta de Tradier…'));
+  c.append(el('div', 'mpor', 'Ruptura ' + hET(s.t_ign + 180) + ' ET' + (s.t_conf ? ' · 2.ª vela ' + hET(s.t_conf + 180) : '') + (s.resultado ? ' · ' + (RFIN[s.resultado] || s.resultado) + ' ' + hET(s.t_fin) : viva ? ' · o a los 30 min' : '')));
   return c;
 }
 function listaRadar() {
@@ -1051,8 +1078,8 @@ function listaRadar() {
 function narrarRadar() { // avisa cuando nace o termina una señal del ticker que se está viendo
   const ahora = {}; for (const s of (RHOY.d && RHOY.d.senales) || []) ahora[s.tk + s.t_ign] = s.estado + (s.resultado || '');
   if (RHOY.prev) for (const s of (RHOY.d && RHOY.d.senales) || []) { const k = s.tk + s.t_ign; if (s.tk !== S.tk || RHOY.prev[k] === ahora[k] || s.estado !== 'CONFIRMADA') continue;
-    say('SEÑAL ' + s.lado + (s.resultado ? ' · SALIDA' : '') + ' · ' + s.tk, s.resultado ? s.tk + ': terminó la señal ' + s.lado + ', ' + (RFIN[s.resultado] || '') + '.'
-      : s.tk + ': la segunda vela confirmó la ruptura ' + s.lado + '. Entrada ' + f2(s.px_conf) + ', stop ' + f2(s.stop) + '. Protege la ganancia desde ' + f2(pxProt(s)) + ', o salida a los 30 minutos.', 'radar' + k + ahora[k], 2); }
+    const p = precioSenal(s); say('SEÑAL ' + s.lado + (s.resultado ? ' · SALIDA' : '') + ' · ' + s.tk, s.resultado ? s.tk + ': terminó la señal ' + s.lado + ', ' + (RFIN[s.resultado] || '') + '.'
+      : s.tk + ': la segunda vela confirmó la ruptura ' + s.lado + '.' + (p ? ' Entrada ' + f2(p.ent) + ', stop ' + f2(p.stop) + '. Protege la ganancia desde ' + f2(p.meta) + ', o salida a los 30 minutos.' : ''), 'radar' + k + ahora[k], 2); }
   RHOY.prev = ahora;
 }
 if (ACAD) { cargarRadarHoy(); setInterval(cargarRadarHoy, 15000); }
@@ -1066,7 +1093,7 @@ function renderMotor() {
     if (ACAD && !(ladoMotor(tk, side) || {}).act) continue; // academy-radar v1: del motor, solo una ruptura de apertura activa
     const x = ladoMotor(tk, side), cls = side === 'CALL' ? 'call' : 'put', pz = !!(x && x.act && x.t && x.t.state === 'PARCIAL'), c = el('div', 'mlado ' + cls + (x && x.act ? ' on' : x && x.ret ? ' ret' : '') + (pz ? ' parc' : ''));
     const est = x && x.t ? x.t.state : 'VIGILANDO', lt = el('div', 'lt'); lt.append(el('b', null, (ACAD ? 'APERTURA ' : '') + side), el('span', 'mest' + (pz ? ' parc' : x && x.act ? ' on' : x && x.ret ? ' ret' : ''), (x && x.re ? 'RE-ENTRADA · ' : '') + (MEST[est] || est))); c.append(lt);
-    if (!x || !x.P) { c.append(el('div', 'mpor', S.motor ? 'Sin plan de ' + side + ' en este momento.' : (S.motorErr || 'Esperando el motor…'))); lados.append(c); continue; }
+    if (!x || !x.P) { c.append(el('div', 'mpor', ACAD ? 'Esperando los precios de tu cuenta de Tradier…' : S.motor ? 'Sin plan de ' + side + ' en este momento.' : (S.motorErr || 'Esperando el motor…'))); lados.append(c); continue; }
     const P = x.P, g = el('div', 'mniv'), fila = (n, v, src, cl) => { g.append(el('span', null, n)); const b = el('b', cl || null, v != null ? f2(v) : '—'); g.append(b); if (src) g.append(el('i', null, src)); };
     if (x.act) fila('Entrada real', x.t.fill, P.entrySrc ? 'plan ' + f2(P.entry) + ' · ' + P.entrySrc : null); else fila('Entrada', P.entry, P.entrySrc);
     fila('Parcial', P.partial, P.partialSrc); fila('Final', P.final, P.finalSrc, 'up'); fila('Stop', x.act && x.t.stopNow != null ? x.t.stopNow : P.stop, x.act && est === 'PARCIAL' ? 'movido a la entrada' : P.stopSrc, 'down');
@@ -1099,11 +1126,11 @@ function renderMotor() {
   if (!ACAD || lista.length) out.push(act);
   const al = ((S.motor && S.motor.alerts) || []).find((a) => a.tk === tk && Date.now() - Number(String(a.id).split('-')[0]) < 30 * 60000);
   if (al) out.push(el('div', 'malerta', '⚠ ' + al.side + ' — ' + al.txt));
-  out.push(el('div', 'note', ACAD ? 'Ruptura de 3 min con Bollinger y volumen, confirmada por la 2.ª vela (9:45–15:30 ET, sin 12:00–13:30) y con al menos 50% del rango diario ya recorrido. Salida: stop; al ir +2 ATR, protege el 75% de lo ganado; o 30 min. De 9:30 a 9:45, ruptura de apertura. Referencia educativa: no es una orden ni una recomendación personalizada.' : 'Referencia educativa: es lo que calcula el motor de Gatillos, no una orden ni una recomendación personalizada.'));
+  out.push(el('div', 'note', ACAD ? 'Ruptura de 3 min con Bollinger y volumen, confirmada por la 2.ª vela (9:45–15:30 ET, sin 12:00–13:30) y con al menos 50% del rango diario ya recorrido. Salida: stop; al ir +2 ATR, protege el 75% de lo ganado; o 30 min. De 9:30 a 9:45, ruptura de apertura. Los precios salen de tu cuenta de Tradier. Es una guía educativa para aprender a leer la ruptura: no es una orden ni una recomendación personalizada.' : 'Referencia educativa: es lo que calcula el motor de Gatillos, no una orden ni una recomendación personalizada.'));
   box.replaceChildren(...out);
   // narración: cuando un lado del ticker se activa
   for (const side of ['CALL', 'PUT']) { const x = ladoMotor(tk, side), k = tk + side, st = x && x.t ? x.t.state : 'VIGILANDO';
-    if (S.motorPrev && S.motorPrev[k] && S.motorPrev[k] !== st && x && x.act) say((ACAD ? 'APERTURA ' : 'GATILLO ') + side + ' ' + (st === 'PARCIAL' ? 'PARCIAL' : 'ACTIVADO') + ' · ' + tk, tk + ': el motor ' + (st === 'PARCIAL' ? 'tocó la parcial del ' + side + ' en ' + f2(x.P.partial) + ': tú decides si tomas la ganancia o sigues' : 'activó el ' + side + ' en ' + f2(x.t.fill)) + '. Stop ' + f2(x.t.stopNow) + ', parcial ' + f2(x.P.partial) + ', final ' + f2(x.P.final) + '.', 'motor' + k + st, 2);
+    if (S.motorPrev && S.motorPrev[k] && S.motorPrev[k] !== st && x && x.act && x.P) say((ACAD ? 'APERTURA ' : 'GATILLO ') + side + ' ' + (st === 'PARCIAL' ? 'PARCIAL' : 'ACTIVADO') + ' · ' + tk, tk + ': el motor ' + (st === 'PARCIAL' ? 'tocó la parcial del ' + side + ' en ' + f2(x.P.partial) + ': tú decides si tomas la ganancia o sigues' : 'activó el ' + side + ' en ' + f2(x.t.fill)) + '. Stop ' + f2(x.t.stopNow) + ', parcial ' + f2(x.P.partial) + ', final ' + f2(x.P.final) + '.', 'motor' + k + st, 2);
     (S.motorPrev = S.motorPrev || {})[k] = st; }
 }
 
@@ -1209,13 +1236,14 @@ function radarCapa(s, bars, cx, y, inY, ms, xr) {
     g.append('rect').attr('x', x0).attr('y', yy).attr('width', w).attr('height', h).attr('rx', 3).attr('fill', col).attr('fill-opacity', 0.14).attr('stroke', col).attr('stroke-opacity', 0.7);
     g.append('text').attr('x', x0 + 4).attr('y', yy + 11).attr('font-size', 10.5).attr('font-weight', 700).attr('font-family', 'var(--display)').attr('fill', col).text(txt);
   };
-  for (const r of RADAR.s) {
+  for (const r0 of RADAR.s) {
+    const pt = ACAD ? precioSenal({ ...r0, tk: S.tk }) : null, r = ACAD ? { ...r0, px_conf: pt && pt.ent, stop: pt && (pt.prot && !r0.resultado ? pt.nivel : pt.stop), px_fin: pt && pt.sal } : r0; // sin-webull v1
     const d = r.lado === 'CALL' ? 1 : -1, i = idx(r.t_ign + 179);
     const info = (r.tipo || 'SEÑAL') !== 'SEÑAL';   // radar salida v2: avisos informativos en azul
-    if (i >= 0) lab(i, d > 0 ? bars[i].h : bars[i].l, r.tipo === 'ESTIRADA' ? 'ⓘ estirada' : (info ? 'ⓘ ' + r.tipo.toLowerCase() + ' ' : '⚡ ') + (+r.volr).toFixed(1) + '×', info ? '#7fa8ff' : '#f2c14e', d > 0);
+    if (i >= 0) lab(i, d > 0 ? bars[i].h : bars[i].l, r.tipo === 'ESTIRADA' ? 'ⓘ estirada' : (info ? 'ⓘ ' + r.tipo.toLowerCase() + ' ' : '⚡ ') + (ACAD ? '' : (+r.volr).toFixed(1) + '×'), info ? '#7fa8ff' : '#f2c14e', d > 0);
     const j = r.t_conf ? idx(r.t_conf + 179) : -1;
     if (j >= 0) {
-      const noEntra = r.estado === 'RANGO' || r.estado === 'SIN_RANGO', c = r.estado === 'CONFIRMADA' ? (d > 0 ? '#3fe08f' : '#ff5f7e') : r.estado === 'DÉBIL' ? '#f2c14e' : '#ff8a8a';
+      const noEntra = r.estado === 'RANGO BAJO' || r.estado === 'SIN_RANGO', c = r.estado === 'CONFIRMADA' ? (d > 0 ? '#3fe08f' : '#ff5f7e') : r.estado === 'DÉBIL' ? '#f2c14e' : '#ff8a8a';
       lab(j, d > 0 ? bars[j].l : bars[j].h, r.estado === 'CONFIRMADA' ? '✅ ' + r.lado : r.estado === 'DÉBIL' ? '⚠ débil' : noEntra ? '⛔ rango' : '❌ falló', c, d < 0);
     }
     if (r.estado !== 'CONFIRMADA' || j < 0) continue;
@@ -1226,7 +1254,7 @@ function radarCapa(s, bars, cx, y, inY, ms, xr) {
       g.append('line').attr('x1', x0).attr('x2', x1).attr('y1', y(p)).attr('y2', y(p)).attr('stroke', c).attr('stroke-width', 1.2).attr('stroke-opacity', 0.6).attr('stroke-dasharray', t === 'entrada' ? null : '6 3');
       g.append('text').attr('x', x1 + 4).attr('y', y(p) + 4).attr('font-size', 9.5).attr('font-family', 'var(--display)').attr('fill', c).attr('fill-opacity', 0.75).text(t + ' ' + p.toFixed(2));
     }
-    if (r.resultado && r.t_fin && idx(r.t_fin - 1) >= 0)
+    if (r.resultado && r.t_fin && r.px_fin != null && idx(r.t_fin - 1) >= 0)
       lab(k, r.px_fin, (r.resultado === 'SALIDA' ? '🚪 ' : r.resultado === 'STOP' ? '🛑 ' : r.resultado === 'OBJETIVO' ? '🎯 ' : '⏱ ') + (ACAD ? 'salida' : (r.r > 0 ? '+' : '') + r.r.toFixed(2) + 'R'), ACAD ? '#e8f5ef' : r.r > 0 ? '#3fe08f' : '#ff5f7e', ACAD ? r.resultado !== 'STOP' ? d > 0 : d < 0 : r.r > 0 ? d > 0 : d < 0);
   }
 }
@@ -1364,11 +1392,11 @@ function draw() {
   // gatillos (solo como referencia: dónde y en qué dirección disparó Gatillos, y cómo terminó)
   const barDe = (t) => { let r = null; for (const b of bars) if (b.t <= t) r = b; return r && t - r.t < ms ? r : null; };
   for (const g of (S.ctx && S.ctx.gatillos) || []) {
-    const b = barDe(g.t); if (!b || !inY(g.entrada)) continue; const up = g.direccion === 'CALL', c = up ? 'var(--up)' : 'var(--down)';
-    const gg = s.append('g').attr('transform', `translate(${cx(b)},${y(g.entrada)})`);
+    const b = barDe(g.t), ent = ACAD ? cierreEn(g.t + 180000) : g.entrada; if (!b || ent == null || !inY(ent)) continue; const up = g.direccion === 'CALL', c = up ? 'var(--up)' : 'var(--down)';
+    const gg = s.append('g').attr('transform', `translate(${cx(b)},${y(ent)})`);
     gg.append('rect').attr('x', -6).attr('y', -6).attr('width', 12).attr('height', 12).attr('transform', 'rotate(45)').attr('fill', 'rgb(6 18 16 / .9)').attr('stroke', c).attr('stroke-width', 1.6);
     gg.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('font-size', 8.5).attr('font-weight', 800).attr('fill', c).text(ACAD ? 'A' : 'G');
-    gg.append('title').text((ACAD ? 'Apertura ' : 'Gatillo ') + g.direccion + ' ' + etFmt.format(new Date(g.t)) + ' ET · entrada ' + f2(g.entrada) + (ACAD ? '' : g.r_final != null ? ' · resultado ' + (g.resultado || '') + ' ' + d3.format('+.2f')(g.r_final) + 'R' : ' · abierto'));
+    gg.append('title').text((ACAD ? 'Apertura ' : 'Gatillo ') + g.direccion + ' ' + etFmt.format(new Date(g.t)) + ' ET · entrada ' + f2(ent) + (ACAD ? '' : g.r_final != null ? ' · resultado ' + (g.resultado || '') + ' ' + d3.format('+.2f')(g.r_final) + 'R' : ' · abierto'));
   }
   for (const e of hi1 ? [] : E.ev) {
     const b = byT.get(Math.floor(e.bt / ms) * ms); if (!b) continue;
@@ -1525,7 +1553,7 @@ function renderCtx() {
   const G = (C && C.gatillos) || [], st = (C && C.stats_gatillos) || {}, box = $('cx-gat'); box.replaceChildren();
   const tit = el('div', 'muted', ACAD ? 'Rupturas de apertura de ' + S.tk + ' (20 días)' + (G.length ? '' : ': ninguna') : 'Gatillos de ' + S.tk + ' (20 días): ' + (['CALL', 'PUT'].filter((k) => st[k]).map((k) => k + ' ' + st[k].ganadas + '/' + st[k].n + ' ganadas, ' + d3.format('+.1f')(st[k].r_total) + 'R').join(' · ') || 'sin cerrados'));
   box.append(tit);
-  for (const g of G.slice(-4).reverse()) { const d = el('div', 'g'); d.append(el('span', g.direccion === 'CALL' ? 'up' : 'down', g.direccion + ' ' + new Intl.DateTimeFormat('es', { timeZone: 'America/New_York', day: '2-digit', month: 'short' }).format(new Date(g.t)) + ' ' + etFmt.format(new Date(g.t))), el('span', 'num', f2(g.entrada)), ACAD ? '' : el('b', g.r_final == null ? 'warn' : g.r_final > 0 ? 'up' : 'down', g.r_final == null ? 'abierto' : d3.format('+.2f')(g.r_final) + 'R')); box.append(d); }
+  for (const g of G.slice(-4).reverse()) { const d = el('div', 'g'); d.append(el('span', g.direccion === 'CALL' ? 'up' : 'down', g.direccion + ' ' + new Intl.DateTimeFormat('es', { timeZone: 'America/New_York', day: '2-digit', month: 'short' }).format(new Date(g.t)) + ' ' + etFmt.format(new Date(g.t))), ACAD ? '' : el('span', 'num', f2(g.entrada)), ACAD ? '' : el('b', g.r_final == null ? 'warn' : g.r_final > 0 ? 'up' : 'down', g.r_final == null ? 'abierto' : d3.format('+.2f')(g.r_final) + 'R')); box.append(d); }
   const M = MODEL; let t = '';
   if (!M || M.vacio) t = 'Calibración: el servicio aún no termina de revisar el historial.';
   else { const usa = WINS.filter((W) => M.horizontes[W] && M.horizontes[W].usa_modelo).map((W) => WCORTO[W]);
@@ -1948,7 +1976,7 @@ const QE1 = (() => {
   return { historialAgregar, agruparAgenda, textoVacio, diaET, soloImportantes, traducirEvento, MODOS, aplicarModo, modoActual, MED, medir, medirReset };
 })();
 if (typeof document !== 'undefined') (() => {
-  const PEST = [['tecuento', 'Te cuento'], ['avisos', 'Avisos'], ['noticias', 'Noticias'], ['agenda', 'Agenda']];
+  const PEST = [['tecuento', 'Te cuento'], ['avisos', 'Avisos'], ['noticias', 'Noticias'], ['agenda', 'Agenda']].filter((x) => !(window.ACADEMIA && x[0] === 'noticias')); // sin-webull v1: los titulares llegan por Webull
   const st = { tab: 'tecuento', hist: [], not: { tk: null, at: 0, tk_l: [], mer: [] }, ag: { at: 0, ev: [] } };
   try { const t = localStorage.getItem('no-qtab'); if (PEST.some(([k]) => k === t)) st.tab = t; } catch (e) {}
   const css = document.createElement('style');
@@ -2203,7 +2231,7 @@ if (typeof document !== 'undefined') (() => {   // lectura de datos: servicio fl
 // webull-extra v1: flujo de dinero por tamaño, actividad inusual, sectores y miedo y codicia (solo lectura; si la fuente no los da, se oculta)
 (() => {
   const box = document.getElementById('wbx'); if (!box || typeof call !== 'function') return;
-  if (window.ACADEMIA || /callput/.test(location.hostname)) { box.hidden = true; if (box.previousElementSibling) box.previousElementSibling.hidden = true; return; } // CallPut usa Tradier: sin estos datos de Webull
+  if (window.ACADEMIA || /callput/.test(location.hostname)) { box.style.display = 'none'; if (box.previousElementSibling) box.previousElementSibling.hidden = true; return; } // CallPut usa Tradier: sin estos datos de Webull
   const num = (v) => { const n = +v; return isFinite(n) ? n : null; }, pc = (n) => (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
   const fila = (t, v, cls) => { const r = el('div', 'r'); r.append(el('span', 't', t)); const b = el('b', cls || null, v); r.append(b); return r; };
   let tk = null, mercado = null, mercadoAt = 0, ocupado = false;

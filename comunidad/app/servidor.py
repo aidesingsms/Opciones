@@ -189,7 +189,7 @@ def nopc(ruta):
 
 
 CLAVES_NOTICIAS = ("ts", "titulo", "sesgo")          # quantiva-e1 v1: solo titular en español, hora y sesgo
-CLAVES_AGENDA = ("t", "nombre", "impacto", "previo", "pronostico", "real")
+CLAVES_AGENDA = ("t", "nombre", "impacto")   # sin-webull v1: sin cifras del calendario de Webull
 
 
 def _filtrar(lista, claves):
@@ -246,7 +246,7 @@ def pagina_btc():
 _motor = {"t": 0, "d": None}
 
 
-APERTURA_CAMPOS = ("path", "state", "side", "mode", "at", "since", "fill", "best", "stopNow", "conv", "plan")
+APERTURA_CAMPOS = ("path", "state", "side", "mode", "at")   # sin-webull v1: sin precios; el navegador los calcula con Tradier
 
 
 def solo_apertura(e):
@@ -254,7 +254,7 @@ def solo_apertura(e):
     y traza ya no salen a CallPut Academy."""
     trades = {}
     for tk, lados in (e.get("trades") or {}).items():
-        x = {k: {kk: v[kk] for kk in APERTURA_CAMPOS if kk in v} for k, v in (lados or {}).items() if v and v.get("path") == "premercado"}
+        x = {k: {**{kk: v[kk] for kk in APERTURA_CAMPOS if kk in v}, "stopTipo": "nivel" if "Nivel" in str((v.get("plan") or {}).get("stopSrc")) else "rango"} for k, v in (lados or {}).items() if v and v.get("path") == "premercado"}
         if x:
             trades[tk] = x
     return {"trades": trades, "plans": {}, "alerts": [], "traza": {}, "modo": e.get("modo"), "at": e.get("at")}
@@ -262,36 +262,25 @@ def solo_apertura(e):
 
 def gatillos_apertura(lista):
     """Rupturas de apertura del Registro, sin su resultado. academy-radar v1"""
-    return [{k: g.get(k) for k in ("id", "ts", "t", "direccion", "modo", "entrada")} for g in lista or [] if g.get("modo") == "PREMERCADO"]
+    return [{k: g.get(k) for k in ("id", "ts", "t", "direccion", "modo")} for g in lista or [] if g.get("modo") == "PREMERCADO"]
 
 
-SENAL_CAMPOS = ("tk", "lado", "dia", "t_ign", "precio", "volr", "ext", "estado", "t_conf", "px_conf", "mov", "stop", "resultado", "t_fin", "px_fin")
+SENAL_CAMPOS = ("lado", "dia", "t_ign", "t_conf", "estado", "resultado", "t_fin")
 
 
-MOTIVO_ACADEMY = {"GANANCIA": "OBJETIVO", "STOP": "STOP", "TIEMPO": "TIEMPO"}
+def senal_academy(s, tk):
+    """sin-webull v1: solo QUÉ señal hay y A QUÉ HORA. Ningún precio, volumen ni resultado: los precios los pone el navegador
+    con las velas de la cuenta Tradier del miembro."""
+    x = {**{k: s.get(k) for k in SENAL_CAMPOS}, "tk": tk, "tipo": s.get("tipo") or "SEÑAL"}
+    if x["tipo"] == "SEÑAL" and x["estado"] == "CONFIRMADA" and (s.get("extra") or {}).get("rango") is None and "extra" in s:
+        x["estado"] = "SIN_RANGO"
+    return x
 
 
-def senal_academy(s, tk, filas):
-    """Una señal del radar con la versión nueva: solo se entra si el día ya recorrió ≥ 50 % de su rango y la salida protege desde +2 ATR.
-    Los datos salen del registro en papel; sin ellos (o con rango bajo) la señal se muestra como 'no entrar'."""
-    x = {**{k: s.get(k) for k in SENAL_CAMPOS}, "tk": tk, "tipo": s.get("tipo") or "SEÑAL", "resultado": None, "t_fin": None, "px_fin": None}
-    if s.get("estado") != "CONFIRMADA" or x["tipo"] != "SEÑAL":
-        return x
-    f = filas.get(f"{tk}|{s['t_ign']}") or {}
-    x.update(rango=f.get("usado"), atr=f.get("atr"))
-    if f.get("pasa") != 1:
-        return {**x, "estado": "RANGO" if f.get("pasa") == 0 else "SIN_RANGO", "stop": None}
-    if f.get("r_nueva") is not None:
-        return {**x, "resultado": MOTIVO_ACADEMY.get(f.get("motivo"), "TIEMPO"), "t_fin": f["t_nueva"], "px_fin": f["px_nueva"]}
-    return {**x, "nivel": f.get("nivel"), "maximo": f.get("maximo")}
-
-
-def radar_hoy(estado, papel):
-    """Señales CALL/PUT del radar (todos los tickers) con la versión nueva. No publica resultados (R, dólares) ni operaciones en papel:
-    eso solo se ve en la página del radar del panel. academy-radar v1"""
-    por_id = {f.get("id"): f for f in papel.get("filas") or []}
+def radar_hoy(estado):
+    """Señales CALL/PUT del radar (todos los tickers), sin precios ni resultados. academy-radar v1"""
     return {"hoy": estado.get("hoy"), "abierto": estado.get("abierto"), "act": estado.get("act"), "error": bool(estado.get("error")),
-            "senales": [senal_academy(s, s.get("tk"), por_id) for s in estado.get("senales") or [] if (s.get("tipo") or "SEÑAL") == "SEÑAL"]}
+            "senales": [senal_academy(s, s.get("tk")) for s in estado.get("senales") or [] if (s.get("tipo") or "SEÑAL") == "SEÑAL"]}
 
 
 _radar_hoy = {"t": 0, "d": None}
@@ -301,11 +290,8 @@ def leer_radar_hoy():
     if time.time() - _radar_hoy["t"] < 8 and _radar_hoy["d"] is not None:
         return _radar_hoy["d"]
     try:
-        x = []
-        for ruta in ("/api/estado", "/api/papel"):
-            with urllib.request.urlopen(RADAR_URL + ruta, timeout=8) as r:
-                x.append(json.loads(r.read()))
-        d = radar_hoy(*x)
+        with urllib.request.urlopen(RADAR_URL + "/api/estado", timeout=8) as r:
+            d = radar_hoy(json.loads(r.read()))
     except Exception as ex:  # noqa: BLE001 — la página muestra "sin conexión" y reintenta
         log("radar-hoy", type(ex).__name__)
         d = {"error": True, "senales": []}
@@ -581,11 +567,7 @@ class H(BaseHTTPRequestHandler):
                 tk = (urllib.parse.parse_qs(q).get("tk") or ["MERCADO"])[0].upper()
                 if not tk.isalnum() or len(tk) > 8:
                     return self._json({"error": "ticker"}, 400)
-                try:
-                    d = nopc("/api/noticias?n=15&tk=" + tk)
-                except Exception:  # noqa: BLE001 — sin noticias, la página sigue
-                    return self._json({"tk": tk, "noticias": []})
-                return self._json({"tk": tk, "noticias": filtrar_noticias(d.get("noticias"))})
+                return self._json({"tk": tk, "noticias": []})   # sin-webull v1: los titulares llegan por Webull y no se publican
             if p == "/narrador/api/agenda":   # quantiva-e1 v1: agenda económica de la semana, filtrada
                 dias = (urllib.parse.parse_qs(q).get("dias") or ["5"])[0]
                 if not dias.isdigit():
@@ -604,9 +586,7 @@ class H(BaseHTTPRequestHandler):
                 try:
                     with urllib.request.urlopen(RADAR_URL + "/api/senales?dias=3&tk=" + tk, timeout=8) as r:
                         d = json.loads(r.read() or b"{}")
-                    with urllib.request.urlopen(RADAR_URL + "/api/papel", timeout=8) as r:   # academy-radar v1: marcas con la versión nueva
-                        por_id = {f.get("id"): f for f in json.loads(r.read()).get("filas") or []}
-                    return self._json({"tk": tk, "senales": [senal_academy(s, tk, por_id) for s in d.get("senales") or []]})
+                    return self._json({"tk": tk, "senales": [senal_academy(s, tk) for s in d.get("senales") or []]})
                 except Exception as e:  # noqa: BLE001 — sin radar, el resto de la página sigue funcionando
                     log("radar", type(e).__name__)
                     return self._json({"tk": tk, "senales": []})

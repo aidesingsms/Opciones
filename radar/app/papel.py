@@ -115,7 +115,7 @@ def actualizar(c, sid, s, B, m1, tks, ahora, pedir, log):
     fila = c.execute(f"SELECT {','.join(COLS)} FROM papel WHERE id=?", (sid,)).fetchone()
     p = dict(zip(COLS, fila)) if fila else {k: None for k in COLS}
     if p["r_nueva"] is not None and p["r_hoy"] is not None:
-        return
+        return p
     p.update(id=sid, dia=s["dia"], tk=s["tk"], lado=s["lado"], t_conf=s["t_conf"], ent=s["px_conf"], atr=s["atr"],
              vol_mecha=int(volumen_con_mecha(s, B)), dentro_ob=int(bool(s.get("dentro_ob"))))
     if p["usado"] is None:
@@ -136,6 +136,7 @@ def actualizar(c, sid, s, B, m1, tks, ahora, pedir, log):
     except Exception as e:  # noqa: BLE001 — sin cotización la fila queda sin dólares, pero el R se guarda igual
         log("papel: opción:", str(e)[:120])
     c.execute(f"INSERT OR REPLACE INTO papel({','.join(COLS)}) VALUES ({','.join('?' * len(COLS))})", [p[k] for k in COLS])
+    return p
 
 
 def cotizaciones(p, s, ahora, pedir):

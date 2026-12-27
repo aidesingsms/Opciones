@@ -73,6 +73,8 @@ def con():
     """)
     if "tipo" not in [r[1] for r in c.execute("PRAGMA table_info(senales)")]:   # salida v2
         c.execute("ALTER TABLE senales ADD COLUMN tipo TEXT DEFAULT 'SEÑAL'")
+    if "tg_prot" not in [r[1] for r in c.execute("PRAGMA table_info(senales)")]:   # regla-nueva v1
+        c.execute("ALTER TABLE senales ADD COLUMN tg_prot INTEGER DEFAULT 0")
     return c
 
 
@@ -318,8 +320,14 @@ def narrar(s, fr):
         L.append("Espera la 2.ª vela: si cierra a favor con 0.3 ATR o más, se confirma; si cierra en contra, no se entra.")
     elif est == "CONFIRMADA":
         L.append(f"✅ La 2.ª vela confirmó ({s['mov']:+.2f} ATR). Entrada {s['px_conf']:.2f}; stop en el {'mínimo' if d == 1 else 'máximo'} de esa vela, "
-                 f"{s['stop']:.2f} ({abs(s['px_conf'] - s['stop']) / s['atr']:.2f} ATR). Salida: al cierre de la 1.ª vela de 3 min "
-                 f"{'roja' if d == 1 else 'verde'} (en contra), o a los 30 min.")
+                 f"{s['stop']:.2f} ({abs(s['px_conf'] - s['stop']) / s['atr']:.2f} ATR). No salgas por una sola vela en contra: "
+                 f"al llegar a {s['px_conf'] + d * papel.ACTIVA * s['atr']:.2f} (+2 ATR) protege el 75 % de lo ganado; si no, stop o 30 min.")
+        L.append(f"Rango del día ya recorrido: {s['rango'] * 100:.0f} %." if s.get("rango") is not None else "Rango del día: sin dato todavía; espera antes de entrar.")
+        if protegida(s):
+            L.append(f"🛡 Va {s['maximo']:+.1f} ATR a favor: stop protegido en {s['nivel']:.2f}.")
+    elif est == "RANGO BAJO":
+        L.append(f"⛔ La 2.ª vela confirmó, pero el día solo ha recorrido el {s['rango'] * 100:.0f} % de su rango normal (mínimo 50 %): no entrar. "
+                 f"En el estudio de 6 meses estas rupturas perdieron en promedio.")
     elif est == "DÉBIL":
         L.append(f"⚠ La 2.ª vela avanzó solo {s['mov']:+.2f} ATR: confirmación débil, mejor no entrar.")
     elif est == "FALLÓ":
@@ -328,10 +336,8 @@ def narrar(s, fr):
         L.append("Se puede frenar en: " + "; ".join(f"{n} {v:.2f} ({a:.1f} ATR)" for n, v, a in fr) + ".")
     if s.get("resultado"):
         L.append({"SALIDA": "🚪 Salió con la 1.ª vela contraria", "STOP": "🛑 Tocó el stop", "TIEMPO": "⏱ Pasaron 30 min",
-                  "OBJETIVO": "🎯 Llegó al objetivo"}[s["resultado"]]
+                  "OBJETIVO": "🎯 Salió protegiendo la ganancia"}[s["resultado"]]
                  + f" a las {hora(s['t_fin'])}: {s['r']:+.2f} R.")
-    if s["tk"] not in ESTUDIADOS:
-        L.append(f"Nota: el estudio de este patrón se hizo en SPY, QQQ, TSLA y NVDA; en {s['tk']} no está medido.")
     return " ".join(L)
 
 
@@ -347,14 +353,15 @@ def narrar_ia(c, s, fr, conf):
     datos = {"ticker": s["tk"], "lado": s["lado"], "hora_et": hora(s["t_ign"]), "cierre_ruptura": round(s["precio"], 2),
              "volumen_x": round(s["volr"], 2), "ruptura_atr": round(s["ext"], 2), "segunda_vela_atr": round(s["mov"], 2),
              "entrada": round(s["px_conf"], 2), "stop_extremo_vela_confirmacion": round(s["stop"], 2),
-             "salida": "al cierre de la primera vela de 3 min de color contrario, o a los 30 min",
+             "salida": "stop; al llegar a +2 ATR se protege el 75 % de lo ganado; o a los 30 min. No se sale por una sola vela en contra",
+             "precio_para_proteger": round(s["px_conf"] + s["dir"] * papel.ACTIVA * s["atr"], 2), "rango_del_dia_recorrido_pct": round((s.get("rango") or 0) * 100),
              "order_block_contrario_atr": None if s["obd"] >= 99 else round(s["obd"], 2),
              "frenos": [{"nivel": n, "precio": round(v, 2), "distancia_atr": round(a, 2)} for n, v, a in fr],
-             "estudiado": s["tk"] in ESTUDIADOS}
+             "estudiado": True}
     sistema = ("Eres el narrador del radar de rupturas de 3 minutos de un trader de opciones. Escribe en español, 3 o 4 frases cortas, "
                "sin títulos ni viñetas. Usa CALL o PUT, nunca 'comprar' ni 'vender'. Explica qué rompió y con cuánto volumen, que la 2.ª vela "
-               "confirmó, la entrada, el stop (extremo de la vela de confirmación), que la salida es la primera vela de 3 min en contra, y el nivel más cercano donde puede frenarse. No prometas resultados: es lectura "
-               "educativa. Si 'estudiado' es false, menciona que este ticker no estuvo en el estudio del patrón.")
+               "confirmó, la entrada, el stop (extremo de la vela de confirmación), desde qué precio se protege la ganancia, y el nivel más cercano donde puede frenarse. No prometas resultados: es lectura "
+               "educativa.")
     try:
         cli = anthropic.Anthropic(max_retries=2, timeout=60)
         r = cli.messages.create(model="claude-haiku-5-5", max_tokens=8000, output_config={"effort": "low"}, system=sistema,
@@ -431,6 +438,25 @@ def mercado_abierto(now):
     return d.weekday() < 5 and 570 <= m < 965
 
 
+RESULTADO_NUEVA = {"GANANCIA": "OBJETIVO", "STOP": "STOP", "TIEMPO": "TIEMPO"}
+
+
+def aplicar_nueva(s, p):
+    """regla-nueva v1 (aprobada el 27-dic-2026): lo que se muestra y se avisa sale de la fila `p` del registro en papel.
+    Rango del día < 50 % → no se entra. Salida: stop; desde +2 ATR protege el 75 % de lo ganado; o 30 min. La salida anterior solo queda en `p`."""
+    for k in ("resultado", "r", "t_fin", "px_fin"):
+        s[k] = None
+    s["rango"], s["maximo"], s["nivel"] = p["usado"], p["maximo"], p["nivel"]
+    if p["pasa"] == 0:
+        s["estado"], s["stop"] = "RANGO BAJO", None
+    elif p["pasa"] == 1 and p["r_nueva"] is not None:
+        s.update(resultado=RESULTADO_NUEVA[p["motivo"]], r=p["r_nueva"], t_fin=p["t_nueva"], px_fin=p["px_nueva"])
+
+
+def protegida(s):
+    return s["estado"] == "CONFIRMADA" and not s.get("resultado") and (s.get("maximo") or 0) >= papel.ACTIVA
+
+
 def es_tardia(s, fila, hoy):
     """Al recalcular días anteriores con menos historia aparecen señales que nunca existieron y cambian las ya guardadas (tardias v1).
     De otro día solo se sigue una señal confirmada que quedó sin resultado."""
@@ -448,16 +474,22 @@ def procesar(c, conf, datos, ahora):
         for s in sen:
             s["tk"] = tk
             sid = f"{tk}|{s['t_ign']}"
-            fila = c.execute("SELECT narr_ia, tg_conf, tg_fin, estado, resultado FROM senales WHERE id=?", (sid,)).fetchone()
-            if es_tardia(s, dict(zip(("estado", "resultado"), fila[3:])) if fila else None, hoy):
+            fila = c.execute("SELECT narr_ia, tg_conf, tg_fin, estado, resultado, tg_prot FROM senales WHERE id=?", (sid,)).fetchone()
+            if es_tardia(s, dict(zip(("estado", "resultado"), fila[3:5])) if fila else None, hoy):
                 continue
             seguir(s, B, m1, conf, ahora)
+            if s["estado"] == "CONFIRMADA" and s.get("tipo", "SEÑAL") == "SEÑAL" and conf["papel"] and s["dia"] >= conf["papel_desde"]:   # regla-nueva v1
+                try:
+                    aplicar_nueva(s, papel.actualizar(c, sid, s, B, m1, conf["tickers"], ahora, pedir_datos, log))
+                except Exception as e:  # noqa: BLE001 — si falla el registro, se reintenta en el próximo ciclo
+                    log("papel:", str(e)[:160])
+                    continue
             fr = frenos(s, B, m1)
             narr = narrar(s, fr)
             narr_ia = fila[0] if fila else None
-            if s["estado"] == "CONFIRMADA" and not narr_ia and ahora - s["t_conf"] < 1800:
+            if s["estado"] == "CONFIRMADA" and s.get("rango") is not None and not narr_ia and ahora - s["t_conf"] < 1800:
                 narr_ia = narrar_ia(c, s, fr, conf)
-            extra_j = json.dumps({"bb_ancho": s["bb_ancho"], "frenos": fr})
+            extra_j = json.dumps({"bb_ancho": s["bb_ancho"], "frenos": fr, "rango": s.get("rango"), "maximo": s.get("maximo"), "nivel": s.get("nivel")})
             c.execute("""INSERT INTO senales(id,dia,tk,lado,t_ign,precio,atr,volr,ext,obd,rhi,rlo,estado,t_conf,px_conf,mov,obj,stop,resultado,r,t_fin,px_fin,narr,narr_ia,extra,tipo)
                          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                          ON CONFLICT(id) DO UPDATE SET estado=excluded.estado, t_conf=excluded.t_conf, px_conf=excluded.px_conf, mov=excluded.mov,
@@ -467,11 +499,6 @@ def procesar(c, conf, datos, ahora):
                        s["estado"], s.get("t_conf"), s.get("px_conf"), s.get("mov"), s.get("obj"), s.get("stop"), s.get("resultado"),
                        s.get("r"), s.get("t_fin"), s.get("px_fin"), narr, narr_ia, extra_j, s.get("tipo", "SEÑAL")))
             avisar(c, conf, sid, s, narr_ia or narr, fila, ahora)
-            if conf["papel"] and s["estado"] == "CONFIRMADA" and s.get("tipo", "SEÑAL") == "SEÑAL" and s["dia"] >= conf["papel_desde"]:   # papel v1
-                try:
-                    papel.actualizar(c, sid, s, B, m1, conf["tickers"], ahora, pedir_datos, log)
-                except Exception as e:  # noqa: BLE001 — el papel nunca detiene al radar
-                    log("papel:", str(e)[:160])
     c.commit()
     with LOCK:
         EST["velas"] = vel
@@ -481,6 +508,12 @@ def avisar(c, conf, sid, s, texto, fila, ahora):
     tg_conf, tg_fin = (fila[1], fila[2]) if fila else (0, 0)
     if s.get("tipo", "SEÑAL") != "SEÑAL":     # avisos informativos: solo en la página
         return
+    if s["estado"] == "CONFIRMADA" and s.get("rango") is None:   # regla-nueva v1: sin el rango del día no se avisa; se reintenta cada minuto
+        return
+    if protegida(s) and not (fila and fila[5]):
+        if telegram(f"📡 Radar · {s['tk']} {s['lado']} · 🛡 PROTEGER: va {s['maximo']:+.1f} ATR a favor. Sube el stop a {s['nivel']:.2f} "
+                    f"(entrada {s['px_conf']:.2f}).") if conf["telegram"] else True:
+            c.execute("UPDATE senales SET tg_prot=1 WHERE id=?", (sid,))
     if s["estado"] == "CONFIRMADA" and not tg_conf:
         reciente = ahora - s["t_conf"] < 600
         ok = (telegram(f"📡 Radar · {s['tk']} {s['lado']} CONFIRMADA\n{texto}\nSolo lectura: no se envió ninguna orden.")
@@ -489,7 +522,7 @@ def avisar(c, conf, sid, s, texto, fila, ahora):
             c.execute("UPDATE senales SET tg_conf=1 WHERE id=?", (sid,))
     if s.get("resultado") and not tg_fin:
         reciente = ahora - s["t_fin"] < 600
-        tit = {"SALIDA": "🚪 SALIR: vela contraria", "STOP": "🛑 STOP", "TIEMPO": "⏱ 30 min"}.get(s["resultado"], s["resultado"])
+        tit = {"SALIDA": "🚪 SALIR: vela contraria", "OBJETIVO": "🎯 SALIR: ganancia protegida", "STOP": "🛑 STOP", "TIEMPO": "⏱ 30 min"}.get(s["resultado"], s["resultado"])
         ok = (telegram(f"📡 Radar · {s['tk']} {s['lado']} · {tit}: {s['r']:+.2f} R "
                        f"(entrada {s['px_conf']:.2f} → {s['px_fin']:.2f} a las {hora(s['t_fin'])})") if reciente and conf["telegram"] else True)
         if ok:

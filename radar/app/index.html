@@ -51,21 +51,22 @@
       <span><i style="background:#7fa8ff"></i>Bollinger (15, 2)</span><span><i style="background:#ffd166"></i>EMA 9</span><span><i style="background:#ff9f5a"></i>EMA 21</span>
       <span><i style="background:#d2a8ff"></i>EMA 50</span><span><i style="background:#4fd1c5"></i>VWAP</span>
       <span>▮ order blocks (verde soporte · rojo resistencia)</span><span>⚡ ruptura · ✅ confirmada · ⚠ débil · ❌ falló</span>
-      <span><i style="background:#e8f5ef"></i>entrada (cierre de la 2.ª vela) · <i style="background:#ff5f7e"></i>stop (extremo de la vela de confirmación) · 🚪 salida en la 1.ª vela contraria</span><span>ⓘ azul = aviso informativo (apertura, cierre o ruptura estirada): no es señal</span>
+      <span><i style="background:#e8f5ef"></i>entrada (cierre de la 2.ª vela) · <i style="background:#ff5f7e"></i>stop (extremo de la vela de confirmación) · 🎯 salida protegiendo la ganancia · ⛔ rango del día bajo: no entrar</span><span>ⓘ azul = aviso informativo (apertura, cierre o ruptura estirada): no es señal</span>
       <span>zona gris: fuera de 9:45–15:30 o zona muerta 12:00–13:30</span>
     </div>
   </section>
   <section class="card"><h2>🎙️ Narrador de la señal</h2><div id="narr"><p class="mu">Elige una señal en la tabla o un ticker con señal.</p></div></section>
   <section class="card full"><h2>Señales del día <span class="sub" id="resumen"></span></h2><div class="tabla" id="tabla"></div></section>
-  <section class="card full"><h2>🧪 Prueba en papel <span class="sub" id="papelSub">radar de hoy vs versión nueva</span></h2><div class="tabla" id="papel"></div></section>
+  <section class="card full"><h2>🧪 Prueba en papel <span class="sub" id="papelSub">regla anterior vs regla nueva</span></h2><div class="tabla" id="papel"></div></section>
   <section class="card full"><h2>🎯 Gatillos y apertura en papel <span class="sub" id="gatSub">1 contrato por gatillo del motor</span></h2><div class="tabla" id="gat"></div></section>
-  <section class="card full"><details><summary class="sub">Reglas (las mismas del indicador «Ruptura 3m + Confirmación» de TradingView)</summary><ul>
+  <section class="card full"><details><summary class="sub">Reglas (indicador «Ruptura 3m v2 (Radar)» de TradingView con «Proteger desde +2» y «Exigir rango del día»)</summary><ul>
     <li>Vela de 3 min que cierra fuera del rango de las 10 anteriores y fuera de la banda de Bollinger (15, 2), del color de la ruptura.</li>
     <li>Volumen ≥ 1.5× la media de 20 velas; ruptura entre 0.5 y 1 ATR (más es perseguir); EMAs 9/21/50 y VWAP a favor; sin order block contrario a menos de 0.75 ATR.</li>
     <li>Entre 9:45 y 15:30 ET, sin la zona muerta 12:00–13:30. Una ruptura por lado cada 6 velas.</li>
     <li>2.ª vela: cierra ≥ 0.3 ATR a favor → ✅ confirmada; entre 0 y 0.3 → ⚠ débil; en contra → ❌ falló.</li>
-    <li>Salida (tu regla, estudio del 15-dic): entrada al cierre de la 2.ª vela; stop en el máximo (PUT) o mínimo (CALL) de esa vela; salida al cierre de la 1.ª vela de 3 min en contra, o a los 30 min. Avisos informativos (no son señal): apertura 9:30–9:45, cierre 15:30–16:00 y rupturas estiradas de más de 1 ATR.</li>
-    <li>Estudio anterior: En el estudio de SPY/QQQ/TSLA/NVDA (ago–dic), con la 2.ª vela a favor ≥ 0.3 ATR llegó al objetivo antes que al stop un 60–73 % de las veces. Los demás tickers no se estudiaron.</li>
+    <li>Rango del día (desde el 28-dic): solo se entra si el ticker ya recorrió al menos el 50 % de su rango diario promedio de 10 días; si no → ⛔ rango bajo.</li>
+    <li>Salida (desde el 28-dic, estudio de 6 meses): entrada al cierre de la 2.ª vela; stop en el máximo (PUT) o mínimo (CALL) de esa vela; al ir +2 ATR a favor, sale si devuelve el 25 % de lo máximo ganado; o a los 30 min. Antes se salía en la 1.ª vela de 3 min en contra. Avisos informativos (no son señal): apertura 9:30–9:45, cierre 15:30–16:00 y rupturas estiradas de más de 1 ATR.</li>
+    <li>Estudio de 6 meses (1-jul a 24-dic-2026, 16 tickers, 197 operaciones): +0.22 ATR por operación con costo de 0.10 y 42 % ganadoras. Ventaja pequeña y todavía sin confirmar en vivo.</li>
   </ul></details></section>
 </main>
 <script>
@@ -80,7 +81,7 @@
   const hora = (t) => t ? fh.format(new Date(t * 1000)) : '—';
   const f2 = (x) => x == null ? '—' : (+x).toFixed(2);
   const sg = (x, d = 2) => x == null ? '—' : (x > 0 ? '+' : '') + (+x).toFixed(d);
-  const ICON = { 'IGNICIÓN': '⚡', 'CONFIRMADA': '✅', 'DÉBIL': '⚠', 'FALLÓ': '❌', 'AVISO': 'ⓘ' }, RES = { OBJETIVO: '🎯', STOP: '🛑', TIEMPO: '⏱', SALIDA: '🚪' };
+  const ICON = { 'IGNICIÓN': '⚡', 'CONFIRMADA': '✅', 'DÉBIL': '⚠', 'FALLÓ': '❌', 'RANGO BAJO': '⛔', 'AVISO': 'ⓘ' }, RES = { OBJETIVO: '🎯', STOP: '🛑', TIEMPO: '⏱', SALIDA: '🚪' };
   const TIPO = { 'SEÑAL': '', APERTURA: 'ⓘ apertura · ', CIERRE: 'ⓘ cierre · ', ESTIRADA: 'ⓘ estirada · ' }, esInfo = (x) => (x.tipo || 'SEÑAL') !== 'SEÑAL';  // salida v2
   const COL = { up: '#3fe08f', dn: '#ff5f7e', mu: '#86a89c', ink: '#e8f5ef', grid: '#12302a' };
   const MONO = '"IBM Plex Mono",ui-monospace,monospace';
@@ -116,7 +117,7 @@
     $('tabla').innerHTML = lista.length ? '<table><tr><th>Hora</th><th class="l">Ticker</th><th class="l">Lado</th><th>Cierre</th><th>Vol</th><th>Ruptura</th><th>2.ª vela</th><th class="l">Estado</th><th>Entrada</th><th>Stop</th><th class="l">Resultado</th><th>R</th></tr>' +
       lista.slice().reverse().map((s) => '<tr class="cl" data-id="' + esc(s.id) + '"><td>' + hora(s.t_ign) + '</td><td class="l"><b>' + s.tk + '</b></td><td class="l ' + (s.lado === 'CALL' ? 'up' : 'dn') + '">' + s.lado + '</td><td>' + f2(s.precio) +
         '</td><td>' + (+s.volr).toFixed(1) + '×</td><td>' + (+s.ext).toFixed(2) + ' ATR</td><td>' + (s.mov == null ? '…' : sg(s.mov) + ' ATR') + '</td><td class="l' + (esInfo(s) ? ' mu' : '') + '">' + (TIPO[s.tipo || 'SEÑAL'] || '') + (ICON[s.estado] || '') + ' ' + (s.estado === 'AVISO' ? 'no perseguir' : s.estado.toLowerCase()) +
-        '</td><td>' + (s.estado === 'CONFIRMADA' ? f2(s.px_conf) : '—') + '</td><td class="dn">' + f2(s.stop) + '</td><td class="l">' + (s.resultado ? RES[s.resultado] + ' ' + ({ SALIDA: 'vela contraria', STOP: 'stop', TIEMPO: '30 min', OBJETIVO: 'objetivo' })[s.resultado] : s.estado === 'CONFIRMADA' ? 'en curso' : '—') + '</td><td class="' + (s.r > 0 ? 'up' : s.r < 0 ? 'dn' : '') + '">' + sg(s.r) + '</td></tr>').join('') + '</table>'
+        '</td><td>' + (s.estado === 'CONFIRMADA' ? f2(s.px_conf) : '—') + '</td><td class="dn">' + f2(s.stop) + '</td><td class="l">' + (s.resultado ? RES[s.resultado] + ' ' + ({ SALIDA: 'vela contraria', STOP: 'stop', TIEMPO: '30 min', OBJETIVO: 'protegió ganancia' })[s.resultado] : s.estado === 'CONFIRMADA' ? 'en curso' : '—') + '</td><td class="' + (s.r > 0 ? 'up' : s.r < 0 ? 'dn' : '') + '">' + sg(s.r) + '</td></tr>').join('') + '</table>'
       : '<p class="sub">Sin rupturas todavía. El radar revisa ' + d.tickers.length + ' tickers al cierre de cada vela de 3 min (9:45–15:30 ET).</p>';
     $('tabla').querySelectorAll('tr.cl').forEach((tr) => tr.onclick = () => { const s = lista.find((x) => x.id === tr.dataset.id); S.tk = s.tk; S.sel = s; pintar(); cargarVelas(); });
   }
@@ -217,13 +218,13 @@
     try {
       const r = await fetch(BASE + '/api/papel', { cache: 'no-store' }); if (!r.ok) return;
       const p = await r.json(), col = (x) => x > 0 ? 'up' : x < 0 ? 'dn' : '', usd = (x) => x == null ? '—' : (x < 0 ? '−' : '+') + 'US$' + Math.abs(x).toFixed(0);
-      $('papelSub').textContent = 'versión nueva: ' + p.nueva.n + ' de ' + p.meta + ' operaciones · costo ' + p.costo_r.toFixed(2) + ' R restado' + (p.spread_pct == null ? '' : ' · spread medio de la opción ' + p.spread_pct.toFixed(1) + ' %');
+      $('papelSub').textContent = 'regla nueva: ' + p.nueva.n + ' de ' + p.meta + ' operaciones · costo ' + p.costo_r.toFixed(2) + ' R restado' + (p.spread_pct == null ? '' : ' · spread medio de la opción ' + p.spread_pct.toFixed(1) + ' %');
       const fila = (n, g) => '<tr><td>' + n + '</td><td>' + g.n + '</td><td>' + (g.n ? Math.round(g.ganan / g.n * 100) + ' %' : '—') + '</td><td class="' + col(g.r) + '">' + sg(g.r) + '</td><td class="' + col(g.total) + '">' + sg(g.total, 1) + '</td><td class="' + col(g.usd) + '">' + usd(g.usd) + (g.n_usd ? ' <span class="mu">(' + g.n_usd + ')</span>' : '') + '</td></tr>';
       const M = { GANANCIA: '🎯 protegió', STOP: '🛑 stop', TIEMPO: '⏱ 30 min' };
       $('papel').innerHTML = '<table><tr><th>Versión</th><th>Operaciones</th><th>Ganan</th><th>R medio</th><th>R total</th><th>US$ por contrato</th></tr>' +
-        fila('Radar de hoy (1.ª vela en contra)', p.hoy) + fila('<b>Nueva: rango ≥ 50 % + proteger desde +2</b>', p.nueva) + fila('<span class="mu">Descartadas por rango &lt; 50 %</span>', p.descartadas) +
+        fila('Regla anterior (1.ª vela en contra)', p.hoy) + fila('<b>Regla nueva, en uso: rango ≥ 50 % + proteger desde +2</b>', p.nueva) + fila('<span class="mu">Descartadas por rango &lt; 50 %</span>', p.descartadas) +
         fila('<span class="mu">Volumen ≥ 3× con mecha</span>', p.vol_mecha) + fila('<span class="mu">Dentro de un order block contrario</span>', p.dentro_ob) + '</table>' +
-        (p.filas.length ? '<details><summary class="sub">Últimas operaciones en papel</summary><table><tr><th>Día</th><th class="l">Ticker</th><th class="l">Lado</th><th>Rango del día</th><th>R hoy</th><th>R nueva</th><th class="l">Salida nueva</th><th>Máximo</th><th class="l">Contrato</th><th>Ask entrada</th></tr>' +
+        (p.filas.length ? '<details><summary class="sub">Últimas operaciones en papel</summary><table><tr><th>Día</th><th class="l">Ticker</th><th class="l">Lado</th><th>Rango del día</th><th>R anterior</th><th>R nueva</th><th class="l">Salida nueva</th><th>Máximo</th><th class="l">Contrato</th><th>Ask entrada</th></tr>' +
           p.filas.slice().reverse().map((f) => '<tr' + (f.pasa === 0 ? ' class="mu"' : '') + '><td>' + esc(f.dia.slice(5)) + ' ' + hora(f.t_conf + 180) + '</td><td class="l"><b>' + esc(f.tk) + '</b></td><td class="l">' + esc(f.lado) + '</td><td>' + (f.usado == null ? '—' : Math.round(f.usado * 100) + ' %') + '</td><td class="' + col(f.r_hoy) + '">' + sg(f.r_hoy) + '</td><td class="' + col(f.r_nueva) + '">' + sg(f.r_nueva) + '</td><td class="l">' + (f.pasa === 0 ? 'no entra' : M[f.motivo] || 'en curso') + '</td><td>' + (f.maximo == null ? '—' : sg(f.maximo)) + '</td><td class="l">' + esc(f.contrato || '—') + '</td><td>' + f2(f.ask_ent) + '</td></tr>').join('') + '</table></details>' : '<p class="sub">Todavía no hay señales. Empieza con la próxima señal confirmada.</p>');
     } catch (e) { $('papelSub').textContent = 'no se pudo cargar la prueba en papel'; }
   }
