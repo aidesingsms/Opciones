@@ -148,6 +148,13 @@ test('cerrar guarda la noche y permite crear otra mesa', async () => {
   assert.equal((await post('/api/mesa', CONFIG, ana)).status, 200);
   ea.cerrar();
 });
+test('cerrar una mesa sin haber jugado no deja noche en el historial', async () => {
+  const ana = await entrar('Ana');
+  const { id } = await (await post('/api/mesa', CONFIG, ana)).json();
+  assert.equal((await post(`/api/mesa/${id}/cerrar`, {}, ana)).status, 200);
+  assert.deepEqual(await (await fetch(`${base}/api/noches`, { headers: { cookie: ana } })).json(), []);
+  assert.equal(almacen.mesaAbierta(), null);
+});
 test('más de 20 entradas por minuto desde una IP: 429, sin afectar a otra', async () => {
   // El cliente puede inventar el comienzo de X-Forwarded-For; solo cuenta el último valor, que pone Caddy.
   const intento = (ip, k = 0) => post('/api/entrar', { nombre: 'x', pin: '1' }, '', { 'x-forwarded-for': `9.9.9.${k}, ${ip}` });

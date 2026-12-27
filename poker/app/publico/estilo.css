@@ -1,0 +1,134 @@
+:root {
+  --fondo: #0b2420; --pano: #14564a; --pano-borde: #0a1c19; --panel: #12332d; --linea: #2a5a50;
+  --texto: #f3f0e6; --suave: #a9c4bb; --oro: #f1c873; --oro-tinta: #2b1f05; --rojo: #e8786a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); }
+body { font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button {
+  min-height: 48px; padding: 0 16px; border: 1px solid var(--linea); border-radius: 12px; background: var(--panel);
+  font-weight: 600; cursor: pointer; touch-action: manipulation;
+}
+button:disabled { opacity: .45; cursor: default; }
+button.principal { background: var(--oro); border-color: var(--oro); color: var(--oro-tinta); }
+button.peligro { color: var(--rojo); }
+:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+input {
+  width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 12px; background: #0a1f1b;
+}
+input[type=checkbox] { width: 22px; min-height: 22px; accent-color: var(--oro); }
+label { display: grid; gap: 6px; color: var(--suave); font-size: 14px; }
+label input { font-size: 16px; color: var(--texto); }
+label.casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+h1, h2 { margin: 0; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 26px; } h2 { font-size: 18px; }
+p { margin: 0; color: var(--suave); }
+
+/* Pantallas sencillas */
+.hoja { max-width: 440px; margin: 0 auto; padding: 32px 20px; display: grid; gap: 24px; }
+.hoja form, dialog form, .grupo { display: grid; gap: 14px; }
+.pareja { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { font-size: 13px; font-weight: 500; color: var(--suave); }
+th, td { padding: 8px 0; text-align: right; border-bottom: 1px solid var(--linea); }
+th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
+.gana { color: #8fe0a8; } .pierde { color: var(--rojo); }
+
+/* Mesa */
+.partida { height: 100dvh; display: flex; flex-direction: column; max-width: 900px; margin: 0 auto; }
+.barra { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 16px; font-size: 14px; color: var(--suave); }
+.barra span { flex: 1; }
+.barra button { min-width: 48px; padding: 0 10px; border: 0; background: none; font-size: 20px; position: relative; }
+.barra .cuenta {
+  position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+  background: var(--oro); color: var(--oro-tinta); font-size: 12px; line-height: 18px;
+}
+.pano {
+  flex: 1; min-height: 0; position: relative; margin: 0 8px; border-radius: 110px; border: 6px solid var(--pano-borde);
+  background: radial-gradient(ellipse at 50% 45%, #1b6a5b, var(--pano) 60%, #0f443a);
+}
+.asiento {
+  position: absolute; transform: translate(-50%, -50%); width: 80px; padding: 4px; border-radius: 12px;
+  background: #0a211ddd; border: 2px solid transparent; text-align: center; font-size: 13px; line-height: 1.25;
+}
+.asiento .nombre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.asiento .fichas { color: var(--oro); font-variant-numeric: tabular-nums; }
+.asiento .detalle { font-size: 12px; color: var(--suave); min-height: 15px; white-space: nowrap; }
+.asiento .cartas { display: flex; justify-content: center; gap: 2px; height: 32px; }
+.asiento.turno { border-color: var(--oro); }
+.asiento.apagado { opacity: .55; }
+.boton {
+  position: absolute; top: -8px; left: -8px; width: 20px; height: 20px; border-radius: 50%; background: var(--texto);
+  color: #111; font-size: 12px; font-weight: 700; line-height: 20px;
+}
+.carta {
+  display: inline-grid; place-items: center; width: 24px; height: 32px; border-radius: 4px; background: #fbf9f2;
+  color: #16181d; font-weight: 700; font-size: 13px; line-height: 1; letter-spacing: -.5px;
+}
+.carta.diez { letter-spacing: -2px; font-size: 11px; }
+.carta.h { color: #c8231c; } .carta.d { color: #1c5fc8; } .carta.c { color: #1d7a3a; }
+.carta.tapada { background: repeating-linear-gradient(45deg, #7c2f2a 0 4px, #94403a 4px 8px); border: 2px solid #fbf9f2; }
+.carta.vacia { background: #0002; border: 1px dashed #ffffff30; }
+.centro { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: max-content; text-align: center; }
+#comunes { display: flex; gap: 3px; justify-content: center; }
+#comunes .carta { width: 34px; height: 48px; font-size: 18px; border-radius: 6px; }
+#comunes .diez { font-size: 15px; }
+.bote { margin-top: 6px; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
+.reaccion {
+  position: absolute; top: -14px; right: -10px; font-size: 26px; line-height: 1; animation: subir .25s ease-out;
+}
+@keyframes subir { from { transform: translateY(12px); opacity: 0; } }
+
+.yo { display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 80px; position: relative; }
+#mis-cartas { display: flex; gap: 4px; }
+#mis-cartas .carta { width: 46px; height: 64px; font-size: 24px; border-radius: 8px; }
+#mis-cartas .diez { font-size: 20px; }
+#mis-cartas.apagado { opacity: .4; }
+.yo .datos { flex: 1; min-width: 0; }
+.yo .nombre { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yo .fichas { color: var(--oro); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.yo .boton { position: static; display: inline-block; text-align: center; margin-left: 6px; }
+.yo .reaccion { top: 0; right: 80px; }
+#reloj { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; }
+#reloj.poco { color: var(--rojo); }
+#mensaje { min-height: 24px; padding: 0 16px; text-align: center; color: var(--suave); overflow-wrap: anywhere; }
+#mensaje.resultado { color: var(--oro); font-weight: 600; }
+#acciones { padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); min-height: 68px; }
+.botones { display: flex; gap: 8px; }
+.botones button { flex: 1; padding: 0 6px; }
+.subida { display: grid; gap: 10px; margin-bottom: 10px; }
+.subida .linea { display: grid; grid-template-columns: 1fr 110px; gap: 12px; align-items: center; }
+.subida input[type=range] { padding: 0; accent-color: var(--oro); border: 0; background: none; }
+.subida .botones button { min-height: 44px; font-size: 14px; }
+
+dialog {
+  width: min(440px, 100%); max-height: 85dvh; margin: auto auto 0; padding: 20px; border: 0; border-radius: 20px 20px 0 0;
+  background: var(--panel); color: var(--texto); overflow: auto;
+}
+dialog::backdrop { background: #0009; }
+dialog > div { display: grid; gap: 20px; }
+dialog button { background: #0a211d; }
+dialog button.principal { background: var(--oro); }
+.titulo { display: flex; justify-content: space-between; align-items: center; }
+.solicitud { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+.emojis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.emojis button { font-size: 26px; min-height: 60px; }
+#aviso {
+  position: fixed; left: 50%; top: 56px; transform: translateX(-50%); max-width: 90vw; padding: 10px 16px; border-radius: 12px;
+  background: var(--texto); color: #111; font-weight: 600; z-index: 10;
+}
+@media (max-height: 700px) {
+  .yo { min-height: 64px; padding-block: 4px; }
+  #mis-cartas .carta { width: 38px; height: 52px; font-size: 20px; }
+  .asiento { font-size: 12px; padding: 2px; } .asiento .cartas, .asiento .carta { height: 26px; }
+  #comunes .carta { width: 32px; height: 44px; }
+}
+@media (max-width: 379px) { .asiento { width: 74px; } #comunes .carta { width: 30px; height: 42px; font-size: 16px; } }
+@media (min-width: 700px) {
+  .asiento { width: 120px; } #comunes .carta { width: 52px; height: 72px; font-size: 26px; } #comunes .diez { font-size: 22px; } .pano { border-radius: 200px; }
+  dialog { margin: auto; border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .reaccion { animation: none; } }

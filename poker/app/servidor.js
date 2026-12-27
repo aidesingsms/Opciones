@@ -115,7 +115,10 @@ export function crearServidor({ almacen, origen }) {
 
   function ordenar(res, usuario, mesaId, orden, cuerpo) {
     const m = mesaDe(mesaId);
-    if (orden === 'cerrar') almacen.cerrarNoche(m.id, m.cerrar(usuario.id));
+    if (orden === 'cerrar') {
+      const tabla = m.cerrar(usuario.id);
+      almacen.cerrarNoche(m.id, m.numero > 0 ? tabla : []); // sin manos jugadas no hay noche que recordar
+    }
     else if (ORDENES.has(orden)) ORDENES.get(orden)(m, usuario, cuerpo);
     else throw new ErrorJuego('No existe', 404);
     responder(res, 200, { ok: true });
