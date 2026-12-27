@@ -1,5 +1,6 @@
 // Una mano de Texas Hold'em sin límite. Funciones puras: cada acción devuelve una mano nueva.
 import { repartir } from './botes.js';
+import { ErrorJuego } from './errores.js';
 
 const SIGUIENTE_FASE = { preflop: 'flop', flop: 'turn', turn: 'river', river: 'fin' };
 const CARTAS_DE_FASE = { flop: 3, turn: 1, river: 1, fin: 0 };
@@ -23,7 +24,7 @@ function poner(j, cantidad) {
 }
 
 export function iniciarMano({ jugadores, boton, ciegas, mazo }) {
-  if (jugadores.length < 2 || jugadores.length > 9) throw new Error('Se juega con 2 a 9 jugadores');
+  if (jugadores.length < 2 || jugadores.length > 9) throw new ErrorJuego('Se juega con 2 a 9 jugadores');
   const m = {
     fase: 'preflop', comunes: [], turno: null, boton, ciegaGrande: ciegas.grande,
     apuestaActual: ciegas.grande, subidaMinima: ciegas.grande, mazo: [...mazo], resultado: null,
@@ -104,7 +105,7 @@ export function accionesLegales(m, id) {
 function subir(m, j, hasta, legales) {
   const valida = Number.isInteger(hasta) && legales.subirMin !== null
     && hasta >= legales.subirMin && hasta <= legales.subirMax;
-  if (!valida) throw new Error('Esa subida no es válida');
+  if (!valida) throw new ErrorJuego('Esa subida no es válida');
   m.subidaMinima = Math.max(m.subidaMinima, hasta - m.apuestaActual);
   m.apuestaActual = hasta;
   poner(j, hasta - j.apostado);
@@ -112,30 +113,31 @@ function subir(m, j, hasta, legales) {
 
 export function actuar(mano, id, accion) {
   const legales = accionesLegales(mano, id);
-  if (!legales) throw new Error('No es tu turno');
+  if (!legales) throw new ErrorJuego('No es tu turno');
   const m = structuredClone(mano);
   const j = buscar(m, id);
   switch (accion?.tipo) {
     case 'retirarse': j.retirado = true; break;
     case 'pasar':
-      if (!legales.pasar) throw new Error('No puedes pasar: hay una apuesta');
+      if (!legales.pasar) throw new ErrorJuego('No puedes pasar: hay una apuesta');
       break;
     case 'igualar':
-      if (legales.igualar === null) throw new Error('No hay nada que igualar');
+      if (legales.igualar === null) throw new ErrorJuego('No hay nada que igualar');
       poner(j, legales.igualar);
       break;
     case 'subir': subir(m, j, accion.hasta, legales); break;
-    default: throw new Error('Acción desconocida');
+    default: throw new ErrorJuego('Acción desconocida');
   }
   j.enfrento = m.apuestaActual;
   return avanzar(m, j.asiento);
 }
 
-/** Retira a alguien aunque no sea su turno (se fue de la mesa). Lo apostado queda en el bote. */
+/** Retira a alguien aunque no sea su turno (se fue de la mesa). Lo apostado queda en el bote;
+ *  si ya estaba todo dentro, su mano se juega hasta el final. */
 export function abandonar(mano, id) {
   const m = structuredClone(mano);
   const j = buscar(m, id);
-  if (!j || j.retirado || m.fase === 'fin') return m;
+  if (!j || j.retirado || j.todoDentro || m.fase === 'fin') return m;
   j.retirado = true;
   const sigueIgual = m.turno !== id && enJuego(m).length > 1 && !rondaTerminada(m);
   return sigueIgual ? m : avanzar(m, j.asiento);
