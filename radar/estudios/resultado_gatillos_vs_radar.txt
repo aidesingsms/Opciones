@@ -1,0 +1,65 @@
+Gatillos de otros tickers, fuera de la comparación: {'BTC': 16}
+Gatillos 628 · radar 50 · 2026-11-13 a 2026-12-24
+
+A) % DE LA ACCIÓN POR OPERACIÓN (sin costo)
+                                                n  gana    medio     IC90
+TODO el período
+  Gatillos: todos                               628   34%   -0.001% [-0.056, +0.058] sin3d -0.055  total -0.6
+    PREMERCADO                                   47   45%   +0.002% [-0.186, +0.169] sin3d -0.203  total +0.1
+    RETESTEO                                    501   34%   +0.023% [-0.039, +0.088] sin3d -0.034  total +11.7
+    RUPTURA                                      80   29%   -0.155% [-0.255, -0.037] sin3d -0.237  total -12.4
+  Radar de hoy                                   50   38%   +0.125% [+0.001, +0.256] sin3d -0.015  total +6.3
+  Radar versión nueva (en papel)                 46   50%   +0.201% [+0.050, +0.365] sin3d +0.042  total +9.2
+Desde el 14-dic (motor con filtro A+B)
+  Gatillos: todos                                81   37%   -0.033% [-0.149, +0.077] sin3d -0.139  total -2.6
+    PREMERCADO                                   45   44%   +0.002% [-0.196, +0.180] sin3d -0.219  total +0.1
+    RETESTEO                                     36   28%   -0.076% [-0.174, +0.025] sin3d -0.161  total -2.7
+    RUPTURA                                    sin datos
+  Radar de hoy                                   20   15%   +0.092% [-0.103, +0.251] sin3d -0.107  total +1.8
+  Radar versión nueva (en papel)                 17   35%   +0.205% [-0.033, +0.397] sin3d -0.079  total +3.5
+
+B) US$ POR CONTRATO (comisión 1.3 incluida)
+Calibración con 37 operaciones reales del simulador: real -41.7 vs reconstruido -34.9; diferencia típica 7
+Radar: 6 de 50 con precio de opción, desde 2026-12-17; sin precio 44
+Mismos días que el simulador (desde 2026-12-11)
+  Gatillos, salida del motor (primas reales)    111   26%    -23.8 [-51.7, +3.1] sin3d -55.4  total -2639.3
+  Gatillos, venta en la parcial (reales)        111   41%     -7.3 [-29.1, +12.1] sin3d -31.1  total -808.3
+    PREMERCADO motor                             45   36%     -5.1 [-50.5, +33.5] sin3d -53.1  total -229.5
+    PREMERCADO parcial                           45   42%    -10.1 [-54.7, +25.8] sin3d -57.7  total -453.5
+    RETESTEO motor                               45   18%    -40.1 [-72.4, +1.5] sin3d -70.1  total -1803.5
+    RETESTEO parcial                             45   36%     -4.5 [-35.7, +23.8] sin3d -37.2  total -202.5
+    RE-ENTRADA motor                             19   26%    -28.9 [-107.1, +24.6] sin3d -111.8  total -549.7
+    RE-ENTRADA parcial                           19   53%     -5.0 [-83.9, +58.5] sin3d -76.8  total -95.7
+    PREMERCADO SPY/QQQ/IWM motor                 18   56%    +59.1 [+18.0, +103.9] sin3d +10.5  total +1063.6
+    PREMERCADO SPY/QQQ/IWM parcial               18   67%    +40.6 [+9.6, +70.0] sin3d +12.5  total +731.6
+  Radar de hoy (reconstruido)                     6   17%    -24.9 [-45.4, -10.2] sin3d -51.4  total -149.4
+  Radar nueva (reconstruido)                      5   20%    -26.7 [-51.4, -10.3] sin3d -73.2  total -133.6
+  Prima media: gatillos US$327, radar US$658
+  % de la prima: gatillos motor                 111   26%     -6.0% [-18.3, +6.2] sin3d -19.2  total -670.1
+  % de la prima: gatillos parcial               111   41%     -2.9% [-8.8, +2.6] sin3d -10.4  total -320.8
+  % de la prima: radar de hoy                     6   17%     -9.2% [-19.4, -2.0] sin3d -23.7  total -55.3
+  % de la prima: radar nueva                      5   20%     -6.1% [-14.6, -0.4] sin3d -19.9  total -30.6
+Desde el 14-dic
+  Gatillos, salida del motor (primas reales)     97   28%    -17.1 [-46.5, +10.2] sin3d -51.9  total -1658.1
+  Gatillos, venta en la parcial (reales)         97   39%    -16.8 [-36.5, -0.7] sin3d -39.2  total -1626.1
+    PREMERCADO motor                             45   36%     -5.1 [-50.5, +33.5] sin3d -53.1  total -229.5
+    PREMERCADO parcial                           45   42%    -10.1 [-54.7, +25.8] sin3d -57.7  total -453.5
+    RETESTEO motor                               36   19%    -33.9 [-74.4, +16.5] sin3d -71.8  total -1220.8
+    RETESTEO parcial                             36   33%    -14.8 [-43.5, +19.0] sin3d -42.9  total -531.8
+    RE-ENTRADA motor                             16   25%    -13.0 [-102.9, +36.3] sin3d -110.9  total -207.8
+    RE-ENTRADA parcial                           16   44%    -40.1 [-116.4, +4.9] sin3d -86.3  total -640.8
+    PREMERCADO SPY/QQQ/IWM motor                 18   56%    +59.1 [+18.0, +103.9] sin3d +10.5  total +1063.6
+    PREMERCADO SPY/QQQ/IWM parcial               18   67%    +40.6 [+9.6, +70.0] sin3d +12.5  total +731.6
+  Radar de hoy (reconstruido)                     6   17%    -24.9 [-45.4, -10.2] sin3d -51.4  total -149.4
+  Radar nueva (reconstruido)                      5   20%    -26.7 [-51.4, -10.3] sin3d -73.2  total -133.6
+  Prima media: gatillos US$337, radar US$658
+  % de la prima: gatillos motor                  97   28%     -1.7% [-13.6, +9.6] sin3d -15.2  total -166.1
+  % de la prima: gatillos parcial                97   39%     -4.2% [-10.8, +1.8] sin3d -11.9  total -405.0
+  % de la prima: radar de hoy                     6   17%     -9.2% [-19.4, -2.0] sin3d -23.7  total -55.3
+  % de la prima: radar nueva                      5   20%     -6.1% [-14.6, -0.4] sin3d -19.9  total -30.6
+
+Todo lo que hay del radar con precio de opción
+  Radar de hoy                                    6   17%    -24.9 [-45.4, -10.2] sin3d -51.4  total -149.4
+  Radar nueva                                     5   20%    -26.7 [-51.4, -10.3] sin3d -73.2  total -133.6
+
+Mayores operaciones del radar nueva: [(10, '2026-12-23', 'NVDA', 'NVDA261223C00140000'), (-20, '2026-12-23', 'QQQ', 'QQQ261223C00676000'), (-21, '2026-12-18', 'SPCX', 'SPCX261221C00152500'), (-30, '2026-12-21', 'MSFT', 'MSFT261221P00460000')]

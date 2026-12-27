@@ -1,0 +1,15 @@
+Error del modelo en 111 gatillos: salida motor real -23.8 / modelo -15.5 · parcial real -7.3 / modelo -22.6 · prima real 327 / modelo 359
+
+Desde el 13-nov · US$ por contrato, MODELO para los dos
+  Gatillos, salida del motor                    628   24%     -9.4 [-25.9, +7.1] sin3d -23.9  total -5929.6
+  Gatillos, venta en la parcial                 628   33%    -12.8 [-21.3, -4.1] sin3d -18.9  total -8025.0
+  Radar de hoy                                   50   30%     +2.7 [-23.4, +29.8] sin3d -24.9  total +137.4
+  Radar versión nueva                            46   46%    +22.5 [-8.7, +56.2] sin3d -9.1  total +1035.0
+  Prima media del radar: US$418
+
+Desde el 14-dic (motor actual) · US$ por contrato, MODELO para los dos
+  Gatillos, salida del motor                     81   31%     -9.9 [-33.3, +13.4] sin3d -35.8  total -802.8
+  Gatillos, venta en la parcial                  81   41%     -4.0 [-27.7, +15.6] sin3d -25.2  total -327.2
+  Radar de hoy                                   20   15%     +3.6 [-38.9, +36.4] sin3d -37.5  total +72.5
+  Radar versión nueva                            17   35%    +40.1 [-13.1, +78.6] sin3d -25.4  total +682.1
+  Prima media del radar: US$402
