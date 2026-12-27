@@ -18,6 +18,8 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
+import papel  # papel v1
+
 ET = ZoneInfo("America/New_York")
 APP = os.path.dirname(os.path.abspath(__file__))
 DB = os.environ.get("RADAR_DB", "/datos/radar.db")
@@ -33,6 +35,7 @@ CFG_DEF = {
     "rango_len": 10, "bb_len": 15, "bb_mult": 2.0, "vol_min": 1.5, "vol_max": 3.0, "ext_min": 0.5, "ext_max": 1.0,
     "conf_min": 0.3, "obj_atr": 1.5, "stop_atr": 1.0, "usar_tendencia": True, "usar_ob": True, "ob_cerca": 0.75,
     "ventana_ini": "09:45", "ventana_fin": "15:30", "saltar_muerta": True, "seguimiento_min": 30,
+    "papel": True, "papel_desde": "2026-12-28",   # papel v1: registro en paralelo de la versión nueva (no cambia señales ni avisos)
 }
 ESTUDIADOS = {"SPY", "QQQ", "TSLA", "NVDA"}
 EST = {"act": 0, "error": None, "velas": {}, "pre": {}, "ult_pre": 0, "ult_lectura": 0, "llamadas_hoy": 0, "dia": None,
@@ -101,6 +104,16 @@ def leer_velas_1m(tks, n=800, sesiones=None):
         filas.sort()
         out[x.get("symbol")] = filas
     return out
+
+
+def pedir_datos(tool, args):
+    """Una consulta al servicio `datos`; devuelve la lista de resultados. papel v1"""
+    req = urllib.request.Request(DATOS_URL, data=json.dumps({"tool": tool, "args": args}).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        d = json.loads(r.read())
+    if not d.get("ok"):
+        raise RuntimeError(f"datos: {d.get('code')} {d.get('message')}")
+    return d["data"].get("result") if isinstance(d.get("data"), dict) else d.get("data")
 
 
 def velas_3m(m1, desde=570, hasta=960):
@@ -224,7 +237,7 @@ def calcular(B, p, ahora):
             if tipo:
                 s = {"dir": d, "lado": "CALL" if d == 1 else "PUT", "t_ign": b["t"], "dia": b["dia"], "precio": b["c"], "atr": a,
                      "volr": volr, "ext": ext, "obd": obd, "rhi": rhi, "rlo": rlo, "estado": "IGNICIÓN", "i": i, "tipo": tipo,
-                     "bb_ancho": (up - lo) / mu * 100, "vw": vw[i], "e9": e9[i], "e21": e21[i], "e50": e50[i]}
+                     "bb_ancho": (up - lo) / mu * 100, "dentro_ob": any(o["bot"] <= b["c"] <= o["top"] for o in (bear if d == 1 else bull)), "vw": vw[i], "e9": e9[i], "e21": e21[i], "e50": e50[i]}
                 if tipo == "ESTIRADA":
                     last_est[d] = i
                     s["estado"] = "AVISO"
@@ -444,6 +457,11 @@ def procesar(c, conf, datos, ahora):
                        s["estado"], s.get("t_conf"), s.get("px_conf"), s.get("mov"), s.get("obj"), s.get("stop"), s.get("resultado"),
                        s.get("r"), s.get("t_fin"), s.get("px_fin"), narr, narr_ia, extra_j, s.get("tipo", "SEÑAL")))
             avisar(c, conf, sid, s, narr_ia or narr, fila, ahora)
+            if conf["papel"] and s["estado"] == "CONFIRMADA" and s.get("tipo", "SEÑAL") == "SEÑAL" and s["dia"] >= conf["papel_desde"]:   # papel v1
+                try:
+                    papel.actualizar(c, sid, s, B, m1, conf["tickers"], time.time(), pedir_datos, log)
+                except Exception as e:  # noqa: BLE001 — el papel nunca detiene al radar
+                    log("papel:", str(e)[:160])
     c.commit()
     with LOCK:
         EST["velas"] = vel
@@ -636,6 +654,12 @@ class Web(BaseHTTPRequestHandler):
                     EST["visto"] = time.time()
                     return self._json({"t": EST["vivo_t"], "fuente": EST["vivo_fuente"], "abierto": mercado_abierto(time.time()),
                                        "p": {k: v[0] for k, v in EST["vivo"].items()}})
+            if ruta == "/api/papel":   # papel v1
+                c = con()
+                try:
+                    return self._json(papel.resumen(c))
+                finally:
+                    c.close()
             if ruta == "/api/estado":
                 return self._json(api_estado())
             if ruta in ("/api/velas", "/api/senales"):

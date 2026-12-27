@@ -1,0 +1,213 @@
+//@version=6
+// Ruptura 3m v2 — mismas reglas que el Radar (opciones.aidesing.com). Solo lectura: no envía órdenes.
+// Cambios frente a v1: señales solo con vela cerrada · stop en el extremo de la 2.ª vela · salida igual a la del radar (o la nueva, en prueba)
+// · sin objetivo fijo · avisa si el gráfico no es de 3 min o no usa la sesión regular · muestra el rango del día.
+indicator("Ruptura 3m v2 (Radar)", shorttitle = "Ruptura3m v2", overlay = true, max_labels_count = 300, max_lines_count = 200)
+
+grpS = "Señal"
+rangoLen = input.int(10, "Velas del rango", group = grpS)
+bbLen = input.int(15, "Bollinger: longitud", group = grpS)
+bbMult = input.float(2.0, "Bollinger: desviaciones", group = grpS)
+volMin = input.float(1.5, "Volumen mínimo (× media de 20 velas)", group = grpS)
+extMin = input.float(0.5, "Ruptura mínima (ATR)", group = grpS)
+extMax = input.float(1.0, "Ruptura máxima (ATR)", group = grpS)
+confMin = input.float(0.3, "2.ª vela a favor (ATR)", group = grpS)
+obNear = input.float(0.75, "Order block contrario a menos de (ATR)", group = grpS)
+grpX = "Salida"
+modo = input.string("Radar de hoy", "Salida", options = ["Radar de hoy", "Proteger desde +2 (en prueba)"], group = grpX)
+soloRango = input.bool(false, "Exigir rango del día ≥ 50 % (en prueba)", group = grpX)
+showBB = input.bool(true, "Mostrar Bollinger", group = "Visual")
+showEMA = input.bool(true, "Mostrar EMAs y VWAP", group = "Visual")
+
+tz = "America/New_York"
+atr = ta.atr(14)
+basis = ta.sma(close, bbLen)
+dev = ta.stdev(close, bbLen)
+up = basis + bbMult * dev
+lo = basis - bbMult * dev
+volR = volume / ta.sma(volume, 20)[1]
+vw = ta.vwap(hlc3)
+e9 = ta.ema(close, 9)
+e21 = ta.ema(close, 21)
+e50 = ta.ema(close, 50)
+rHi = ta.highest(high, rangoLen)[1]
+rLo = ta.lowest(low, rangoLen)[1]
+okHora = not na(time(timeframe.period, "0945-1530", tz)) and na(time(timeframe.period, "1200-1330", tz))
+nuevoDia = dayofmonth(time, tz) != dayofmonth(time[1], tz)
+cerrada = barstate.isconfirmed
+
+// Rango del día: lo recorrido hasta ahora frente al promedio de los 10 días anteriores
+adr = request.security(syminfo.tickerid, "D", ta.sma((high - low) / close, 10)[1], lookahead = barmerge.lookahead_on)
+var float dh = na
+var float dl = na
+dh := nuevoDia or na(dh) ? high : math.max(dh, high)
+dl := nuevoDia or na(dl) ? low : math.min(dl, low)
+usado = (dh - dl) / close / adr
+
+// Order blocks propios (no lee los de otros indicadores)
+var bT = array.new<float>()
+var bB = array.new<float>()
+var sT = array.new<float>()
+var sB = array.new<float>()
+var int lastBull = -1
+var int lastBear = -1
+if cerrada
+    for k = 1 to 3
+        if close[k] < open[k] and close >= high[k] + 1.5 * atr[k] and bar_index - k > lastBull
+            bT.push(high[k])
+            bB.push(low[k])
+            lastBull := bar_index - k
+        if close[k] > open[k] and close <= low[k] - 1.5 * atr[k] and bar_index - k > lastBear
+            sT.push(high[k])
+            sB.push(low[k])
+            lastBear := bar_index - k
+    if bT.size() > 0
+        for i = bT.size() - 1 to 0
+            if close < bB.get(i)
+                bT.remove(i)
+                bB.remove(i)
+    if sT.size() > 0
+        for i = sT.size() - 1 to 0
+            if close > sT.get(i)
+                sT.remove(i)
+                sB.remove(i)
+    while bT.size() > 30
+        bT.shift()
+        bB.shift()
+    while sT.size() > 30
+        sT.shift()
+        sB.shift()
+float obC = 99.0
+float obP = 99.0
+bool dentroC = false
+bool dentroP = false
+if sB.size() > 0
+    for i = 0 to sB.size() - 1
+        if sB.get(i) > close
+            obC := math.min(obC, (sB.get(i) - close) / atr)
+        else if sT.get(i) >= close
+            dentroC := true
+if bT.size() > 0
+    for i = 0 to bT.size() - 1
+        if bT.get(i) < close
+            obP := math.min(obP, (close - bT.get(i)) / atr)
+        else if bB.get(i) <= close
+            dentroP := true
+
+// Ruptura (1.ª vela)
+extC = (close - rHi) / atr
+extP = (rLo - close) / atr
+baseC = close > rHi and close > up and close > open and extC >= extMin and extC <= extMax and e9 > e21 and e21 > e50 and close > vw and obC >= obNear
+baseP = close < rLo and close < lo and close < open and extP >= extMin and extP <= extMax and e9 < e21 and e21 < e50 and close < vw and obP >= obNear
+var int ultC = -99
+var int ultP = -99
+var int pDir = 0
+var int pBar = 0
+var float pPx = na
+var float pAtr = na
+// Operación en seguimiento
+var int oDir = 0
+var int oBar = 0
+var float oEnt = na
+var float oAtr = na
+var float oStop = na
+var float oMax = 0.0
+bool avisoRuptura = false
+bool avisoEntrada = false
+bool avisoSalida = false
+if nuevoDia
+    ultC := -99
+    ultP := -99
+    pDir := 0
+    oDir := 0
+
+if cerrada and oDir != 0 and bar_index > oBar
+    float nivel = oStop
+    if modo != "Radar de hoy" and oMax >= 2
+        nivel := oEnt + oDir * oMax * 0.75 * oAtr
+    toca = oDir == 1 ? low <= nivel : high >= nivel
+    contra = oDir == 1 ? close < open : close > open
+    float px = na
+    string motivo = ""
+    if toca
+        px := oDir == 1 ? math.min(open, nivel) : math.max(open, nivel)
+        motivo := nivel == oStop ? "🛑 stop" : "🎯 protegió"
+    else if modo == "Radar de hoy" and contra
+        px := close
+        motivo := "🚪 vela en contra"
+    else if bar_index - oBar >= 10
+        px := close
+        motivo := "⏱ 30 min"
+    oMax := math.max(oMax, ((oDir == 1 ? high : low) - oEnt) * oDir / oAtr)
+    if not na(px)
+        r = (px - oEnt) * oDir / oAtr
+        label.new(bar_index, oDir == 1 ? high : low, motivo + " " + str.tostring(r, "+0.00;-0.00") + " R", style = oDir == 1 ? label.style_label_down : label.style_label_up, color = color.new(r > 0 ? color.green : color.red, 20), textcolor = color.white, size = size.small)
+        line.new(oBar, oEnt, bar_index, oEnt, color = color.gray)
+        line.new(oBar, oStop, bar_index, oStop, color = color.red, style = line.style_dashed)
+        alert(syminfo.ticker + " SALIDA " + motivo + " " + str.tostring(r, "+0.00;-0.00") + " R", alert.freq_once_per_bar_close)
+        avisoSalida := true
+        oDir := 0
+
+if cerrada and pDir != 0 and bar_index == pBar + 1
+    mov = pDir * (close - pPx) / pAtr
+    lado = pDir == 1 ? "CALL" : "PUT"
+    stp = pDir == 1 ? low : high
+    abajo = pDir == 1 ? label.style_label_up : label.style_label_down
+    if mov >= confMin and oDir == 0
+        rechazada = soloRango and usado[1] < 0.5
+        label.new(bar_index, stp, (rechazada ? "⚠ " + lado + ": no entrar, rango del día " : "✅ " + lado + "\nentrada " + str.tostring(close, format.mintick) + "\nstop " + str.tostring(stp, format.mintick) + "\nrango del día ") + str.tostring(usado[1] * 100, "#") + " %", style = abajo, color = color.new(rechazada ? color.orange : color.green, 0), textcolor = color.white, size = size.small)
+        if not rechazada
+            alert(syminfo.ticker + " ✅ " + lado + " CONFIRMADO | entrada " + str.tostring(close, format.mintick) + " | stop " + str.tostring(stp, format.mintick) + " | rango del día " + str.tostring(usado[1] * 100, "#") + " %", alert.freq_once_per_bar_close)
+            avisoEntrada := true
+            oDir := pDir
+            oBar := bar_index
+            oEnt := close
+            oAtr := pAtr
+            oStop := stp
+            oMax := 0.0
+    else if mov < confMin
+        label.new(bar_index, stp, mov <= 0 ? "❌ " + lado + " falló" : "⚠ " + lado + " débil", style = abajo, color = color.new(mov <= 0 ? color.red : color.orange, 0), textcolor = color.white, size = size.small)
+    pDir := 0
+
+ignC = cerrada and okHora and volR >= volMin and baseC and bar_index - ultC >= 6
+ignP = cerrada and okHora and volR >= volMin and baseP and bar_index - ultP >= 6
+if ignC or ignP
+    pDir := ignC ? 1 : -1
+    pBar := bar_index
+    pPx := close
+    pAtr := atr
+    if ignC
+        ultC := bar_index
+    else
+        ultP := bar_index
+    avisoRuptura := true
+    dentro = ignC ? dentroC : dentroP
+    rango = high - low
+    mecha = (ignC ? high - close : close - low) / rango
+    txt = "⚡ " + (ignC ? "CALL?" : "PUT?") + "\nvol " + str.tostring(volR, "#.#") + "×" + (volR >= 3 and mecha > 0.2 ? "\n⚠ volumen extremo con mecha" : "") + (dentro ? "\nⓘ dentro de order block" : "") + "\nespera la 2.ª vela"
+    label.new(bar_index, ignC ? high : low, txt, style = ignC ? label.style_label_down : label.style_label_up, color = color.new(ignC ? color.blue : color.purple, 0), textcolor = color.white, size = size.small)
+    alert(syminfo.ticker + " ⚡ RUPTURA " + (ignC ? "CALL" : "PUT") + " | espera la 2.ª vela", alert.freq_once_per_bar_close)
+
+plot(showBB ? up : na, "BB superior", color = color.new(color.gray, 40))
+plot(showBB ? basis : na, "BB media", color = color.new(color.gray, 60))
+plot(showBB ? lo : na, "BB inferior", color = color.new(color.gray, 40))
+plot(showEMA ? e9 : na, "EMA 9", color = color.yellow)
+plot(showEMA ? e21 : na, "EMA 21", color = color.orange)
+plot(showEMA ? e50 : na, "EMA 50", color = color.fuchsia)
+plot(showEMA ? vw : na, "VWAP", color = color.aqua, linewidth = 2)
+alertcondition(avisoRuptura, "Ruptura", "Ruptura con volumen: espera la 2.ª vela")
+alertcondition(avisoEntrada, "Confirmada", "2.ª vela confirmada")
+alertcondition(avisoSalida, "Salida", "Salida de la operación")
+
+// Aviso si el gráfico no coincide con el radar
+var table aviso = table.new(position.top_right, 1, 1)
+if barstate.islast
+    string m = ""
+    if timeframe.period != "3"
+        m += "⚠ Usa velas de 3 min\n"
+    if syminfo.session != session.regular
+        m += "⚠ Usa la sesión regular (no 24 h)"
+    if m != ""
+        table.cell(aviso, 0, 0, m, text_color = color.white, bgcolor = color.new(color.red, 20))
+
+plot(usado * 100, "Rango del día %", display = display.status_line)
