@@ -23,11 +23,13 @@ function poner(j, cantidad) {
   j.todoDentro = j.fichas === 0;
 }
 
-export function iniciarMano({ jugadores, boton, ciegas, mazo }) {
+/** `ante`: lo que pone cada uno para recibir cartas; va al bote y no cuenta como apuesta de la ronda. */
+export function iniciarMano({ jugadores, boton, ciegas, ante = 0, mazo }) {
   if (jugadores.length < 2 || jugadores.length > 9) throw new ErrorJuego('Se juega con 2 a 9 jugadores');
+  const apuestaMinima = Math.max(ciegas.grande, ante, 1);
   const m = {
-    fase: 'preflop', comunes: [], turno: null, boton, ciegaGrande: ciegas.grande,
-    apuestaActual: ciegas.grande, subidaMinima: ciegas.grande, mazo: [...mazo], resultado: null,
+    fase: 'preflop', comunes: [], turno: null, boton, apuestaMinima,
+    apuestaActual: ciegas.grande, subidaMinima: apuestaMinima, mazo: [...mazo], resultado: null,
     // enfrento: apuesta que tenía delante la última vez que actuó en esta ronda (null = no ha actuado)
     jugadores: jugadores.map(({ id, asiento, fichas }) => ({
       id, asiento, fichas, cartas: [], apostado: 0, total: 0, retirado: false, todoDentro: false, enfrento: null,
@@ -35,6 +37,11 @@ export function iniciarMano({ jugadores, boton, ciegas, mazo }) {
   };
   const orden = desdeIzquierda(m.jugadores, boton);
   for (let vuelta = 0; vuelta < 2; vuelta++) for (const j of orden) j.cartas.push(m.mazo.shift());
+  for (const j of orden) {
+    poner(j, ante);
+    j.apostado = 0;
+  }
+  if (ciegas.grande === 0) return avanzar(m, boton);
   const [chica, grande] = orden.length === 2 ? [orden[1], orden[0]] : orden;
   poner(chica, ciegas.chica);
   poner(grande, ciegas.grande);
@@ -59,7 +66,7 @@ function siguienteFase(m) {
     m.comunes.push(...m.mazo.splice(0, cartas));
   }
   m.apuestaActual = 0;
-  m.subidaMinima = m.ciegaGrande;
+  m.subidaMinima = m.apuestaMinima;
   for (const j of m.jugadores) { j.apostado = 0; j.enfrento = null; }
 }
 

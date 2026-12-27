@@ -19,7 +19,7 @@ const LATIDO_MS = 10_000;
 const PUBLICO = new URL('./publico/', import.meta.url);
 const ARCHIVOS = new Map([
   ['/', ['index.html', 'text/html']], ['/estilo.css', ['estilo.css', 'text/css']],
-  ['/cliente.js', ['cliente.js', 'text/javascript']], ['/voz.js', ['voz.js', 'text/javascript']], ['/icono.svg', ['icono.svg', 'image/svg+xml']],
+  ['/cliente.js', ['cliente.js', 'text/javascript']], ['/voz.js', ['voz.js', 'text/javascript']], ['/fichas.js', ['fichas.js', 'text/javascript']], ['/icono.svg', ['icono.svg', 'image/svg+xml']],
 ]);
 const VERSIONADOS = new Map([['/livekit-client-2.26.3.js', ['livekit-client-2.26.3.js', 'text/javascript']]]); // no cambian: se guardan en el teléfono
 const CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";

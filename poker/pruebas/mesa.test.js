@@ -160,7 +160,8 @@ test('máximo nueve sentados', () => {
   assert.throws(() => mesa.aprobar('A', 'J'), /llena/);
 });
 test('configuración inválida', () => {
-  for (const c of [{ chica: 0 }, { grande: 4 }, { fichas: 10 }, { fichas: 1000.5 }, { chica: '5' }, { recompras: 1 }]) {
+  for (const c of [{ chica: -1 }, { grande: 4 }, { fichas: 10 }, { fichas: 1000.5 }, { chica: '5' }, { recompras: 1 }, { ante: -1 }, { ante: 0.5 },
+    { chica: 0, grande: 0, ante: 0 }]) {
     assert.throws(() => crear('AB', { ...CONFIG, ...c }));
   }
 });
@@ -250,4 +251,10 @@ test('las cartas de quien se fue todo dentro se ven hasta la mano siguiente', ()
   assert.equal(new Set(asientos).size, asientos.length);
   mock.timers.tick(5_000);
   assert.equal(jugador(mesa, 'A', 'B'), undefined);
+});
+test('la mesa de $30 con $0.50 por mano: bote, reparto y tabla en dólares', () => {
+  const mesa = empezada('ABC', { fichas: 60, ante: 1, chica: 0, grande: 0, recompras: true });
+  assert.deepEqual([mesa.vista('A').mano.bote, turno(mesa), jugador(mesa, 'A').fichas], [3, 'B', 59]);
+  const tabla = mesa.cerrar('A');
+  assert.deepEqual(tabla.map(f => [f.comprado, f.neto, f.centavos]), [[60, 0, 50], [60, 0, 50], [60, 0, 50]]);
 });

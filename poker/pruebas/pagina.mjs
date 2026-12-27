@@ -66,23 +66,39 @@ try {
   assert.deepEqual(await cartas(ana), deAna);
   await foto(ana, '3-mesa');
 
-  // Subir: el panel sobrevive a los cambios de otros y "todo" pide confirmar.
-  await dobleToque(ana, ana.locator('#acciones button[data-tipo=abrir-subir]'));
-  await ana.waitForTimeout(300);
-  assert.ok(await ana.locator('#acciones button[data-tipo=subir]').isEnabled(), 'el doble toque en Subir no debe apostar');
-  await ana.getByLabel('Subir a').fill('60');
-  await beto.getByRole('button', { name: 'Reacciones' }).click();
-  await beto.getByRole('button', { name: '🔥' }).click();
-  await ana.locator('.reaccion').first().waitFor();
-  assert.equal(await ana.getByLabel('Subir a').inputValue(), '60');
-  await foto(ana, '4-subir');
-  await ana.getByRole('button', { name: 'Todo', exact: true }).click();
-  await dobleToque(ana, ana.locator('#acciones button[data-tipo=subir]'));
-  await ana.waitForTimeout(PAUSA_DEDO);
-  assert.match(await ana.locator('#acciones button[data-tipo=subir]').innerText(), /Seguro/);
-  await ana.getByLabel('Subir a').fill('60');
-  await ana.locator('#acciones button[data-tipo=subir]').click();
-  await beto.locator('#acciones button[data-tipo=igualar]:enabled').waitFor();
+  // Cada uno puso $0.50; habla el primero a la izquierda del botón (Beto).
+  assert.match(await ana.locator('.bote').innerText(), /\$1\.50/);
+  assert.match(await ana.locator('.yo .fichas').innerText(), /\$29\.50/);
+  const ficha = (p, v) => p.locator('.montones').getByRole('button', { name: `Poner ${v},` });
+  const confirmar = p => p.locator('#acciones button[data-tipo=subir]');
+  assert.ok(await confirmar(beto).isDisabled());
+  // Toques rápidos en la misma ficha cuentan todos; se quita una y nada se juega sin confirmar.
+  await ficha(beto, '$2').click(); await ficha(beto, '$2').click(); await ficha(beto, '$1').click();
+  assert.equal(await confirmar(beto).innerText(), 'Apostar $5');
+  await beto.locator('.puestas').getByRole('button', { name: 'Quitar $1' }).click();
+  assert.equal(await confirmar(beto).innerText(), 'Apostar $4');
+  assert.match(await ana.locator('.bote').innerText(), /\$1\.50/);
+  // Lo puesto sobrevive a los cambios de otros.
+  await ana.getByRole('button', { name: 'Reacciones' }).click();
+  await ana.getByRole('button', { name: '🔥' }).click();
+  await beto.locator('.reaccion').first().waitFor();
+  assert.equal(await confirmar(beto).innerText(), 'Apostar $4');
+  await foto(beto, '4-apostar');
+  await sinDesborde(beto, 'mi turno');
+  // "Todo" pide confirmar aunque se toque dos veces seguidas.
+  await beto.getByRole('button', { name: 'Todo', exact: true }).click();
+  await dobleToque(beto, confirmar(beto));
+  await beto.waitForTimeout(PAUSA_DEDO);
+  assert.match(await confirmar(beto).innerText(), /Seguro/);
+  while (await beto.getByRole('button', { name: 'Quitar la última ficha' }).isEnabled()) await beto.getByRole('button', { name: 'Quitar la última ficha' }).click();
+  await ficha(beto, '$5').click();
+  await confirmar(beto).click();
+  await html.locator('#acciones button[data-tipo=igualar]:enabled').waitFor();
+  assert.equal(await html.locator('#acciones button[data-tipo=igualar]').innerText(), 'Igualar $5');
+  await ficha(html, '$1').click();
+  assert.equal(await confirmar(html).innerText(), 'Faltan $4');
+  assert.match(await beto.locator('.yo .fichas').innerText(), /\$24\.50/);
+  assert.match(await beto.locator('.montones').getByRole('button', { name: 'Poner $5,' }).getAttribute('aria-label'), /tienes 1$/);
   await jugarMano([ana, beto, html]);
   await foto(ana, '5-resultado');
   await sinDesborde(ana, '390');
@@ -120,6 +136,7 @@ try {
   await ana.waitForTimeout(PAUSA_DEDO);
   await ana.getByRole('button', { name: /Seguro/ }).click();
   for (const p of [ana, beto]) await p.getByRole('heading', { name: 'Resultado de la noche' }).waitFor();
+  assert.match(await ana.locator('table').innerText(), /\$30/);
   await foto(ana, '8-final');
   await ana.waitForTimeout(PAUSA_DEDO);
   await beto.getByRole('button', { name: 'Ir al inicio' }).click();

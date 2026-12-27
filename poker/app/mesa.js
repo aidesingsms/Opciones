@@ -10,15 +10,18 @@ const REACCION_MS = 4_000;
 const MAX_ASIENTOS = 9;
 const MAX_SOLICITUDES = 20;
 const MAX_FICHAS = 1_000_000;
+const CENTAVOS = 50; // lo que vale cada unidad; las noches viejas, sin este dato, eran fichas sueltas
 const FALLOS_PARA_AUSENTE = 2;
 export const REACCIONES = ['👍', '😂', '😮', '😡', '🔥', '👏', '💸', '🃏'];
 
-function validarConfig({ fichas, chica, grande, recompras } = {}) {
-  const enteros = [fichas, chica, grande].every(Number.isInteger);
-  if (!enteros || chica < 1 || grande < chica || fichas < grande * 2 || fichas > MAX_FICHAS || typeof recompras !== 'boolean') {
-    throw new ErrorJuego('Revisa las fichas y las ciegas');
+/** Montos en unidades de $0.50. Hace falta una entrada por mano (ante) o ciegas. */
+function validarConfig({ fichas, ante = 0, chica, grande, recompras } = {}) {
+  const enteros = [fichas, ante, chica, grande].every(Number.isInteger);
+  const porMano = ante + grande;
+  if (!enteros || ante < 0 || chica < 0 || grande < chica || porMano < 1 || fichas < porMano * 2 || fichas > MAX_FICHAS || typeof recompras !== 'boolean') {
+    throw new ErrorJuego('Revisa la entrada y las ciegas');
   }
-  return { fichas, chica, grande, recompras };
+  return { fichas, ante, chica, grande, recompras };
 }
 
 export class Mesa {
@@ -185,7 +188,7 @@ export class Mesa {
     this.mano = null;
     this.cerrada = true;
     this.tabla = [...this.jugadores.values()]
-      .map(j => ({ id: j.id, nombre: j.nombre, comprado: j.comprado, final: j.fichas, neto: j.fichas - j.comprado }))
+      .map(j => ({ id: j.id, nombre: j.nombre, comprado: j.comprado, final: j.fichas, neto: j.fichas - j.comprado, centavos: CENTAVOS }))
       .sort((a, b) => b.neto - a.neto);
     this.alCambiar();
     return this.tabla;
@@ -219,8 +222,8 @@ export class Mesa {
     this.#liberarAsientos();
     this.boton = desdeIzquierda(jugadores, this.boton)[0].asiento;
     this.numero += 1;
-    const { chica, grande } = this.config;
-    this.mano = iniciarMano({ jugadores, boton: this.boton, ciegas: { chica, grande }, mazo: this.mazoNuevo() });
+    const { chica, grande, ante } = this.config;
+    this.mano = iniciarMano({ jugadores, boton: this.boton, ciegas: { chica, grande }, ante, mazo: this.mazoNuevo() });
     this.#abrirTurno();
   }
 

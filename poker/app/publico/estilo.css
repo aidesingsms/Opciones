@@ -77,7 +77,7 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 .carta.tapada { background: repeating-linear-gradient(45deg, #7c2f2a 0 4px, #94403a 4px 8px); border: 2px solid #fbf9f2; }
 .carta.vacia { background: #0002; border: 1px dashed #ffffff30; }
 .centro { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: max-content; text-align: center; }
-#comunes { display: flex; gap: 3px; justify-content: center; }
+#comunes { display: flex; gap: 3px; width: max-content; margin: 0 auto; }
 #comunes .carta { width: 34px; height: 48px; font-size: 18px; border-radius: 6px; }
 #comunes .diez { font-size: 15px; }
 .bote { margin-top: 6px; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
@@ -103,10 +103,35 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 #acciones { padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); min-height: 68px; }
 .botones { display: flex; gap: 8px; }
 .botones button { flex: 1; padding: 0 6px; }
-.subida { display: grid; gap: 10px; margin-bottom: 10px; }
-.subida .linea { display: grid; grid-template-columns: 1fr 110px; gap: 12px; align-items: center; }
-.subida input[type=range] { padding: 0; accent-color: var(--oro); border: 0; background: none; }
-.subida .botones button { min-height: 44px; font-size: 14px; }
+/* Fichas */
+.f1 { --ficha: #8fa3ad; --tinta: #10191d; } .f2 { --ficha: #f4f1e6; --tinta: #1b1b1b; }
+.f4 { --ficha: #2f6fd0; --tinta: #fff; } .f10 { --ficha: #c2362b; --tinta: #fff; }
+.ficha {
+  position: relative; width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 50%; border: 5px dashed #ffffffb0;
+  background: var(--ficha); background-clip: padding-box; box-shadow: 0 0 0 2px var(--ficha), 0 3px 0 2px #0006; color: var(--tinta);
+  font-size: 15px; font-weight: 800; line-height: 1;
+}
+.f2.ficha { border-color: #7d8a86; }
+.ficha:active:enabled { transform: translateY(-4px); }
+.ficha:disabled { opacity: 1; } .ficha.agotada { opacity: .4; }
+.ficha small {
+  position: absolute; right: -12px; bottom: -8px; padding: 1px 5px; border-radius: 9px; background: #0a211d; color: var(--texto);
+  font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.ficha.chica { width: 36px; height: 36px; border-width: 4px; font-size: 11px; }
+#bandeja { padding: 0 16px; }
+.puestas { display: flex; align-items: center; justify-content: center; gap: 5px; height: 44px; }
+.puestas strong { margin-left: 8px; color: var(--oro); font-size: 18px; font-variant-numeric: tabular-nums; }
+.pista { color: var(--suave); font-size: 14px; }
+.montones { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 10px; }
+.atajo { width: 48px; padding: 0; font-size: 14px; }
+.mini {
+  display: inline-block; width: 12px; height: 12px; margin-right: -4px; border-radius: 50%; background: var(--ficha);
+  border: 2px dotted #fff9; box-shadow: 0 0 0 1px #0008; vertical-align: -1px;
+}
+.mini:last-of-type { margin-right: 2px; }
+.bote .mini { width: 16px; height: 16px; vertical-align: -3px; }
+.volando { position: fixed; left: -8px; top: -8px; width: 18px; height: 18px; margin: 0; z-index: 5; pointer-events: none; }
 
 dialog {
   width: min(440px, 100%); max-height: 85dvh; margin: auto auto 0; padding: 20px; border: 0; border-radius: 20px 20px 0 0;
@@ -125,7 +150,10 @@ dialog button.principal { background: var(--oro); }
   background: var(--texto); color: #111; font-weight: 600; z-index: 10;
 }
 @media (max-height: 700px) {
-  .yo { min-height: 64px; padding-block: 4px; }
+  .yo { min-height: 60px; padding-block: 2px; }
+  .puestas { height: 34px; } .ficha.chica { width: 30px; height: 30px; border-width: 3px; font-size: 10px; }
+  .ficha { width: 44px; height: 44px; font-size: 13px; } .montones { padding: 2px 2px 8px; }
+  #acciones { padding-top: 4px; padding-bottom: 6px; min-height: 58px; }
   #mis-cartas .carta { width: 38px; height: 52px; font-size: 20px; }
   .asiento { font-size: 12px; padding: 2px; } .asiento .cartas, .asiento .carta { height: 26px; }
   #comunes .carta { width: 32px; height: 44px; }
@@ -134,5 +162,6 @@ dialog button.principal { background: var(--oro); }
 @media (min-width: 700px) {
   .asiento { width: 120px; } #comunes .carta { width: 52px; height: 72px; font-size: 26px; } #comunes .diez { font-size: 22px; } .pano { border-radius: 200px; }
   dialog { margin: auto; border-radius: 20px; }
+  .montones { justify-content: center; gap: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { .reaccion { animation: none; } }

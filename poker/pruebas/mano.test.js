@@ -72,3 +72,29 @@ test('abandonar fuera de turno conserva el turno y lo apostado', () => {
 test('abandonar en su turno lo pasa al siguiente', () => {
   assert.equal(abandonar(mano(1000, 1000, 1000), 'A').turno, 'B');
 });
+
+const conAnte = (...fichas) => iniciarMano({ jugadores: fichas.map((f, i) => ({ id: 'ABCD'[i], asiento: i, fichas: f })),
+  boton: 0, ciegas: { chica: 0, grande: 0 }, ante: 1, mazo: mazoCon('As') });
+test('todos ponen una ficha para recibir cartas y habla el primero a la izquierda del botón', () => {
+  const m = conAnte(60, 60, 60);
+  assert.deepEqual(m.jugadores.map(j => [j.fichas, j.apostado, j.total]), [[59, 0, 1], [59, 0, 1], [59, 0, 1]]);
+  assert.deepEqual([m.fase, m.turno], ['preflop', 'B']);
+  const l = accionesLegales(m, 'B');
+  assert.deepEqual([l.pasar, l.igualar, l.subirMin, l.subirMax], [true, null, 1, 59]);
+});
+test('sin ciegas, si todos pasan se destapa el flop', () => {
+  const m = jugar(conAnte(60, 60, 60), ['B', pasar], ['C', pasar], ['A', pasar]);
+  assert.deepEqual([m.fase, m.turno], ['flop', 'B']);
+});
+test('de a dos sin ciegas habla el que no reparte', () => assert.equal(conAnte(60, 60).turno, 'B'));
+test('quien queda sin fichas al pagar la entrada juega hasta el final', () => {
+  const m = jugar(conAnte(60, 1, 60), ['C', subir(10)], ['A', igualar]);
+  assert.deepEqual([de(m, 'B').todoDentro, m.fase, m.turno], [true, 'flop', 'C']);
+});
+test('si todos menos uno quedan sin fichas al entrar, se destapa todo', () => {
+  assert.deepEqual([conAnte(60, 1).fase, conAnte(1, 1, 1).fase], ['fin', 'fin']);
+});
+test('la entrada queda en el bote si todos se retiran', () => {
+  const m = jugar(conAnte(60, 60, 60), ['B', subir(4)], ['C', retirarse], ['A', retirarse]);
+  assert.deepEqual([de(m, 'B').fichas, m.resultado.botes[0].monto], [62, 3]);
+});

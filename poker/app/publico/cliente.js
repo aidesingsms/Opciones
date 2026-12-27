@@ -1,15 +1,16 @@
 // Página del poker. Todo texto de usuarios entra como texto, nunca como HTML.
+import { FICHAS, agregar, aDolares, aUnidades, ajustar, dinero, quitar, repartir, sacar, valor } from './fichas.js';
 import { crearVozCliente } from './voz.js';
 
 const PALOS = { s: '♠︎', h: '♥︎', d: '♦︎', c: '♣︎' };
 const REACCIONES = ['👍', '😂', '😮', '😡', '🔥', '👏', '💸', '🃏'];
-const CONFIG_INICIAL = { fichas: 1000, chica: 5, grande: 10, recompras: true };
+const CONFIG_INICIAL = { fichas: 60, ante: 1, chica: 0, grande: 0, recompras: true }; // $30 y $0.50 por mano
 const CONFIRMAR_MS = 4000;
 const DOBLE_TOQUE_MS = 600;
 const DOBLE_TOQUE_PX = 60;
 const SILENCIO_MS = 25_000; // el servidor late cada 10 s
 // Lugares alrededor de la mesa (% x, % y), en el sentido del reloj desde mi izquierda.
-const LUGARES = [[12, 83], [12, 57], [12, 31], [32, 9], [68, 9], [88, 31], [88, 57], [88, 83]];
+const LUGARES = [[12, 83], [12, 57], [12, 31], [34, 9], [66, 9], [88, 31], [88, 57], [88, 83]];
 const ARRIBA = [50, 9];
 const REPARTO = { 1: [ARRIBA], 2: [2, 5], 3: [2, ARRIBA, 5], 4: [1, 3, 4, 6], 5: [1, 2, ARRIBA, 5, 6], 6: [1, 2, 3, 4, 5, 6],
   7: [0, 1, 2, ARRIBA, 5, 6, 7], 8: [0, 1, 2, 3, 4, 5, 6, 7] };
@@ -33,7 +34,8 @@ function el(etiqueta, props = {}, ...hijos) {
 // Doble toque: el botón puede cambiar bajo el dedo, así que el segundo toque en el mismo punto no cuenta.
 let ultimoToque = { x: -1e4, y: -1e4, cuando: -1e4 };
 addEventListener('click', e => {
-  if (!e.target.closest?.('button')) return;
+  const tocado = e.target.closest?.('button');
+  if (!tocado || tocado.matches('.ficha, .atajo')) return; // poner fichas rápido es lo normal
   const cerca = Math.hypot(e.clientX - ultimoToque.x, e.clientY - ultimoToque.y) < DOBLE_TOQUE_PX;
   if (cerca && e.timeStamp - ultimoToque.cuando < DOBLE_TOQUE_MS) {
     e.preventDefault();
@@ -93,21 +95,23 @@ function pantallaEntrar() {
 }
 
 function tablaResultado(filas) {
+  const monto = (f, n) => (f.centavos ? dinero(n) : numero(n)); // las primeras noches fueron en fichas sueltas
   return el('table', {}, el('thead', {}, el('tr', {}, ...['Jugador', 'Recibió', 'Terminó', 'Neto'].map(t => el('th', { scope: 'col' }, t)))),
-    el('tbody', {}, filas.map(f => el('tr', {}, el('td', {}, f.nombre), el('td', {}, numero(f.comprado)), el('td', {}, numero(f.final)),
-      el('td', { class: f.neto > 0 ? 'gana' : f.neto < 0 ? 'pierde' : '' }, (f.neto > 0 ? '+' : '') + numero(f.neto))))));
+    el('tbody', {}, filas.map(f => el('tr', {}, el('td', {}, f.nombre), el('td', {}, monto(f, f.comprado)), el('td', {}, monto(f, f.final)),
+      el('td', { class: f.neto > 0 ? 'gana' : f.neto < 0 ? 'pierde' : '' }, (f.neto > 0 ? '+' : '') + monto(f, f.neto))))));
 }
 
 function formularioConfig(config, textoBoton, alEnviar) {
   const campo = (nombre, texto, min) => el('label', {}, texto,
-    el('input', { name: nombre, type: 'number', inputmode: 'numeric', min, step: 1, required: true, value: config[nombre] }));
+    el('input', { name: nombre, type: 'number', inputmode: 'decimal', min, step: 0.5, required: true, value: aDolares(config[nombre] ?? 0) }));
   const formulario = el('form', { onsubmit: e => {
     e.preventDefault();
     const d = new FormData(formulario);
-    alEnviar({ fichas: Number(d.get('fichas')), chica: Number(d.get('chica')), grande: Number(d.get('grande')), recompras: d.has('recompras') });
+    const montos = ['fichas', 'ante', 'chica', 'grande'].map(k => [k, aUnidades(d.get(k))]);
+    alEnviar({ ...Object.fromEntries(montos), recompras: d.has('recompras') });
   } },
-  campo('fichas', 'Fichas para cada uno', 2),
-  el('div', { class: 'pareja' }, campo('chica', 'Ciega chica', 1), campo('grande', 'Ciega grande', 1)),
+  el('div', { class: 'pareja' }, campo('fichas', 'Entrada de cada uno ($)', 1), campo('ante', 'Para recibir cartas ($)', 0)),
+  el('div', { class: 'pareja' }, campo('chica', 'Ciega chica ($, 0 = no)', 0), campo('grande', 'Ciega grande ($, 0 = no)', 0)),
   el('label', { class: 'casilla' }, el('input', { name: 'recompras', type: 'checkbox', checked: config.recompras }), 'Permitir recompras'),
   el('button', { class: 'principal' }, textoBoton));
   return formulario;
@@ -138,6 +142,7 @@ function pantallaAviso(titulo, texto, ...botones) {
 let vista = null;          // último estado recibido
 let vence = 0;             // cuándo se acaba el turno, en el reloj de este teléfono
 let claveAcciones = '';    // evita redibujar los botones (y perder lo escrito) si no cambió mi turno
+let monton = null;         // mis fichas, por valor
 let nodos = null;
 let eventos = null;
 let ultimoDato = 0;        // para notar una conexión muerta que no avisa
@@ -171,8 +176,8 @@ function detalle(j) {
   if (j.estado === 'fuera') return 'Se fue';
   if (j.estado === 'ausente') return 'Ausente';
   if (j.enMano && j.retirado) return 'Se retiró';
-  if (j.todoDentro) return j.apostado ? `Todo: ${numero(j.apostado)}` : 'Todo dentro';
-  if (j.apostado) return `Apostó ${numero(j.apostado)}`;
+  if (j.todoDentro && !j.apostado) return 'Todo dentro';
+  if (j.apostado) return [...fichitas(j.apostado, 4), ` ${j.todoDentro ? 'Todo ' : ''}${dinero(j.apostado)}`];
   return '';
 }
 
@@ -199,7 +204,7 @@ function asiento(j, [x, y]) {
   const cartas = j.enMano && !j.retirado ? j.cartas?.map(carta) ?? [cartaTapada(), cartaTapada()] : [];
   const nodo = el('div', { 'data-id': j.id, class: `asiento${vista.mano?.turno === j.id ? ' turno' : ''}${apagado ? ' apagado' : ''}` },
     fichaBoton(j), el('div', { class: 'cartas' }, cartas), el('div', { class: 'nombre' }, j.nombre),
-    el('div', { class: 'fichas' }, numero(j.fichas)), el('div', { class: 'detalle' }, detalle(j)), burbuja(j.id));
+    el('div', { class: 'fichas' }, dinero(j.fichas)), el('div', { class: 'detalle' }, detalle(j)), burbuja(j.id));
   nodo.style.left = `${x}%`;
   nodo.style.top = `${y}%`;
   return nodo;
@@ -215,17 +220,18 @@ function dibujarPano() {
   nodos.pano.replaceChildren(...enOrden.map((j, i) => asiento(j, lugares[i])),
     el('div', { class: 'centro' },
       el('div', { id: 'comunes' }, comunes.map(carta), Array.from({ length: 5 - comunes.length }, () => el('span', { class: 'carta vacia' }))),
-      el('div', { class: 'bote' }, vista.mano ? `Bote ${numero(vista.mano.bote)}` : '')));
+      el('div', { class: 'bote' }, vista.mano ? [`Bote ${dinero(vista.mano.bote)} `, ...fichitas(vista.mano.bote, 5)] : '')));
   return yo;
 }
 
 function dibujarYo(yo) {
   nodos.yo.hidden = !yo;
-  if (!yo) return;
+  monton = yo ? ajustar(monton ?? repartir(yo.fichas), yo.fichas) : null;
+  if (!yo) { dibujarFichas(); return; }
   nodos.yo.replaceChildren(
     el('div', { id: 'mis-cartas', class: yo.retirado ? 'apagado' : '' }, yo.cartas?.map(carta) ?? []),
     el('div', { class: 'datos' }, el('div', { class: 'nombre' }, yo.nombre, fichaBoton(yo)),
-      el('div', { class: 'fichas' }, numero(yo.fichas)), el('p', {}, detalle(yo))),
+      el('div', { class: 'fichas' }, dinero(yo.fichas)), el('p', {}, detalle(yo))),
     nodos.reloj, ...burbuja(yo.id));
 }
 
@@ -233,8 +239,13 @@ function textoResultado({ botes }) {
   return botes.map(({ monto, ganadores, nombre }) => {
     const quienes = ganadores.map(id => (id === vista.miId ? 'Tú' : apodo(id)));
     const verbo = ganadores.length > 1 ? 'se reparten' : ganadores[0] === vista.miId ? 'ganas' : 'gana';
-    return `${quienes.join(' y ')} ${verbo} ${numero(monto)}${nombre ? ` con ${nombre}` : ''}`;
+    return `${quienes.join(' y ')} ${verbo} ${dinero(monto)}${nombre ? ` con ${nombre}` : ''}`;
   }).join(' · ');
+}
+
+function textoMiTurno() {
+  const { igualar } = vista.legales ?? {};
+  return igualar ? `Es tu turno: para igualar, ${dinero(igualar)}` : 'Es tu turno: pasa o apuesta';
 }
 
 function dibujarMensaje() {
@@ -244,7 +255,7 @@ function dibujarMensaje() {
   let texto;
   if (vista.pausada) texto = vista.soyAnfitrion ? 'Mesa en pausa. Reanuda desde el menú' : 'Mesa en pausa';
   else if (termino) texto = textoResultado(mano.resultado);
-  else if (mano) texto = mano.turno === vista.miId ? 'Es tu turno' : `Turno de ${apodo(mano.turno)}`;
+  else if (mano) texto = mano.turno === vista.miId ? textoMiTurno() : `Turno de ${apodo(mano.turno)}`;
   else if (vista.iniciada) texto = 'Esperando la próxima mano';
   else texto = vista.soyAnfitrion ? 'Invita a tus amigos y empieza cuando estén' : 'Esperando a que el anfitrión empiece';
   nodos.mensaje.textContent = texto;
@@ -258,6 +269,8 @@ function dibujarAcciones(yo) {
   claveAcciones = clave;
   const boton = (texto, alTocar, clase = '') => el('button', { type: 'button', class: clase, onclick: alTocar }, texto);
   if (vista.legales) { dibujarJugada(vista.legales, yo, vista.turnoId); return; }
+  jugada = null;
+  dibujarFichas();
   const botones = [];
   if (vista.yo === 'sin asiento') botones.push(boton('Sentarme', () => mandar('pedirAsiento'), 'principal'));
   if (vista.yo === 'ausente') botones.push(boton('Ya volví', () => mandar('volver'), 'principal'));
@@ -268,60 +281,143 @@ function dibujarAcciones(yo) {
     botones.push(b);
   }
   if (puedeRecomprar) {
-    botones.push(boton(`Recomprar hasta ${numero(vista.config.fichas)}`, () => mandar('recomprar'), yo.fichas === 0 ? 'principal' : ''));
+    botones.push(boton(`Recomprar hasta ${dinero(vista.config.fichas)}`, () => mandar('recomprar'), yo.fichas === 0 ? 'principal' : ''));
   }
   nodos.acciones.replaceChildren(el('div', { class: 'botones' }, botones));
 }
 
+/** Lo que voy a poner en este turno, ficha por ficha. Nada cuenta hasta confirmar. */
+let jugada = null; // { legales, turnoId, apostado, resto, puestas: [fichas en orden], seguro }
+
 function dibujarJugada(legales, yo, turnoId) {
-  const jugar = async accion => {
-    for (const b of nodos.acciones.querySelectorAll('button, input')) b.disabled = true;
-    try { await orden('actuar', { turnoId, accion }); } catch (error) {
-      avisar(error.message);
-      claveAcciones = '';
-      if (vista?.turnoId === turnoId) dibujarAcciones(yo); // sigue siendo mi turno: puedo reintentar
-    }
-  };
+  jugada = { legales, turnoId, apostado: yo.apostado, resto: { ...monton }, puestas: [], seguro: false };
   const boton = (tipo, texto, alTocar, clase = '') => el('button', { type: 'button', 'data-tipo': tipo, class: clase, onclick: alTocar }, texto);
-  const panel = legales.subirMin === null ? null : panelSubir(legales, yo, jugar);
-  const fila = el('div', { class: 'botones' },
+  nodos.confirmar = boton('subir', '', confirmarFichas, 'principal');
+  nodos.acciones.replaceChildren(el('div', { class: 'botones' },
     boton('retirarse', 'Retirarme', () => jugar({ tipo: 'retirarse' }), 'peligro'),
     legales.pasar ? boton('pasar', 'Pasar', () => jugar({ tipo: 'pasar' }))
-      : boton('igualar', `Igualar ${numero(legales.igualar)}`, () => jugar({ tipo: 'igualar' })),
-    panel && boton('abrir-subir', legales.pasar ? 'Apostar' : 'Subir', e => { panel.hidden = false; e.currentTarget.replaceWith(panel.confirmar); }, 'principal'));
-  nodos.acciones.replaceChildren(...[panel, fila].filter(Boolean));
+      : boton('igualar', `Igualar ${dinero(legales.igualar)}`, () => pagar(legales.igualar, { tipo: 'igualar' })),
+    nodos.confirmar));
+  dibujarFichas();
 }
 
-function panelSubir({ subirMin, subirMax, igualar, pasar }, yo, jugar) {
-  const falta = igualar ?? 0;
-  const apuesta = yo.apostado + falta;
-  const bote = vista.mano.bote + falta;
-  const limitar = n => Math.min(subirMax, Math.max(subirMin, Math.round(n)));
-  const verbo = pasar && apuesta === 0 ? 'Apostar' : 'Subir a';
-  const barra = el('input', { type: 'range', min: subirMin, max: subirMax, step: 1, value: subirMin, 'aria-label': 'Monto' });
-  const monto = el('input', { type: 'number', inputmode: 'numeric', min: subirMin, max: subirMax, step: 1, value: subirMin, 'aria-label': 'Subir a' });
-  let seguro = false;
-  const hasta = () => Number(monto.value);
-  const valido = () => Number.isInteger(hasta()) && hasta() >= subirMin && hasta() <= subirMax;
-  const refrescar = () => {
-    seguro = false;
-    confirmar.textContent = hasta() === subirMax ? 'Todo dentro' : `${verbo} ${valido() ? numero(hasta()) : '…'}`;
-    confirmar.disabled = !valido();
-  };
-  const confirmar = el('button', { type: 'button', class: 'principal', 'data-tipo': 'subir', onclick: () => {
-    if (hasta() === subirMax && !seguro) { seguro = true; confirmar.textContent = '¿Seguro? Todo'; return; }
-    jugar({ tipo: 'subir', hasta: hasta() });
-  } });
-  const poner = n => { monto.value = barra.value = limitar(n); refrescar(); };
-  barra.addEventListener('input', () => { monto.value = barra.value; refrescar(); });
-  monto.addEventListener('input', () => { if (valido()) barra.value = monto.value; refrescar(); });
-  const atajo = (texto, n) => el('button', { type: 'button', onclick: () => poner(n) }, texto);
-  const panel = el('div', { class: 'subida', hidden: true },
-    el('div', { class: 'botones' }, atajo('Mínimo', subirMin), atajo('½ bote', apuesta + bote / 2), atajo('Bote', apuesta + bote), atajo('Todo', subirMax)),
-    el('div', { class: 'linea' }, barra, monto));
-  panel.confirmar = confirmar;
-  refrescar();
-  return panel;
+const puesto = () => jugada.puestas.reduce((s, f) => s + f, 0);
+
+/** Qué significa lo que llevo puesto: texto del botón y, si ya es válido, la acción. */
+function leerJugada() {
+  const { legales: { igualar, pasar, subirMin, subirMax }, apostado, seguro } = jugada;
+  const n = puesto(), hasta = apostado + n, falta = igualar ?? 0;
+  if (n === 0) return { texto: subirMin === null ? 'Solo igualar' : 'Toca tus fichas' };
+  if (n < falta) return { texto: `Faltan ${dinero(falta - n)}` };
+  if (n === falta) return { texto: `Igualar ${dinero(n)}`, accion: { tipo: 'igualar' } };
+  if (subirMin === null) return { texto: 'Solo igualar' };
+  if (hasta < subirMin) return { texto: `Mínimo ${dinero(subirMin - apostado)}` };
+  const accion = { tipo: 'subir', hasta };
+  if (hasta === subirMax) return { texto: seguro ? '¿Seguro? Todo' : 'Todo dentro', accion, confirmar: !seguro };
+  return { texto: `${pasar && apostado === 0 ? 'Apostar' : 'Subir a'} ${dinero(hasta)}`, accion };
+}
+function confirmarFichas() {
+  const { accion, confirmar } = leerJugada();
+  if (confirmar) { jugada.seguro = true; dibujarFichas(); return; }
+  if (accion) { monton = jugada.resto; jugar(accion); }
+}
+/** Atajo: pone las fichas justas y juega. */
+function pagar(n, accion) {
+  monton = quitar(monton, n).monton;
+  jugar(accion);
+}
+async function jugar(accion) {
+  const { turnoId } = jugada;
+  jugada = null;
+  for (const b of nodos.acciones.querySelectorAll('button')) b.disabled = true;
+  dibujarFichas();
+  try { await orden('actuar', { turnoId, accion }); } catch (error) {
+    avisar(error.message);
+    if (vista?.turnoId !== turnoId || !nodos) return;
+    claveAcciones = ''; // sigue siendo mi turno: puedo reintentar
+    dibujar();
+  }
+}
+
+function ponerFicha(f) {
+  const resto = jugada && sacar(jugada.resto, f);
+  if (!resto) return;
+  Object.assign(jugada, { resto, puestas: [...jugada.puestas, f], seguro: false });
+  dibujarFichas();
+}
+function devolverFicha(posicion) {
+  if (!jugada || !jugada.puestas.length) return;
+  const f = jugada.puestas.at(posicion);
+  Object.assign(jugada, { resto: { ...jugada.resto, [f]: jugada.resto[f] + 1 }, puestas: jugada.puestas.toSpliced(posicion, 1), seguro: false });
+  dibujarFichas();
+}
+function ponerTodo() {
+  if (!jugada) return;
+  const puestas = [...jugada.puestas, ...FICHAS.flatMap(f => Array(jugada.resto[f]).fill(f))];
+  Object.assign(jugada, { resto: repartir(0), puestas, seguro: false });
+  dibujarFichas();
+}
+
+const NOMBRE_FICHA = { 10: '$5', 4: '$2', 2: '$1', 1: '50¢' };
+/** Fichas pequeñas para mostrar un monto sin contarlas todas. */
+function fichitas(n, maximo) {
+  const puestas = agregar(repartir(0), n);
+  return FICHAS.flatMap(f => Array(puestas[f]).fill(f)).slice(0, maximo).map(f => el('i', { class: `mini f${f}` }));
+}
+
+/** Mi montón (se tocan para poner) y lo que llevo puesto (se tocan para quitar). */
+function dibujarFichas() {
+  if (!nodos) return;
+  const activo = jugada !== null;
+  const m = jugada?.resto ?? monton;
+  nodos.bandeja.hidden = !m;
+  if (!m) return;
+  const total = valor(m);
+  const MAXIMO_A_LA_VISTA = 9;
+  const puestas = jugada?.puestas ?? [];
+  const ocultas = Math.max(0, puestas.length - MAXIMO_A_LA_VISTA);
+  nodos.bandeja.replaceChildren(
+    el('div', { class: 'puestas' },
+      puestas.length === 0 && el('span', { class: 'pista' }, activo ? 'Toca tus fichas para apostar' : ''),
+      ocultas > 0 && el('span', { class: 'pista' }, `+${ocultas}`),
+      puestas.slice(ocultas).map((f, i) => el('button', { type: 'button', class: `ficha chica f${f}`, 'aria-label': `Quitar ${dinero(f)}`,
+        onclick: () => devolverFicha(ocultas + i) }, NOMBRE_FICHA[f])),
+      puestas.length > 0 && el('strong', {}, dinero(puesto()))),
+    el('div', { class: 'montones' },
+      FICHAS.toReversed().map(f => el('button', { type: 'button', class: `ficha f${f}${m[f] === 0 ? ' agotada' : ''}`, disabled: !activo || total < f,
+        'aria-label': `Poner ${dinero(f)}, tienes ${m[f]}`, onclick: () => ponerFicha(f) }, NOMBRE_FICHA[f], el('small', {}, `×${m[f]}`))),
+      el('button', { type: 'button', class: 'atajo', disabled: puestas.length === 0, 'aria-label': 'Quitar la última ficha', onclick: () => devolverFicha(-1) }, '↩'),
+      el('button', { type: 'button', class: 'atajo', disabled: !activo || total === 0 || jugada.legales.subirMin === null, onclick: ponerTodo }, 'Todo')));
+  if (activo) {
+    const { texto, accion } = leerJugada();
+    nodos.confirmar.textContent = texto;
+    nodos.confirmar.disabled = !accion;
+  }
+}
+
+/** Las fichas viajan del jugador al bote cuando apuesta, y del bote a quien gana. */
+function animarFichas(antes) {
+  if (!antes?.jugadores || !vista.mano || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const lugar = id => (id === vista.miId ? nodos.yo.querySelector('.fichas') : nodos.pano.querySelector(`.asiento[data-id="${CSS.escape(id)}"]`));
+  const bote = nodos.pano.querySelector('.bote');
+  const terminoAhora = vista.mano.resultado && !antes.mano?.resultado;
+  for (const j of vista.jugadores) {
+    const puso = (antes.jugadores.find(x => x.id === j.id)?.fichas ?? 0) - j.fichas;
+    if (j.enMano && puso > 0) volar(lugar(j.id), bote, puso);
+  }
+  if (terminoAhora) for (const b of vista.mano.resultado.botes) for (const id of b.ganadores) volar(bote, lugar(id), Math.floor(b.monto / b.ganadores.length), 350);
+}
+function volar(desde, hasta, n, espera = 0) {
+  if (!desde || !hasta) return;
+  const a = desde.getBoundingClientRect(), b = hasta.getBoundingClientRect();
+  const centro = r => [r.left + r.width / 2, r.top + r.height / 2];
+  const [x0, y0] = centro(a), [x1, y1] = centro(b);
+  fichitas(n, 5).forEach((f, i) => {
+    f.classList.add('volando');
+    document.body.append(f);
+    f.animate([{ transform: `translate(${x0}px, ${y0}px)` }, { transform: `translate(${x1}px, ${y1}px)` }],
+      { duration: 450, delay: espera + i * 50, easing: 'ease-out', fill: 'both' }).finished.catch(() => {}).then(() => f.remove());
+  });
 }
 
 // ---------- menú y reacciones ----------
@@ -378,14 +474,14 @@ function armarMesa() {
   nodos = {
     ciegas: el('span'), cuenta, voz: el('button', { type: 'button', id: 'voz', hidden: true, onclick: tocarVoz }), pano: el('div', { class: 'pano' }), mensaje: el('div', { id: 'mensaje', 'aria-live': 'polite' }),
     yo: el('div', { class: 'yo' }), reloj: el('div', { id: 'reloj', 'aria-label': 'Segundos restantes' }),
-    acciones: el('div', { id: 'acciones' }), dialogo: el('dialog', { onclick: e => { if (e.target === nodos.dialogo) nodos.dialogo.close(); } }),
+    acciones: el('div', { id: 'acciones' }), bandeja: el('div', { id: 'bandeja' }), dialogo: el('dialog', { onclick: e => { if (e.target === nodos.dialogo) nodos.dialogo.close(); } }),
   };
   claveAcciones = '';
   pantalla.replaceChildren(el('div', { class: 'partida' },
     el('div', { class: 'barra' }, nodos.ciegas, nodos.voz,
       el('button', { type: 'button', 'aria-label': 'Reacciones', onclick: () => abrirDialogo('reacciones') }, '🙂'),
       el('button', { type: 'button', 'aria-label': 'Menú', onclick: () => abrirDialogo('menu') }, '☰', cuenta)),
-    nodos.pano, nodos.mensaje, nodos.yo, nodos.acciones, nodos.dialogo));
+    nodos.pano, nodos.mensaje, nodos.yo, nodos.bandeja, nodos.acciones, nodos.dialogo));
 }
 
 function dibujar() {
@@ -407,7 +503,8 @@ function dibujar() {
     return;
   }
   if (!nodos) armarMesa();
-  nodos.ciegas.textContent = `Ciegas ${numero(vista.config.chica)}/${numero(vista.config.grande)}`;
+  const { ante, chica, grande } = vista.config;
+  nodos.ciegas.textContent = [ante && `Por mano ${dinero(ante)}`, grande && `Ciegas ${dinero(chica)}/${dinero(grande)}`].filter(Boolean).join(' · ');
   const pendientes = vista.solicitudes?.length ?? 0;
   nodos.cuenta.hidden = pendientes === 0;
   nodos.cuenta.textContent = pendientes;
@@ -452,11 +549,13 @@ function conectar() {
     ultimoDato = performance.now();
     if (aviso.textContent === 'Reconectando…') aviso.hidden = true;
     const nueva = JSON.parse(e.data);
+    const antes = vista;
     const tocaAhora = nueva.legales && nueva.turnoId !== vista?.turnoId;
     vista = nueva;
     vence = performance.now() + (vista.segundosRestantes ?? 0) * 1000;
     if (tocaAhora && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(80);
     dibujar();
+    if (nodos) animarFichas(antes);
   };
   fuente.onerror = async () => {
     if (fuente !== eventos) return;
@@ -498,6 +597,8 @@ async function iniciar() {
   voz.actualizar(false);
   vista = null;
   nodos = null;
+  monton = null;
+  jugada = null;
   try {
     const yo = await pedir('/api/yo');
     if (mesaId()) conectar(); else await pantallaInicio(yo);

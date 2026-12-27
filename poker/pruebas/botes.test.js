@@ -57,7 +57,8 @@ test('conservación: 2,000 manos al azar', () => {
     const n = 2 + azar(8);
     const jugadores = Array.from({ length: n }, (_, i) => ({ id: `j${i}`, asiento: i, fichas: 1 + azar(1000) }));
     const suma = jugadores.reduce((s, j) => s + j.fichas, 0);
-    let m = iniciarMano({ jugadores, boton: azar(n), ciegas: { chica: 5, grande: 10 }, mazo: barajar(crearMazo(), azar) });
+    let m = iniciarMano({ jugadores, boton: azar(n), ante: azar(4),
+      ciegas: azar(2) ? { chica: 5, grande: 10 } : { chica: 0, grande: 0 }, mazo: barajar(crearMazo(), azar) });
     let pasos = 0;
     while (m.fase !== 'fin') {
       assert.ok(++pasos < 500, 'la mano no termina');
