@@ -1,0 +1,138 @@
+//@version=6
+indicator("Estudio salidas radar", max_bars_back = 500)
+hasta = timestamp("America/New_York", 2026, 11, 13, 0, 0)
+tz = "America/New_York"
+atr = ta.atr(14)
+basis = ta.sma(close, 15)
+dev = ta.stdev(close, 15)
+up = basis + 2 * dev
+lo = basis - 2 * dev
+vAvg = ta.sma(volume, 20)
+volR = volume / vAvg[1]
+vw = ta.vwap(hlc3)
+e9 = ta.ema(close, 9)
+e21 = ta.ema(close, 21)
+e50 = ta.ema(close, 50)
+rHi = ta.highest(high, 10)[1]
+rLo = ta.lowest(low, 10)[1]
+okHora = not na(time(timeframe.period, "0945-1530", tz)) and na(time(timeframe.period, "1200-1330", tz))
+var bT = array.new<float>()
+var bB = array.new<float>()
+var sT = array.new<float>()
+var sB = array.new<float>()
+var int lastBull = -1
+var int lastBear = -1
+for k = 1 to 3
+    if close[k] < open[k] and close >= high[k] + 1.5 * atr[k] and bar_index - k > lastBull
+        bT.push(high[k])
+        bB.push(low[k])
+        lastBull := bar_index - k
+    if close[k] > open[k] and close <= low[k] - 1.5 * atr[k] and bar_index - k > lastBear
+        sT.push(high[k])
+        sB.push(low[k])
+        lastBear := bar_index - k
+if bT.size() > 0
+    for i = bT.size() - 1 to 0
+        if close < bB.get(i)
+            bT.remove(i)
+            bB.remove(i)
+if sT.size() > 0
+    for i = sT.size() - 1 to 0
+        if close > sT.get(i)
+            sT.remove(i)
+            sB.remove(i)
+while bT.size() > 30
+    bT.shift()
+    bB.shift()
+while sT.size() > 30
+    sT.shift()
+    sB.shift()
+float obC = 99.0
+float obP = 99.0
+for x in sB
+    if x > close
+        obC := math.min(obC, (x - close) / atr)
+for x in bT
+    if x < close
+        obP := math.min(obP, (close - x) / atr)
+extC = (close - rHi) / atr
+extP = (rLo - close) / atr
+rawC = okHora and close > rHi and close > up and close > open and volR >= 1.5 and extC >= 0.5 and extC <= 1 and e9 > e21 and e21 > e50 and close > vw and obC >= 0.75
+rawP = okHora and close < rLo and close < lo and close < open and volR >= 1.5 and extP >= 0.5 and extP <= 1 and e9 < e21 and e21 < e50 and close < vw and obP >= 0.75
+var int ultC = -99
+var int ultP = -99
+ignC = rawC and bar_index - ultC >= 6
+ignP = rawP and bar_index - ultP >= 6
+if ignC
+    ultC := bar_index
+if ignP
+    ultP := bar_index
+
+NR = 8
+type Op
+    int t
+    int dir
+    float ent
+    float a
+    float stop
+    int n
+    float mfe
+    array<float> r
+var ops = array.new<Op>()
+var fin = array.new<Op>()
+// objetivo, activa, cede, salir con vela contraria
+var fObj = array.from(99.0, 99.0, 99.0, 2.0, 99.0, 99.0, 1.0, 99.0)
+var fAct = array.from(99.0, 2.0, 2.0, 99.0, 1.5, 1.0, 99.0, 2.0)
+var fCed = array.from(0.0, 0.25, 0.33, 0.0, 0.25, 0.25, 0.0, 0.5)
+var fCon = array.from(true, false, false, false, false, true, false, false)
+nuevoDia = dayofmonth(time, tz) != dayofmonth(time[1], tz)
+if ops.size() > 0
+    for i = ops.size() - 1 to 0
+        Op p = ops.get(i)
+        p.n += 1
+        rO = (open - p.ent) * p.dir / p.a
+        rC = (close - p.ent) * p.dir / p.a
+        rF = ((p.dir == 1 ? high : low) - p.ent) * p.dir / p.a
+        rA = ((p.dir == 1 ? low : high) - p.ent) * p.dir / p.a
+        for q = 0 to NR - 1
+            if na(p.r.get(q))
+                nivel = p.mfe >= fAct.get(q) ? math.max(p.stop, p.mfe * (1 - fCed.get(q))) : p.stop
+                if nuevoDia
+                    p.r.set(q, (close[1] - p.ent) * p.dir / p.a)
+                else if rA <= nivel
+                    p.r.set(q, math.min(rO, nivel))
+                else if rF >= fObj.get(q)
+                    p.r.set(q, math.max(rO, fObj.get(q)))
+                else if (fCon.get(q) and rC < rO) or p.n >= 10
+                    p.r.set(q, rC)
+        p.mfe := math.max(p.mfe, rF)
+        if p.n >= 10 or nuevoDia
+            fin.push(p)
+            ops.remove(i)
+var int pDir = 0
+var float pE = na
+var float pA = na
+var int pB = 0
+if pDir != 0 and bar_index == pB + 1
+    if pDir * (close - pE) / pA >= 0.3 and time < hasta and not nuevoDia
+        ops.push(Op.new(time, pDir, close, pA, ((pDir == 1 ? low : high) - close) * pDir / pA, 0, 0.0, array.new<float>(NR, na)))
+    pDir := 0
+if ignC or ignP
+    pDir := ignC ? 1 : -1
+    pE := close
+    pA := atr
+    pB := bar_index
+var int t0 = time
+k = last_bar_index - bar_index
+g(q) => k < fin.size() ? math.round(fin.get(k).r.get(q), 2) : na
+plot(k < fin.size() ? fin.get(k).t / 1000 : na, "t")
+plot(g(0), "actual")
+plot(g(1), "p2_25")
+plot(g(2), "p2_33")
+plot(g(3), "obj2")
+plot(g(4), "p15_25")
+plot(g(5), "p1_25c")
+plot(g(6), "obj1")
+plot(g(7), "p2_50")
+plot(fin.size(), "n")
+plot(t0 / 1000, "ini")
