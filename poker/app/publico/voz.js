@@ -3,6 +3,7 @@ const LIBRERIA = '/livekit-client-2.26.3.js';
 const REINTENTOS_MS = [2000, 5000, 15000, 30000];
 const RECONEXION_MS = 15_000; // lo que insiste la librería antes de empezar de cero con un pase nuevo
 const CADA_MS = 1000;
+const LIMITE_MS = 20_000;     // para el pase y la descarga de la librería
 
 let libreria;
 function cargarLibreria() {
@@ -11,19 +12,27 @@ function cargarLibreria() {
   return libreria;
 }
 
+function conLimite(promesa, ms) {
+  let reloj;
+  const tope = new Promise((_, rechazar) => { reloj = setTimeout(() => rechazar(new Error('tardó demasiado')), ms); });
+  return Promise.race([promesa, tope]).finally(() => clearTimeout(reloj));
+}
+
 /**
  * Estados: fuera, conectando, abierta, silenciada, solo-escucha, sin-sonido, otra-pestana, fallo.
- * @param {{pedirPase: () => Promise<{url: string, pase: string}>, alCambiar: () => void}} opciones
+ * El micrófono que se muestra es siempre el real, no el que se pidió.
+ * `memoria` recuerda si me silencié, para que una recarga no reabra el micrófono.
  */
-export function crearVozCliente({ pedirPase, alCambiar }) {
+export function crearVozCliente({ pedirPase, alCambiar, memoria, cargar = cargarLibreria, limiteMs = LIMITE_MS }) {
   let deseada = false;     // la mesa dice que debo estar en la llamada
   let silencio = false;    // lo elegí yo: se respeta al reconectar
-  let sinMicrofono = false;
+  let cambiando = false;   // esperando al micrófono (o al permiso)
   let sala = null;
   let vuelta = 0;          // cada intento invalida a los anteriores
   let fallos = 0;
   let relojReintento;
-  const voz = { estado: 'fuera', hablando: new Set(), prepararMicrofono, actualizar, alternarMicrofono, reintentar, volver };
+  const microfonoAbierto = () => Boolean(sala?.localParticipant.isMicrophoneEnabled);
+  const voz = { estado: 'fuera', microfonoAbierto, hablando: new Set(), prepararMicrofono, actualizar, alternarMicrofono, reintentar, volver };
 
   function poner(estado) {
     if (voz.estado === estado) return;
@@ -32,8 +41,9 @@ export function crearVozCliente({ pedirPase, alCambiar }) {
   }
   function ponerSegunSala() {
     if (!sala.canPlaybackAudio) poner('sin-sonido');
-    else if (silencio) poner('silenciada');
-    else poner(sinMicrofono ? 'solo-escucha' : 'abierta');
+    else if (cambiando) poner('conectando');
+    else if (microfonoAbierto()) poner('abierta');
+    else poner(silencio ? 'silenciada' : 'solo-escucha');
   }
 
   /** Pide el permiso con un toque del jugador; la llamada usará el micrófono después. */
@@ -47,7 +57,11 @@ export function crearVozCliente({ pedirPase, alCambiar }) {
   function actualizar(debeEstar) {
     if (debeEstar === deseada) return;
     deseada = debeEstar;
-    if (deseada) { fallos = 0; conectar(); } else salir('fuera');
+    if (deseada) {
+      silencio = memoria.leer();
+      fallos = 0;
+      conectar();
+    } else salir('fuera');
   }
 
   function salir(estado) {
@@ -55,6 +69,7 @@ export function crearVozCliente({ pedirPase, alCambiar }) {
     clearTimeout(relojReintento);
     const anterior = sala;
     sala = null;
+    cambiando = false;
     voz.hablando = new Set();
     anterior?.disconnect().catch(() => {});
     poner(estado);
@@ -74,7 +89,7 @@ export function crearVozCliente({ pedirPase, alCambiar }) {
     const mia = vuelta;
     let nueva;
     try {
-      const [LK, { url, pase }] = await Promise.all([cargarLibreria(), pedirPase()]);
+      const [LK, { url, pase }] = await conLimite(Promise.all([cargar(), pedirPase()]), limiteMs);
       if (mia !== vuelta) return;
       nueva = new LK.Room({
         reconnectPolicy: { nextRetryDelayInMs: ({ elapsedMs }) => (elapsedMs > RECONEXION_MS ? null : CADA_MS) },
@@ -91,8 +106,7 @@ export function crearVozCliente({ pedirPase, alCambiar }) {
     if (mia !== vuelta) { nueva.disconnect().catch(() => {}); return; }
     sala = nueva;
     fallos = 0;
-    if (!silencio) await abrirMicrofono();
-    if (mia === vuelta) ponerSegunSala();
+    if (silencio) ponerSegunSala(); else await ajustarMicrofono();
   }
 
   function escuchar(LK, nueva, vigente) {
@@ -106,7 +120,9 @@ export function crearVozCliente({ pedirPase, alCambiar }) {
       voz.hablando = new Set(quienes.map(p => p.identity));
       alCambiar();
     });
-    nueva.on(RoomEvent.AudioPlaybackStatusChanged, () => { if (vigente() && sala) ponerSegunSala(); });
+    for (const evento of [RoomEvent.AudioPlaybackStatusChanged, RoomEvent.TrackMuted, RoomEvent.TrackUnmuted]) {
+      nueva.on(evento, () => { if (vigente() && sala) ponerSegunSala(); });
+    }
     nueva.on(RoomEvent.Reconnecting, () => { if (vigente() && sala) poner('conectando'); });
     nueva.on(RoomEvent.Reconnected, () => { if (vigente() && sala) ponerSegunSala(); });
     nueva.on(RoomEvent.Disconnected, motivo => {
@@ -116,26 +132,26 @@ export function crearVozCliente({ pedirPase, alCambiar }) {
     });
   }
 
-  async function abrirMicrofono() {
-    try {
-      await sala.localParticipant.setMicrophoneEnabled(true);
-      sinMicrofono = false;
-    } catch { sinMicrofono = true; }
+  /** Pone el micrófono como lo eligió el jugador. Si mientras tanto salió, lo deja cerrado. */
+  async function ajustarMicrofono() {
+    const actual = sala;
+    const { localParticipant } = actual;
+    cambiando = true;
+    ponerSegunSala();
+    try { await localParticipant.setMicrophoneEnabled(!silencio); } catch { /* el estado real se muestra abajo */ }
+    if (sala !== actual) { await localParticipant.setMicrophoneEnabled(false).catch(() => {}); return; }
+    cambiando = false;
+    ponerSegunSala();
   }
 
-  /** @returns {Promise<boolean>} false si el navegador no dio el micrófono. */
+  /** @returns {Promise<boolean>} false si se quiso abrir y el navegador no lo dio. */
   async function alternarMicrofono() {
-    if (!sala) return true;
+    if (!sala || cambiando) return true;
     const actual = sala;
-    if (silencio || sinMicrofono) {
-      silencio = false;
-      await abrirMicrofono();
-    } else {
-      silencio = true;
-      await actual.localParticipant.setMicrophoneEnabled(false).catch(() => {});
-    }
-    if (sala === actual) ponerSegunSala();
-    return !sinMicrofono;
+    silencio = microfonoAbierto();
+    memoria.guardar(silencio);
+    await ajustarMicrofono();
+    return silencio || sala !== actual || microfonoAbierto();
   }
 
   /** Toque del jugador: activa el sonido bloqueado o vuelve a entrar. */
@@ -150,8 +166,11 @@ export function crearVozCliente({ pedirPase, alCambiar }) {
   async function volver() {
     if (!deseada) return;
     if (voz.estado === 'fallo') { conectar(); return; }
-    const pista = sala?.localParticipant.getTrackPublication('microphone')?.track;
-    if (pista && !silencio && pista.mediaStreamTrack.readyState === 'ended') await pista.restartTrack().catch(() => falló());
+    if (!sala || silencio || cambiando) return;
+    const pista = sala.localParticipant.getTrackPublication('microphone')?.track;
+    // Una llamada o el bloqueo pudo cortar el micrófono: sin quitarle el silencio nadie me oiría.
+    if (pista?.isMuted) await ajustarMicrofono();
+    else if (pista?.mediaStreamTrack.readyState === 'ended') await pista.restartTrack().catch(() => falló());
   }
 
   return voz;

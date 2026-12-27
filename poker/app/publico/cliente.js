@@ -142,7 +142,12 @@ let nodos = null;
 let eventos = null;
 let ultimoDato = 0;        // para notar una conexión muerta que no avisa
 
-const voz = crearVozCliente({ pedirPase: () => orden('voz'), alCambiar: () => dibujarVoz() });
+// Recuerda en qué mesa me silencié; si el navegador no deja guardar, solo se pierde al recargar.
+const memoriaVoz = {
+  leer() { try { return localStorage.getItem('silencio') === mesaId(); } catch { return false; } },
+  guardar(silencio) { try { localStorage.setItem('silencio', silencio ? mesaId() : ''); } catch { /* modo privado */ } },
+};
+const voz = crearVozCliente({ pedirPase: () => orden('voz'), alCambiar: () => dibujarVoz(), memoria: memoriaVoz });
 const BOTON_VOZ = {
   conectando: ['🎙️ …', 'Conectando la voz'], abierta: ['🎙️', 'Silenciar mi micrófono'], silenciada: ['🔇', 'Activar mi micrófono'],
   'solo-escucha': ['🔇', 'Usar mi micrófono'], 'sin-sonido': ['Tocar para oír', 'Tocar para oír'],
@@ -177,7 +182,7 @@ function dibujarVoz() {
   const [texto, etiqueta] = BOTON_VOZ[voz.estado] ?? ['', ''];
   nodos.voz.hidden = voz.estado === 'fuera';
   nodos.voz.dataset.estado = voz.estado;
-  nodos.voz.textContent = texto;
+  nodos.voz.textContent = voz.estado === 'sin-sonido' ? `${texto} ${voz.microfonoAbierto() ? '🎙️' : '🔇'}` : texto;
   nodos.voz.classList.toggle('ancho', texto.length > 5);
   nodos.voz.setAttribute('aria-label', etiqueta);
   nodos.voz.disabled = voz.estado === 'conectando';
@@ -469,7 +474,12 @@ function conectar() {
       pantallaAviso('Esta mesa no existe o ya terminó', null, el('button', { onclick: () => ir('/') }, 'Ir al inicio'));
     } catch (error) {
       if (fuente !== eventos) return;
-      if (error.estado === 401) { aviso.hidden = true; pantallaEntrar(); } else setTimeout(() => { if (fuente === eventos) conectar(); }, 2000);
+      if (error.estado === 401) {
+        aviso.hidden = true;
+        nodos = null;
+        voz.actualizar(false);
+        pantallaEntrar();
+      } else setTimeout(() => { if (fuente === eventos) conectar(); }, 2000);
     }
   };
 }

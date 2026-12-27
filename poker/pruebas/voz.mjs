@@ -98,6 +98,9 @@ try {
   await ana.waitForTimeout(3000);
   await estado(ana, 'silenciada', 60000); await estado(beto, 'silenciada', 60000);
   assert.ok(!await seOye(beto), 'tras reconectar, Ana sigue silenciada');
+  await ana.reload();
+  await estado(ana, 'silenciada');
+  assert.ok(await ana.evaluate(() => window.micros.length === 0), 'recargar en silencio no abre el micrófono');
   await ana.locator('#voz').click();
   await estado(ana, 'abierta');
   await beto.waitForTimeout(1500);
