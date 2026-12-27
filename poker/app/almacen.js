@@ -1,0 +1,120 @@
+// Cuentas, sesiones, mesa en curso e historial de noches (SQLite).
+import { DatabaseSync } from 'node:sqlite';
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
+import { ErrorJuego } from './errores.js';
+
+const MAX_FALLOS = 5;
+const BLOQUEO_MS = 15 * 60_000;
+export const SESION_MS = 30 * 86_400_000;
+const MAX_NOCHES = 100;
+
+const ESQUEMA = `
+  PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;
+  CREATE TABLE IF NOT EXISTS cuentas (id TEXT PRIMARY KEY, clave TEXT UNIQUE NOT NULL, nombre TEXT NOT NULL,
+    sal BLOB NOT NULL, pin BLOB NOT NULL, anfitrion INTEGER NOT NULL DEFAULT 0,
+    fallos INTEGER NOT NULL DEFAULT 0, bloqueo INTEGER NOT NULL DEFAULT 0);
+  CREATE TABLE IF NOT EXISTS sesiones (token TEXT PRIMARY KEY, cuenta TEXT NOT NULL, vence INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS mesas (id TEXT PRIMARY KEY, datos TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS noches (mesa TEXT PRIMARY KEY, fecha INTEGER NOT NULL, tabla TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS noche_jugador (mesa TEXT NOT NULL, cuenta TEXT NOT NULL, PRIMARY KEY (cuenta, mesa));
+`;
+
+const resumen = token => createHash('sha256').update(token).digest('hex');
+const cifrar = (pin, sal) => scryptSync(pin, sal, 32);
+
+function validarNombre(nombre) {
+  const limpio = typeof nombre === 'string' ? nombre.normalize('NFKC').trim().replace(/ +/g, ' ') : '';
+  if (limpio.length < 2 || limpio.length > 20 || /\p{C}/u.test(limpio)) throw new ErrorJuego('El nombre debe tener de 2 a 20 letras');
+  return limpio;
+}
+function validarPin(pin) {
+  if (typeof pin !== 'string' || !/^\d{6}$/.test(pin)) throw new ErrorJuego('El PIN debe tener 6 números');
+  return pin;
+}
+
+export function abrirAlmacen(ruta) {
+  const db = new DatabaseSync(ruta);
+  db.exec(ESQUEMA);
+  const q = {
+    cuenta: db.prepare('SELECT * FROM cuentas WHERE clave = ?'),
+    crear: db.prepare('INSERT INTO cuentas (id, clave, nombre, sal, pin, anfitrion) VALUES (?, ?, ?, ?, ?, ?)'),
+    fallos: db.prepare('UPDATE cuentas SET fallos = ?, bloqueo = ? WHERE id = ?'),
+    ascender: db.prepare('UPDATE cuentas SET sal = ?, pin = ?, anfitrion = 1, fallos = 0, bloqueo = 0 WHERE id = ?'),
+    abrirSesion: db.prepare('INSERT INTO sesiones (token, cuenta, vence) VALUES (?, ?, ?)'),
+    limpiarSesiones: db.prepare('DELETE FROM sesiones WHERE vence <= ?'),
+    borrarSesiones: db.prepare('DELETE FROM sesiones WHERE cuenta = ?'),
+    sesion: db.prepare(`SELECT c.id, c.nombre, c.anfitrion FROM sesiones s JOIN cuentas c ON c.id = s.cuenta
+      WHERE s.token = ? AND s.vence > ?`),
+    guardarMesa: db.prepare('INSERT INTO mesas (id, datos) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET datos = excluded.datos'),
+    mesa: db.prepare('SELECT datos FROM mesas LIMIT 1'),
+    borrarMesa: db.prepare('DELETE FROM mesas WHERE id = ?'),
+    noche: db.prepare('INSERT INTO noches (mesa, fecha, tabla) VALUES (?, ?, ?)'),
+    nocheJugador: db.prepare('INSERT INTO noche_jugador (mesa, cuenta) VALUES (?, ?)'),
+    noches: db.prepare(`SELECT n.fecha, n.tabla FROM noches n JOIN noche_jugador j ON j.mesa = n.mesa
+      WHERE j.cuenta = ? ORDER BY n.fecha DESC LIMIT ${MAX_NOCHES}`),
+  };
+
+  function crearCuenta(nombre, pin, anfitrion) {
+    const sal = randomBytes(16);
+    q.crear.run(randomUUID(), nombre.toLowerCase(), nombre, sal, cifrar(pin, sal), anfitrion ? 1 : 0);
+    return q.cuenta.get(nombre.toLowerCase());
+  }
+
+  function comprobarPin(c, pin, ahora) {
+    if (c.bloqueo > ahora) throw new ErrorJuego('Demasiados intentos. Prueba en 15 minutos', 429);
+    if (!timingSafeEqual(cifrar(pin, c.sal), c.pin)) {
+      const fallos = c.fallos + 1;
+      const bloquear = fallos >= MAX_FALLOS;
+      q.fallos.run(bloquear ? 0 : fallos, bloquear ? ahora + BLOQUEO_MS : 0, c.id);
+      throw new ErrorJuego('PIN incorrecto', 401);
+    }
+    if (c.fallos) q.fallos.run(0, 0, c.id);
+  }
+
+  return {
+    entrar(nombre, pin, ahora = Date.now()) {
+      const limpio = validarNombre(nombre);
+      validarPin(pin);
+      let c = q.cuenta.get(limpio.toLowerCase());
+      if (c) comprobarPin(c, pin, ahora);
+      else c = crearCuenta(limpio, pin, false);
+      const token = randomBytes(32).toString('base64url');
+      q.limpiarSesiones.run(ahora);
+      q.abrirSesion.run(resumen(token), c.id, ahora + SESION_MS);
+      return { id: c.id, nombre: c.nombre, esAnfitrion: Boolean(c.anfitrion), token };
+    },
+    sesion(token, ahora = Date.now()) {
+      const c = token ? q.sesion.get(resumen(token), ahora) : null;
+      return c ? { id: c.id, nombre: c.nombre, esAnfitrion: Boolean(c.anfitrion) } : null;
+    },
+    /** Crea la cuenta del anfitrión; si el nombre ya existe, le cambia el PIN y cierra sus sesiones. */
+    crearAnfitrion(nombre, pin) {
+      const limpio = validarNombre(nombre);
+      validarPin(pin);
+      const c = q.cuenta.get(limpio.toLowerCase());
+      if (!c) { crearCuenta(limpio, pin, true); return; }
+      const sal = randomBytes(16);
+      q.ascender.run(sal, cifrar(pin, sal), c.id);
+      q.borrarSesiones.run(c.id);
+    },
+    guardarMesa(datos) { q.guardarMesa.run(datos.id, JSON.stringify(datos)); },
+    mesaAbierta() {
+      const fila = q.mesa.get();
+      return fila ? JSON.parse(fila.datos) : null;
+    },
+    cerrarNoche(mesaId, tabla, fecha = Date.now()) {
+      db.exec('BEGIN');
+      try {
+        q.noche.run(mesaId, fecha, JSON.stringify(tabla));
+        for (const { id } of tabla) q.nocheJugador.run(mesaId, id);
+        q.borrarMesa.run(mesaId);
+        db.exec('COMMIT');
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
+    noches(cuenta) { return q.noches.all(cuenta).map(n => ({ fecha: n.fecha, tabla: JSON.parse(n.tabla) })); },
+    cerrar() { db.close(); },
+  };
+}

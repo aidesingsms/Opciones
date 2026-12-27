@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { abrirAlmacen } from '../app/almacen.js';
+
+const nuevo = () => abrirAlmacen(':memory:');
+const MIN = 60_000, DIA = 86_400_000;
+
+test('ni el PIN ni el token quedan en claro', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'poker-'));
+  const ruta = join(dir, 'p.db');
+  const a = abrirAlmacen(ruta);
+  const { token } = a.entrar('Ana', '483920');
+  a.cerrar();
+  const bytes = readFileSync(ruta).toString('latin1');
+  assert.ok(bytes.includes('Ana'));
+  assert.ok(!bytes.includes('483920') && !bytes.includes(token));
+  rmSync(dir, { recursive: true });
+});
+test('mayúsculas y espacios no crean otra cuenta', () => {
+  const a = nuevo();
+  assert.equal(a.entrar('Orlando', '123456').id, a.entrar('  orlando ', '123456').id);
+  assert.throws(() => a.entrar('ORLANDO', '654321'), /PIN incorrecto/);
+});
+test('cinco fallos bloquean 15 minutos, aun con el PIN correcto', () => {
+  const a = nuevo();
+  a.entrar('Ana', '123456', 0);
+  for (let i = 0; i < 5; i++) assert.throws(() => a.entrar('Ana', '000000', 0), /PIN incorrecto/);
+  assert.throws(() => a.entrar('Ana', '123456', 14 * MIN), /Demasiados intentos/);
+  assert.equal(a.entrar('Ana', '123456', 15 * MIN).nombre, 'Ana');
+});
+test('acertar borra los fallos anteriores', () => {
+  const a = nuevo();
+  a.entrar('Ana', '123456');
+  for (let k = 0; k < 2; k++) {
+    for (let i = 0; i < 4; i++) assert.throws(() => a.entrar('Ana', '000000'), /PIN incorrecto/);
+    a.entrar('Ana', '123456');
+  }
+});
+test('nombre y PIN inválidos', () => {
+  const a = nuevo();
+  for (const pin of ['12345', '1234567', 'abcdef', 123456, undefined, null]) assert.throws(() => a.entrar('Ana', pin), /6 números/);
+  for (const n of ['A', 'x'.repeat(21), '   ', 5, undefined, 'a\nb']) assert.throws(() => a.entrar(n, '123456'), /nombre/);
+});
+test('la sesión vence a los 30 días', () => {
+  const a = nuevo();
+  const { token, id } = a.entrar('Ana', '123456', 0);
+  assert.deepEqual(a.sesion(token, 30 * DIA - 1), { id, nombre: 'Ana', esAnfitrion: false });
+  assert.equal(a.sesion(token, 30 * DIA), null);
+  assert.equal(a.sesion('otro'), null);
+  assert.equal(a.sesion(undefined), null);
+});
+test('crear anfitrión: cuenta nueva o existente con PIN nuevo', () => {
+  const a = nuevo();
+  const { token } = a.entrar('Orlando', '111111');
+  a.crearAnfitrion('orlando', '222222');
+  assert.equal(a.sesion(token), null);
+  assert.throws(() => a.entrar('Orlando', '111111'), /PIN incorrecto/);
+  assert.equal(a.entrar('Orlando', '222222').esAnfitrion, true);
+});
+test('la mesa guardada se recupera idéntica hasta cerrar la noche', () => {
+  const a = nuevo();
+  const datos = { id: 'm1', jugadores: [{ id: 'x', fichas: 5 }] };
+  assert.equal(a.mesaAbierta(), null);
+  a.guardarMesa({ id: 'm1', jugadores: [] });
+  a.guardarMesa(datos);
+  assert.deepEqual(a.mesaAbierta(), datos);
+  a.cerrarNoche('m1', [{ id: 'x', nombre: 'X', neto: 0 }], 1000);
+  assert.equal(a.mesaAbierta(), null);
+});
+test('solo veo las noches en que jugué, la más reciente primero', () => {
+  const a = nuevo();
+  const f = (id, neto) => ({ id, nombre: id.toUpperCase(), comprado: 100, final: 100 + neto, neto });
+  a.cerrarNoche('m1', [f('x', 5), f('y', -5)], 1000);
+  a.cerrarNoche('m2', [f('y', 1), f('z', -1)], 2000);
+  assert.deepEqual(a.noches('y').map(n => n.fecha), [2000, 1000]);
+  assert.deepEqual(a.noches('x'), [{ fecha: 1000, tabla: [f('x', 5), f('y', -5)] }]);
+});
