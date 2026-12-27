@@ -6,6 +6,10 @@
 
 **Sería un fracaso si:** la voz afecta al trading, un extraño puede oír la mesa, o una falla de voz frena el juego.
 
+## Cambio aprobado el mismo día (Orlando: opción "1")
+
+El poker completo, con la voz, se muda al servidor del Narrador BTC (`ssh narrador`, 2.25.89.216) para no afectar el trading de opciones. Se conservan cuentas y noches. Ahí corren los bots de Polymarket y Kalshi: no se tocan ni se reinician, y se mide que la voz no los afecte.
+
 ## Lo aprobado
 
 - El permiso del micrófono se pide al tocar "Pedir asiento"; la llamada se conecta sola al tocar "Empezar".
@@ -14,7 +18,7 @@
 - Sin micrófono se juega y se escucha igual. Si falla la voz, el juego sigue.
 - En pausa la llamada sigue; se cierra al terminar la noche o al levantarse.
 - Tope de memoria y procesador; se mide antes de publicar.
-- Confirmación de Orlando antes de abrir puertos o tocar el `Caddyfile`.
+- Confirmación de Orlando antes de abrir puertos o tocar el servidor web (nginx).
 
 ## Enfoques
 
@@ -26,7 +30,7 @@
 
 ## Decisiones de Claude (se pueden corregir)
 
-1. **Sin DNS nuevo:** la señal usa `poker.aidesing.com/rtc`. El audio entra directo por los puertos 7882/udp y 7881/tcp (respaldo). Docker los publica sin pasar por `ufw`.
+1. **Sin nombre nuevo** (solo cambia la IP de `poker`): la señal usa `poker.aidesing.com/rtc`. El audio entra directo por los puertos 7882/udp y 7881/tcp (respaldo). Docker los publica sin pasar por `ufw`.
 2. **Sin TURN:** el respaldo por TCP cubre casi todo; una red de empresa muy cerrada podría quedarse sin voz.
 3. **Permisos:** el servidor del poker firma pases de 2 minutos para entrar a la sala de esa mesa, solo con micrófono.
 4. **Clave:** se genera sola en `poker/.env` (fuera de git, nunca se muestra). Sin clave, el poker funciona sin voz.
