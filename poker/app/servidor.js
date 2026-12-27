@@ -19,8 +19,9 @@ const LATIDO_MS = 10_000;
 const PUBLICO = new URL('./publico/', import.meta.url);
 const ARCHIVOS = new Map([
   ['/', ['index.html', 'text/html']], ['/estilo.css', ['estilo.css', 'text/css']],
-  ['/cliente.js', ['cliente.js', 'text/javascript']], ['/icono.svg', ['icono.svg', 'image/svg+xml']],
+  ['/cliente.js', ['cliente.js', 'text/javascript']], ['/voz.js', ['voz.js', 'text/javascript']], ['/icono.svg', ['icono.svg', 'image/svg+xml']],
 ]);
+const VERSIONADOS = new Map([['/livekit-client-2.26.3.js', ['livekit-client-2.26.3.js', 'text/javascript']]]); // no cambian: se guardan en el teléfono
 const CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const CABECERAS = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store',
@@ -150,10 +151,11 @@ export function crearServidor({ almacen, origen, voz = null }) {
   }
 
   async function servirArchivo(res, ruta) {
-    const archivo = ARCHIVOS.get(/^\/m\/[\w-]+$/.test(ruta) ? '/' : ruta);
+    const fijo = VERSIONADOS.get(ruta);
+    const archivo = fijo ?? ARCHIVOS.get(/^\/m\/[\w-]+$/.test(ruta) ? '/' : ruta);
     if (!archivo) throw new ErrorJuego('No existe', 404);
     const contenido = await readFile(new URL(archivo[0], PUBLICO));
-    res.writeHead(200, { ...CABECERAS, 'Cache-Control': 'no-cache', 'Content-Type': `${archivo[1]}; charset=utf-8` });
+    res.writeHead(200, { ...CABECERAS, 'Cache-Control': fijo ? 'public, max-age=31536000, immutable' : 'no-cache', 'Content-Type': `${archivo[1]}; charset=utf-8` });
     res.end(contenido);
   }
 
@@ -176,7 +178,7 @@ export function crearServidor({ almacen, origen, voz = null }) {
       const usuario = usuarioDe(req);
       const abierta = mesa && !mesa.cerrada && mesa.vista(usuario.id);
       const participa = abierta && (abierta.soyAnfitrion || abierta.yo !== 'sin asiento');
-      return responder(res, 200, { ...usuario, mesa: participa ? mesa.id : null });
+      return responder(res, 200, { ...usuario, mesa: participa ? mesa.id : null, voz: Boolean(voz) });
     }
     if (enMesa?.[2] === 'eventos') return abrirEventos(res, usuarioDe(req), enMesa[1]);
     return servirArchivo(res, ruta);

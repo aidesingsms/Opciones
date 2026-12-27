@@ -1,0 +1,11 @@
+# Servidor de voz (LiveKit). La clave llega por LIVEKIT_KEYS y la IP pública por --node-ip.
+port: 7880
+log_level: warn
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+room:
+  max_participants: 10
+  empty_timeout: 60
+  departure_timeout: 20

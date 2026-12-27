@@ -1,4 +1,6 @@
 // Página del poker. Todo texto de usuarios entra como texto, nunca como HTML.
+import { crearVozCliente } from './voz.js';
+
 const PALOS = { s: '♠︎', h: '♥︎', d: '♦︎', c: '♣︎' };
 const REACCIONES = ['👍', '😂', '😮', '😡', '🔥', '👏', '💸', '🃏'];
 const CONFIG_INICIAL = { fichas: 1000, chica: 5, grande: 10, recompras: true };
@@ -118,6 +120,7 @@ async function pantallaInicio(yo) {
   if (yo.mesa) principal = el('button', { class: 'principal', onclick: () => ir(`/m/${yo.mesa}`) }, 'Volver a la mesa');
   else if (yo.esAnfitrion) {
     principal = el('div', { class: 'grupo' }, el('h2', {}, 'Mesa nueva'), formularioConfig(CONFIG_INICIAL, 'Crear mesa', async config => {
+      if (yo.voz) voz.prepararMicrofono();
       const mesa = await intentar(() => pedir('/api/mesa', config));
       if (mesa) ir(`/m/${mesa.id}`);
     }));
@@ -138,6 +141,13 @@ let claveAcciones = '';    // evita redibujar los botones (y perder lo escrito) 
 let nodos = null;
 let eventos = null;
 let ultimoDato = 0;        // para notar una conexión muerta que no avisa
+
+const voz = crearVozCliente({ pedirPase: () => orden('voz'), alCambiar: () => dibujarVoz() });
+const BOTON_VOZ = {
+  conectando: ['🎙️ …', 'Conectando la voz'], abierta: ['🎙️', 'Silenciar mi micrófono'], silenciada: ['🔇', 'Activar mi micrófono'],
+  'solo-escucha': ['🔇', 'Usar mi micrófono'], 'sin-sonido': ['Tocar para oír', 'Tocar para oír'],
+  'otra-pestana': ['Unirme a la voz', 'Unirme a la voz'], fallo: ['Unirme a la voz', 'Unirme a la voz'],
+};
 
 const mesaId = () => /^\/m\/([\w-]+)$/.exec(location.pathname)?.[1];
 const orden = (nombre, cuerpo = {}) => pedir(`/api/mesa/${mesaId()}/${nombre}`, cuerpo);
@@ -161,10 +171,28 @@ function detalle(j) {
   return '';
 }
 
+/** Botón de la llamada y brillo de quien habla, sin redibujar la mesa. */
+function dibujarVoz() {
+  if (!nodos) return;
+  const [texto, etiqueta] = BOTON_VOZ[voz.estado] ?? ['', ''];
+  nodos.voz.hidden = voz.estado === 'fuera';
+  nodos.voz.dataset.estado = voz.estado;
+  nodos.voz.textContent = texto;
+  nodos.voz.classList.toggle('ancho', texto.length > 5);
+  nodos.voz.setAttribute('aria-label', etiqueta);
+  nodos.voz.disabled = voz.estado === 'conectando';
+  for (const n of nodos.pano.querySelectorAll('.asiento')) n.classList.toggle('hablando', voz.hablando.has(n.dataset.id));
+  nodos.yo.classList.toggle('hablando', Boolean(vista) && voz.hablando.has(vista.miId));
+}
+async function tocarVoz() {
+  if (!['abierta', 'silenciada', 'solo-escucha'].includes(voz.estado)) { voz.reintentar(); return; }
+  if (!await voz.alternarMicrofono()) avisar('Permite el micrófono para esta página en los ajustes del navegador');
+}
+
 function asiento(j, [x, y]) {
   const apagado = j.estado === 'ausente' || (j.enMano && j.retirado);
   const cartas = j.enMano && !j.retirado ? j.cartas?.map(carta) ?? [cartaTapada(), cartaTapada()] : [];
-  const nodo = el('div', { class: `asiento${vista.mano?.turno === j.id ? ' turno' : ''}${apagado ? ' apagado' : ''}` },
+  const nodo = el('div', { 'data-id': j.id, class: `asiento${vista.mano?.turno === j.id ? ' turno' : ''}${apagado ? ' apagado' : ''}` },
     fichaBoton(j), el('div', { class: 'cartas' }, cartas), el('div', { class: 'nombre' }, j.nombre),
     el('div', { class: 'fichas' }, numero(j.fichas)), el('div', { class: 'detalle' }, detalle(j)), burbuja(j.id));
   nodo.style.left = `${x}%`;
@@ -343,19 +371,20 @@ const filasSolicitudes = () => vista.solicitudes.map(s => el('div', { class: 'so
 function armarMesa() {
   const cuenta = el('span', { class: 'cuenta', hidden: true });
   nodos = {
-    ciegas: el('span'), cuenta, pano: el('div', { class: 'pano' }), mensaje: el('div', { id: 'mensaje', 'aria-live': 'polite' }),
+    ciegas: el('span'), cuenta, voz: el('button', { type: 'button', id: 'voz', hidden: true, onclick: tocarVoz }), pano: el('div', { class: 'pano' }), mensaje: el('div', { id: 'mensaje', 'aria-live': 'polite' }),
     yo: el('div', { class: 'yo' }), reloj: el('div', { id: 'reloj', 'aria-label': 'Segundos restantes' }),
     acciones: el('div', { id: 'acciones' }), dialogo: el('dialog', { onclick: e => { if (e.target === nodos.dialogo) nodos.dialogo.close(); } }),
   };
   claveAcciones = '';
   pantalla.replaceChildren(el('div', { class: 'partida' },
-    el('div', { class: 'barra' }, nodos.ciegas,
+    el('div', { class: 'barra' }, nodos.ciegas, nodos.voz,
       el('button', { type: 'button', 'aria-label': 'Reacciones', onclick: () => abrirDialogo('reacciones') }, '🙂'),
       el('button', { type: 'button', 'aria-label': 'Menú', onclick: () => abrirDialogo('menu') }, '☰', cuenta)),
     nodos.pano, nodos.mensaje, nodos.yo, nodos.acciones, nodos.dialogo));
 }
 
 function dibujar() {
+  voz.actualizar(Boolean(vista.voz && vista.iniciada && !vista.cerrada && ['jugando', 'ausente'].includes(vista.yo)));
   const alInicio = () => el('button', { onclick: () => ir('/') }, 'Ir al inicio');
   if (vista.cerrada) {
     nodos = null;
@@ -368,7 +397,7 @@ function dibujar() {
     if (vista.yo === 'pendiente') pantallaAviso('Esperando tu asiento', `Le avisamos a ${vista.anfitrion}. Entras en cuanto te acepte.`);
     else {
       pantallaAviso(`Mesa de ${vista.anfitrion}`, 'Pide un asiento para jugar.',
-        el('button', { class: 'principal', onclick: () => mandar('pedirAsiento') }, 'Pedir asiento'));
+        el('button', { class: 'principal', onclick: () => { if (vista.voz) voz.prepararMicrofono(); mandar('pedirAsiento'); } }, 'Pedir asiento'));
     }
     return;
   }
@@ -379,6 +408,7 @@ function dibujar() {
   nodos.cuenta.textContent = pendientes;
   const yo = dibujarPano();
   dibujarYo(yo);
+  dibujarVoz();
   dibujarMensaje();
   dibujarAcciones(yo);
   if (nodos.dialogo.open && nodos.dialogo.dataset.tipo === 'menu') dibujarMenu();
@@ -410,6 +440,7 @@ function conectar() {
     fuente.close();
     eventos = null;
     nodos = null;
+    voz.actualizar(false);
     pantallaAviso('Abriste la mesa en otra pestaña', null, el('button', { class: 'principal', onclick: iniciar }, 'Seguir aquí'));
   });
   fuente.onmessage = e => {
@@ -434,6 +465,7 @@ function conectar() {
       if (yo.mesa === mesaId()) { setTimeout(() => { if (fuente === eventos) conectar(); }, 2000); return; }
       aviso.hidden = true;
       nodos = null;
+      voz.actualizar(false);
       pantallaAviso('Esta mesa no existe o ya terminó', null, el('button', { onclick: () => ir('/') }, 'Ir al inicio'));
     } catch (error) {
       if (fuente !== eventos) return;
@@ -441,7 +473,11 @@ function conectar() {
     }
   };
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && eventos && mesaId()) conectar(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !eventos || !mesaId()) return;
+  conectar();
+  voz.volver();
+});
 addEventListener('popstate', () => iniciar());
 
 function ir(ruta) { history.pushState(null, '', ruta); iniciar(); }
@@ -449,6 +485,7 @@ function ir(ruta) { history.pushState(null, '', ruta); iniciar(); }
 async function iniciar() {
   eventos?.close();
   eventos = null;
+  voz.actualizar(false);
   vista = null;
   nodos = null;
   try {

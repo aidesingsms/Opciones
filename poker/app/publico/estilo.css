@@ -42,6 +42,10 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 .barra { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 16px; font-size: 14px; color: var(--suave); }
 .barra span { flex: 1; }
 .barra button { min-width: 48px; padding: 0 10px; border: 0; background: none; font-size: 20px; position: relative; }
+.barra .ancho { font-size: 14px; border: 1px solid var(--linea); min-height: 40px; }
+.hablando { box-shadow: 0 0 0 3px #7fe3a0; }
+.yo.hablando { box-shadow: none; }
+.yo.hablando .nombre::after { content: ' 🔊'; }
 .barra .cuenta {
   position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
   background: var(--oro); color: var(--oro-tinta); font-size: 12px; line-height: 18px;

@@ -1,35 +1,10 @@
 // Prueba de la página con navegadores reales. Uso: node poker/pruebas/pagina.mjs [carpeta-capturas]
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { abrirAlmacen } from '../app/almacen.js';
-import { crearServidor } from '../app/servidor.js';
+import { preparar, PAUSA_DEDO } from './navegador.js';
 
-// Playwright y Chromium ya instalados en el VPS para el comando `captura`.
-const NAVEGADOR = '/opt/herramientas/navegador';
-process.env.PLAYWRIGHT_BROWSERS_PATH ??= `${NAVEGADOR}/browsers`;
-const { chromium } = createRequire(import.meta.url)(`${NAVEGADOR}/lib/python3.14/site-packages/playwright/driver/package`);
-const PUERTO = 8931, BASE = `http://localhost:${PUERTO}`, PIN = '111111';
 const capturas = process.argv[2];
-const almacen = abrirAlmacen(':memory:');
-almacen.crearAnfitrion('Ana', PIN);
-const servidor = crearServidor({ almacen, origen: BASE });
-await new Promise(r => servidor.listen(PUERTO, r));
-const navegador = await chromium.launch();
-const errores = [];
-const PAUSA_DEDO = 700; // más que la protección contra doble toque
+const { entrar, cerrar, errores } = await preparar({ puerto: 8931 });
 const foto = (p, nombre) => capturas && p.screenshot({ path: `${capturas}/${nombre}.png` });
-
-async function entrar(nombre, url = BASE, viewport = { width: 390, height: 844 }) {
-  const p = await (await navegador.newContext({ viewport })).newPage();
-  p.on('pageerror', e => errores.push(e.message));
-  p.on('console', m => { if (m.type() === 'error' && !m.text().includes('401')) errores.push(m.text()); });
-  await p.goto(url);
-  await p.getByLabel('Nombre').fill(nombre);
-  await p.getByLabel('PIN').fill(PIN);
-  await p.getByRole('button', { name: 'Entrar' }).click();
-  await p.waitForTimeout(PAUSA_DEDO);
-  return p;
-}
 const cartas = p => p.locator('#mis-cartas [data-carta]').evaluateAll(l => l.map(c => c.dataset.carta));
 const sinDesborde = async (p, donde) => assert.ok(
   await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `desplazamiento horizontal en ${donde}`);
@@ -70,7 +45,7 @@ try {
   await ana.getByRole('button', { name: 'Crear mesa' }).click();
   await ana.waitForURL(/\/m\//);
   const enlace = ana.url();
-  const beto = await entrar('Beto', enlace), html = await entrar('<b>x</b>', enlace);
+  const beto = await entrar('Beto', { url: enlace }), html = await entrar('<b>x</b>', { url: enlace });
   for (const p of [beto, html]) await p.getByRole('button', { name: 'Pedir asiento' }).click();
   await foto(beto, '2-espera');
   for (let i = 0; i < 2; i++) {
@@ -124,7 +99,7 @@ try {
   await ana.getByRole('button', { name: 'Pausar' }).click();
   const otros = [];
   for (const n of ['Caro', 'Daniela Fernández', 'Eli', 'Fer', 'Gabo', 'Hugo']) {
-    const p = await entrar(n, enlace);
+    const p = await entrar(n, { url: enlace });
     await p.getByRole('button', { name: 'Pedir asiento' }).click();
     await ana.getByRole('button', { name: `Aceptar a ${n}` }).click();
     otros.push(p);
@@ -154,7 +129,5 @@ try {
   assert.deepEqual(errores, []);
   console.log('PASA: página');
 } finally {
-  await navegador.close();
-  await servidor.apagar();
-  almacen.cerrar();
+  await cerrar();
 }
