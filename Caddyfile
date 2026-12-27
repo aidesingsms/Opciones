@@ -76,3 +76,18 @@ callput.aidesing.com {
 	}
 	reverse_proxy comunidad:8700
 }
+
+# Poker entre amigos (servicio aparte; entra cada quien con nombre y PIN, el anfitrión aprueba)
+poker.aidesing.com {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+	reverse_proxy poker:8900 {
+		flush_interval -1
+	}
+}
