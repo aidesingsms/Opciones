@@ -162,6 +162,15 @@ test('más de 20 entradas por minuto desde una IP: 429, sin afectar a otra', asy
   assert.equal((await intento('2.2.2.2')).status, 429);
   assert.equal((await intento('3.3.3.3')).status, 400);
 });
+test('más de 40 órdenes en 10 segundos de un mismo jugador: 429', async () => {
+  const { id, ana, beto, ea } = await partida();
+  const estados = [];
+  for (let i = 0; i < 45; i++) estados.push((await post(`/api/mesa/${id}/reaccionar`, { emoji: '👍' }, beto)).status);
+  assert.equal(estados[0], 200);
+  assert.equal(estados.at(-1), 429);
+  assert.equal((await post(`/api/mesa/${id}/reaccionar`, { emoji: '👍' }, ana)).status, 200);
+  ea.cerrar();
+});
 test('rutas desconocidas y escapes de carpeta: 404', async () => {
   const crudo = path => new Promise((ok, mal) => {
     const { port } = servidor.address();

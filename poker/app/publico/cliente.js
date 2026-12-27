@@ -3,6 +3,9 @@ const PALOS = { s: '♠︎', h: '♥︎', d: '♦︎', c: '♣︎' };
 const REACCIONES = ['👍', '😂', '😮', '😡', '🔥', '👏', '💸', '🃏'];
 const CONFIG_INICIAL = { fichas: 1000, chica: 5, grande: 10, recompras: true };
 const CONFIRMAR_MS = 4000;
+const DOBLE_TOQUE_MS = 600;
+const DOBLE_TOQUE_PX = 60;
+const SILENCIO_MS = 25_000; // el servidor late cada 10 s
 // Lugares alrededor de la mesa (% x, % y), en el sentido del reloj desde mi izquierda.
 const LUGARES = [[12, 83], [12, 57], [12, 31], [32, 9], [68, 9], [88, 31], [88, 57], [88, 83]];
 const ARRIBA = [50, 9];
@@ -24,6 +27,19 @@ function el(etiqueta, props = {}, ...hijos) {
   nodo.append(...hijos.flat().filter(h => h !== null && h !== undefined && h !== false));
   return nodo;
 }
+
+// Doble toque: el botón puede cambiar bajo el dedo, así que el segundo toque en el mismo punto no cuenta.
+let ultimoToque = { x: -1e4, y: -1e4, cuando: -1e4 };
+addEventListener('click', e => {
+  if (!e.target.closest?.('button')) return;
+  const cerca = Math.hypot(e.clientX - ultimoToque.x, e.clientY - ultimoToque.y) < DOBLE_TOQUE_PX;
+  if (cerca && e.timeStamp - ultimoToque.cuando < DOBLE_TOQUE_MS) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return;
+  }
+  ultimoToque = { x: e.clientX, y: e.clientY, cuando: e.timeStamp };
+}, true);
 
 let relojAviso;
 function avisar(texto) {
@@ -121,6 +137,7 @@ let vence = 0;             // cuándo se acaba el turno, en el reloj de este tel
 let claveAcciones = '';    // evita redibujar los botones (y perder lo escrito) si no cambió mi turno
 let nodos = null;
 let eventos = null;
+let ultimoDato = 0;        // para notar una conexión muerta que no avisa
 
 const mesaId = () => /^\/m\/([\w-]+)$/.exec(location.pathname)?.[1];
 const orden = (nombre, cuerpo = {}) => pedir(`/api/mesa/${mesaId()}/${nombre}`, cuerpo);
@@ -136,6 +153,7 @@ const burbuja = id => vista.reacciones.filter(r => r.id === id).map(r => el('spa
 const fichaBoton = j => j.esBoton && vista.iniciada && el('span', { class: 'boton', title: 'Botón' }, 'D');
 
 function detalle(j) {
+  if (j.estado === 'fuera') return 'Se fue';
   if (j.estado === 'ausente') return 'Ausente';
   if (j.enMano && j.retirado) return 'Se retiró';
   if (j.todoDentro) return j.apostado ? `Todo: ${numero(j.apostado)}` : 'Todo dentro';
@@ -379,13 +397,23 @@ function marcarReloj() {
 setInterval(() => {
   marcarReloj();
   for (const r of document.querySelectorAll('.reaccion')) if (performance.now() > r.dataset.vence) r.remove();
+  if (eventos && !document.hidden && performance.now() - ultimoDato > SILENCIO_MS) conectar();
 }, 250);
 
 // ---------- conexión ----------
 function conectar() {
   eventos?.close();
   const fuente = eventos = new EventSource(`/api/mesa/${mesaId()}/eventos`);
+  ultimoDato = performance.now();
+  fuente.addEventListener('latido', () => { ultimoDato = performance.now(); });
+  fuente.addEventListener('reemplazada', () => {
+    fuente.close();
+    eventos = null;
+    nodos = null;
+    pantallaAviso('Abriste la mesa en otra pestaña', null, el('button', { class: 'principal', onclick: iniciar }, 'Seguir aquí'));
+  });
   fuente.onmessage = e => {
+    ultimoDato = performance.now();
     if (aviso.textContent === 'Reconectando…') aviso.hidden = true;
     const nueva = JSON.parse(e.data);
     const tocaAhora = nueva.legales && nueva.turnoId !== vista?.turnoId;

@@ -54,13 +54,12 @@ export class Mesa {
   }
 
   datos() {
-    const enCurso = this.#manoActiva();
     return {
       id: this.id, anfitrion: this.anfitrion, config: this.config, boton: this.boton,
       numero: this.numero, iniciada: this.iniciada, solicitudes: [...this.solicitudes],
       // j.fichas solo cambia al terminar la mano: durante ella son las del inicio.
       jugadores: [...this.jugadores.values()].map(({ fallos, ...j }) =>
-        (enCurso && j.estado === 'fuera' ? { ...j, asiento: null } : j)),
+        (j.estado === 'fuera' ? { ...j, asiento: null } : j)),
     };
   }
 
@@ -92,7 +91,13 @@ export class Mesa {
     this.#cambio();
   }
 
+  /** Quita de la mesa a quienes ya se fueron. */
+  #liberarAsientos() {
+    for (const j of this.jugadores.values()) if (j.estado === 'fuera') j.asiento = null;
+  }
+
   #sentar(id, nombre) {
+    if (!this.#manoActiva()) this.#liberarAsientos();
     const previo = this.jugadores.get(id);
     let asiento = previo?.asiento ?? null;
     if (asiento === null) {
@@ -167,6 +172,10 @@ export class Mesa {
   configurar(por, config) {
     this.#exigirAnfitrion(por);
     this.config = validarConfig(config);
+    if (!this.iniciada) { // aún no se juega: todos empiezan igual
+      const { fichas } = this.config;
+      for (const j of this.jugadores.values()) Object.assign(j, { fichas, comprado: fichas });
+    }
     this.#cambio();
   }
 
@@ -207,6 +216,7 @@ export class Mesa {
     const jugadores = this.#disponibles();
     this.#esperandoMano = false;
     if (jugadores.length < 2) return;
+    this.#liberarAsientos();
     this.boton = desdeIzquierda(jugadores, this.boton)[0].asiento;
     this.numero += 1;
     const { chica, grande } = this.config;
@@ -248,7 +258,9 @@ export class Mesa {
   #terminarMano() {
     this.turnoId = null;
     for (const { id, fichas } of this.mano.jugadores) this.jugadores.get(id).fichas = fichas;
-    for (const j of this.jugadores.values()) if (j.estado === 'fuera') j.asiento = null;
+    // Quien se fue todo dentro sigue a la vista hasta la mano siguiente: sus cartas deciden el bote.
+    const { mostradas } = this.mano.resultado;
+    for (const j of this.jugadores.values()) if (j.estado === 'fuera' && !mostradas.includes(j.id)) j.asiento = null;
     this.#programarMano();
   }
 

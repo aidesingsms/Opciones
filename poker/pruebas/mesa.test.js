@@ -230,3 +230,24 @@ test('irse estando todo dentro: la mano se juega hasta el final', () => {
   assert.equal(mesa.vista('B').mano.resultado.mostradas.length, 2);
   assert.equal(suma(mesa), 3000);
 });
+test('cambiar las fichas antes de empezar iguala a todos', () => {
+  const mesa = crear('AB');
+  mesa.configurar('A', { ...CONFIG, fichas: 2000 });
+  mesa.pedirAsiento('C', 'Caro'); mesa.aprobar('A', 'C');
+  assert.deepEqual(mesa.vista('A').jugadores.map(j => j.fichas), [2000, 2000, 2000]);
+  mesa.empezar('A');
+  mesa.configurar('A', { ...CONFIG, fichas: 500 });
+  assert.equal(mesa.cerrar('A').reduce((s, f) => s + f.neto, 0), 0);
+});
+test('las cartas de quien se fue todo dentro se ven hasta la mano siguiente', () => {
+  const mesa = empezada('ABC');
+  actuar(mesa, 'A', 'subir', 1000);
+  mesa.irse('A');
+  actuar(mesa, 'B', 'retirarse'); actuar(mesa, 'C', 'igualar');
+  assert.equal(jugador(mesa, 'A', 'B').cartas.length, 2);
+  mesa.pedirAsiento('D', 'Dani'); mesa.aprobar('A', 'D');
+  const asientos = mesa.vista('B').jugadores.map(j => j.asiento);
+  assert.equal(new Set(asientos).size, asientos.length);
+  mock.timers.tick(5_000);
+  assert.equal(jugador(mesa, 'A', 'B'), undefined);
+});

@@ -4,13 +4,17 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { abrirAlmacen, SESION_MS } from './almacen.js';
+import { crearConexiones } from './conexiones.js';
 import { ErrorJuego } from './errores.js';
 import { Mesa } from './mesa.js';
 
 const MAX_CUERPO = 4096;
 const MAX_ENTRADAS_POR_MINUTO = 20;
 const MAX_PESTANAS = 5;
-const LATIDO_MS = 20_000;
+const MAX_PENDIENTE = 256 * 1024;   // bytes sin leer antes de cortar una pestaña atascada
+const MAX_ORDENES = 40;             // por jugador, cada VENTANA_ORDENES_MS
+const VENTANA_ORDENES_MS = 10_000;
+const LATIDO_MS = 10_000;
 const PUBLICO = new URL('./publico/', import.meta.url);
 const ARCHIVOS = new Map([
   ['/', ['index.html', 'text/html']], ['/estilo.css', ['estilo.css', 'text/css']],
@@ -73,13 +77,13 @@ const ipDe = req => String(req.headers['x-forwarded-for'] ?? req.socket.remoteAd
 const tokenDe = req => /(?:^|;\s*)poker=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
 
 export function crearServidor({ almacen, origen }) {
-  const conexiones = new Set();
+  const conexiones = crearConexiones({ maxPorUsuario: MAX_PESTANAS, maxPendiente: MAX_PENDIENTE });
   const puedeEntrar = limitador(MAX_ENTRADAS_POR_MINUTO, 60_000);
+  const puedeOrdenar = limitador(MAX_ORDENES, VENTANA_ORDENES_MS);
   let mesa = null;
 
-  const mandarVista = ({ res, usuario }) => res.write(`data: ${JSON.stringify(mesa.vista(usuario.id))}\n\n`);
   const opcionesMesa = {
-    alCambiar: () => { for (const c of conexiones) if (c.mesaId === mesa?.id) mandarVista(c); },
+    alCambiar: () => { if (mesa) conexiones.difundir(mesa.id, id => mesa.vista(id)); },
     alGuardar: datos => {
       try { almacen.guardarMesa(datos); } catch (error) { console.error('No se pudo guardar la mesa:', error.message); }
     },
@@ -114,6 +118,7 @@ export function crearServidor({ almacen, origen }) {
   }
 
   function ordenar(res, usuario, mesaId, orden, cuerpo) {
+    if (!puedeOrdenar(usuario.id)) throw new ErrorJuego('Vas muy rápido. Espera unos segundos', 429);
     const m = mesaDe(mesaId);
     if (orden === 'cerrar') {
       const tabla = m.cerrar(usuario.id);
@@ -126,13 +131,8 @@ export function crearServidor({ almacen, origen }) {
 
   function abrirEventos(res, usuario, mesaId) {
     mesaDe(mesaId);
-    const mias = [...conexiones].filter(c => c.usuario.id === usuario.id);
-    if (mias.length >= MAX_PESTANAS) mias[0].res.end();
     res.writeHead(200, { ...CABECERAS, 'Content-Type': 'text/event-stream; charset=utf-8' });
-    const conexion = { res, usuario, mesaId };
-    conexiones.add(conexion);
-    res.on('close', () => conexiones.delete(conexion));
-    mandarVista(conexion);
+    conexiones.mandar(conexiones.agregar(res, usuario.id, mesaId), mesa.vista(usuario.id));
   }
 
   async function servirArchivo(res, ruta) {
@@ -177,12 +177,12 @@ export function crearServidor({ almacen, origen }) {
       responder(res, esperado ? error.estado : 500, { error: esperado ? error.message : 'Algo falló. Intenta otra vez' }, cerrar);
     });
   });
-  const latido = setInterval(() => { for (const c of conexiones) c.res.write(': latido\n\n'); }, LATIDO_MS);
+  const latido = setInterval(() => conexiones.latir(), LATIDO_MS);
 
   servidor.apagar = () => new Promise(listo => {
     clearInterval(latido);
     mesa?.detener();
-    for (const c of conexiones) c.res.end();
+    conexiones.cerrarTodas();
     servidor.close(listo);
     servidor.closeAllConnections();
   });
