@@ -1,0 +1,197 @@
+// Poker entre amigos: páginas, órdenes por POST y estado en vivo por SSE. Sin librerías externas.
+import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { abrirAlmacen, SESION_MS } from './almacen.js';
+import { ErrorJuego } from './errores.js';
+import { Mesa } from './mesa.js';
+
+const MAX_CUERPO = 4096;
+const MAX_ENTRADAS_POR_MINUTO = 20;
+const MAX_PESTANAS = 5;
+const LATIDO_MS = 20_000;
+const PUBLICO = new URL('./publico/', import.meta.url);
+const ARCHIVOS = new Map([
+  ['/', ['index.html', 'text/html']], ['/estilo.css', ['estilo.css', 'text/css']],
+  ['/cliente.js', ['cliente.js', 'text/javascript']], ['/icono.svg', ['icono.svg', 'image/svg+xml']],
+]);
+const CABECERAS = {
+  'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store',
+};
+
+/** Órdenes que un jugador puede mandar a la mesa: (mesa, usuario, cuerpo). */
+const ORDENES = new Map(Object.entries({
+  pedirAsiento: (m, u) => m.pedirAsiento(u.id, u.nombre),
+  aprobar: (m, u, c) => m.aprobar(u.id, c.id),
+  rechazar: (m, u, c) => m.rechazar(u.id, c.id),
+  empezar: (m, u) => m.empezar(u.id),
+  pausar: (m, u) => m.pausar(u.id),
+  reanudar: (m, u) => m.reanudar(u.id),
+  configurar: (m, u, c) => m.configurar(u.id, c),
+  recomprar: (m, u) => m.recomprar(u.id),
+  ausentar: (m, u) => m.ausentar(u.id),
+  volver: (m, u) => m.volver(u.id),
+  irse: (m, u) => m.irse(u.id),
+  reaccionar: (m, u, c) => m.reaccionar(u.id, c.emoji),
+  actuar: (m, u, c) => m.actuar(u.id, c.turnoId, c.accion),
+}));
+
+function responder(res, estado, datos, extra = {}) {
+  res.writeHead(estado, { ...CABECERAS, 'Content-Type': 'application/json; charset=utf-8', ...extra });
+  res.end(JSON.stringify(datos));
+}
+
+async function leerCuerpo(req) {
+  const partes = [];
+  let largo = 0;
+  for await (const parte of req) {
+    largo += parte.length;
+    if (largo > MAX_CUERPO) throw new ErrorJuego('Mensaje demasiado grande', 413);
+    partes.push(parte);
+  }
+  let datos = null;
+  try { datos = JSON.parse(Buffer.concat(partes).toString('utf8')); } catch { /* se rechaza abajo */ }
+  if (datos === null || typeof datos !== 'object' || Array.isArray(datos)) throw new ErrorJuego('Mensaje no válido');
+  return datos;
+}
+
+function limitador(maximo, ventanaMs) {
+  let cuentas = new Map();
+  let inicio = Date.now();
+  return clave => {
+    if (Date.now() - inicio >= ventanaMs) { cuentas = new Map(); inicio = Date.now(); }
+    const n = (cuentas.get(clave) ?? 0) + 1;
+    cuentas.set(clave, n);
+    return n <= maximo;
+  };
+}
+
+// Caddy agrega al final la IP real; lo anterior lo puede inventar el cliente.
+const ipDe = req => String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',').at(-1).trim();
+const tokenDe = req => /(?:^|;\s*)poker=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
+
+export function crearServidor({ almacen, origen }) {
+  const conexiones = new Set();
+  const puedeEntrar = limitador(MAX_ENTRADAS_POR_MINUTO, 60_000);
+  let mesa = null;
+
+  const mandarVista = ({ res, usuario }) => res.write(`data: ${JSON.stringify(mesa.vista(usuario.id))}\n\n`);
+  const opcionesMesa = {
+    alCambiar: () => { for (const c of conexiones) if (c.mesaId === mesa?.id) mandarVista(c); },
+    alGuardar: datos => {
+      try { almacen.guardarMesa(datos); } catch (error) { console.error('No se pudo guardar la mesa:', error.message); }
+    },
+  };
+  const guardada = almacen.mesaAbierta();
+  if (guardada) mesa = Mesa.restaurar(guardada, opcionesMesa);
+
+  function usuarioDe(req) {
+    const usuario = almacen.sesion(tokenDe(req));
+    if (!usuario) throw new ErrorJuego('Entra con tu nombre y tu PIN', 401);
+    return usuario;
+  }
+  function mesaDe(id) {
+    if (!mesa || mesa.id !== id) throw new ErrorJuego('Esa mesa no existe o ya terminó', 404);
+    return mesa;
+  }
+
+  function entrar(req, res, { nombre, pin }) {
+    if (!puedeEntrar(ipDe(req))) throw new ErrorJuego('Demasiados intentos. Espera un minuto', 429);
+    const { token, ...usuario } = almacen.entrar(nombre, pin);
+    const cookie = `poker=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESION_MS / 1000}`;
+    responder(res, 200, usuario, { 'Set-Cookie': cookie });
+  }
+
+  function crearMesa(res, usuario, config) {
+    if (!usuario.esAnfitrion) throw new ErrorJuego('Solo el anfitrión puede crear mesas', 403);
+    if (mesa && !mesa.cerrada) throw new ErrorJuego('Ya hay una mesa abierta', 409);
+    const id = randomBytes(9).toString('base64url');
+    mesa = new Mesa({ ...opcionesMesa, id, anfitrion: { id: usuario.id, nombre: usuario.nombre }, config });
+    opcionesMesa.alGuardar(mesa.datos());
+    responder(res, 200, { id });
+  }
+
+  function ordenar(res, usuario, mesaId, orden, cuerpo) {
+    const m = mesaDe(mesaId);
+    if (orden === 'cerrar') almacen.cerrarNoche(m.id, m.cerrar(usuario.id));
+    else if (ORDENES.has(orden)) ORDENES.get(orden)(m, usuario, cuerpo);
+    else throw new ErrorJuego('No existe', 404);
+    responder(res, 200, { ok: true });
+  }
+
+  function abrirEventos(res, usuario, mesaId) {
+    mesaDe(mesaId);
+    const mias = [...conexiones].filter(c => c.usuario.id === usuario.id);
+    if (mias.length >= MAX_PESTANAS) mias[0].res.end();
+    res.writeHead(200, { ...CABECERAS, 'Content-Type': 'text/event-stream; charset=utf-8' });
+    const conexion = { res, usuario, mesaId };
+    conexiones.add(conexion);
+    res.on('close', () => conexiones.delete(conexion));
+    mandarVista(conexion);
+  }
+
+  async function servirArchivo(res, ruta) {
+    const archivo = ARCHIVOS.get(/^\/m\/[\w-]+$/.test(ruta) ? '/' : ruta);
+    if (!archivo) throw new ErrorJuego('No existe', 404);
+    const contenido = await readFile(new URL(archivo[0], PUBLICO));
+    res.writeHead(200, { ...CABECERAS, 'Cache-Control': 'no-cache', 'Content-Type': `${archivo[1]}; charset=utf-8` });
+    res.end(contenido);
+  }
+
+  async function atender(req, res) {
+    const ruta = req.url.split('?')[0];
+    const enMesa = /^\/api\/mesa\/([\w-]+)\/(\w+)$/.exec(ruta);
+    if (req.method === 'POST') {
+      if (req.headers.origin !== origen) throw new ErrorJuego('Origen no permitido', 403);
+      const cuerpo = await leerCuerpo(req);
+      if (ruta === '/api/entrar') return entrar(req, res, cuerpo);
+      const usuario = usuarioDe(req);
+      if (ruta === '/api/mesa') return crearMesa(res, usuario, cuerpo);
+      if (enMesa) return ordenar(res, usuario, enMesa[1], enMesa[2], cuerpo);
+      throw new ErrorJuego('No existe', 404);
+    }
+    if (req.method !== 'GET') throw new ErrorJuego('No permitido', 405);
+    if (ruta === '/salud') return responder(res, 200, { ok: true });
+    if (ruta === '/api/noches') return responder(res, 200, almacen.noches(usuarioDe(req).id));
+    if (ruta === '/api/yo') {
+      const usuario = usuarioDe(req);
+      const abierta = mesa && !mesa.cerrada && mesa.vista(usuario.id);
+      const participa = abierta && (abierta.soyAnfitrion || abierta.yo !== 'sin asiento');
+      return responder(res, 200, { ...usuario, mesa: participa ? mesa.id : null });
+    }
+    if (enMesa?.[2] === 'eventos') return abrirEventos(res, usuarioDe(req), enMesa[1]);
+    return servirArchivo(res, ruta);
+  }
+
+  const servidor = createServer((req, res) => {
+    atender(req, res).catch(error => {
+      const esperado = error instanceof ErrorJuego;
+      if (!esperado) console.error('Error inesperado:', error.stack);
+      if (res.headersSent) { res.destroy(); return; }
+      const cerrar = error.estado === 413 ? { Connection: 'close' } : {};
+      responder(res, esperado ? error.estado : 500, { error: esperado ? error.message : 'Algo falló. Intenta otra vez' }, cerrar);
+    });
+  });
+  const latido = setInterval(() => { for (const c of conexiones) c.res.write(': latido\n\n'); }, LATIDO_MS);
+
+  servidor.apagar = () => new Promise(listo => {
+    clearInterval(latido);
+    mesa?.detener();
+    for (const c of conexiones) c.res.end();
+    servidor.close(listo);
+    servidor.closeAllConnections();
+  });
+  return servidor;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const almacen = abrirAlmacen(process.env.POKER_DB ?? '/datos/poker.db');
+  const servidor = crearServidor({ almacen, origen: process.env.ORIGEN ?? 'https://poker.aidesing.com' });
+  const puerto = Number(process.env.PUERTO ?? 8900);
+  servidor.listen(puerto, () => console.log(`Poker escuchando en ${puerto}`));
+  for (const senal of ['SIGTERM', 'SIGINT']) {
+    process.once(senal, async () => { await servidor.apagar(); almacen.cerrar(); process.exit(0); });
+  }
+}
