@@ -248,6 +248,16 @@ function textoMiTurno() {
   return igualar ? `Es tu turno: para igualar, ${dinero(igualar)}` : 'Es tu turno: pasa o apuesta';
 }
 
+/** Si alguien quedó sin fichas la mesa espera: el anfitrión decide aquí mismo, sin buscar en el menú. */
+function dibujarEsperaRecompra() {
+  if (!vista.esperandoRecompra.length) return;
+  if (vista.soyAnfitrion) nodos.mensaje.append(...filasRecompras(vista.recompras.filter(r => r.espera)));
+  else {
+    const nombres = vista.esperandoRecompra.map(n => (n === apodo(vista.miId) ? 'tu recompra' : `la recompra de ${n}`)).join(' y ');
+    nodos.mensaje.append(el('div', { class: 'pista' }, `Juego en pausa: ${vista.anfitrion} decide ${nombres}`));
+  }
+}
+
 function dibujarMensaje() {
   const { mano } = vista;
   const termino = mano?.fase === 'fin';
@@ -259,12 +269,14 @@ function dibujarMensaje() {
   else if (vista.iniciada) texto = 'Esperando la próxima mano';
   else texto = vista.soyAnfitrion ? 'Invita a tus amigos y empieza cuando estén' : 'Esperando a que el anfitrión empiece';
   nodos.mensaje.textContent = texto;
+  dibujarEsperaRecompra();
 }
 
 function dibujarAcciones(yo) {
   const enMano = vista.mano && vista.mano.fase !== 'fin';
-  const puedeRecomprar = yo && vista.config.recompras && yo.fichas < vista.config.fichas && !(enMano && yo.enMano);
-  const clave = JSON.stringify([vista.legales && vista.turnoId, vista.legales, vista.yo, vista.iniciada, vista.jugadores.length, puedeRecomprar, yo?.fichas]);
+  const puedeRecomprar = yo && vista.config.recompras && !yo.recompra && yo.fichas < vista.config.fichas && !(enMano && yo.enMano);
+  const esperaRecompra = ['decidir', 'pedida'].includes(yo?.recompra) && !(enMano && yo.enMano);
+  const clave = JSON.stringify([vista.legales && vista.turnoId, vista.legales, vista.yo, vista.iniciada, vista.jugadores.length, puedeRecomprar, yo?.recompra, yo?.fichas]);
   if (clave === claveAcciones) return;
   claveAcciones = clave;
   const boton = (texto, alTocar, clase = '') => el('button', { type: 'button', class: clase, onclick: alTocar }, texto);
@@ -281,8 +293,9 @@ function dibujarAcciones(yo) {
     botones.push(b);
   }
   if (puedeRecomprar) {
-    botones.push(boton(`Recomprar hasta ${dinero(vista.config.fichas)}`, () => mandar('recomprar'), yo.fichas === 0 ? 'principal' : ''));
+    botones.push(boton(`Pedir recompra hasta ${dinero(vista.config.fichas)}`, () => mandar('pedirRecompra'), yo.fichas === 0 ? 'principal' : ''));
   }
+  if (esperaRecompra) botones.push(boton(yo.fichas === 0 ? 'No recompro, solo miro' : 'Cancelar mi recompra', () => mandar('rechazarRecompra')));
   nodos.acciones.replaceChildren(el('div', { class: 'botones' }, botones));
 }
 
@@ -442,7 +455,7 @@ function abrirDialogo(tipo) {
 
 function dibujarMenu() {
   // Solo se redibuja si cambia algo del menú, para no borrar lo que el anfitrión esté escribiendo.
-  const clave = JSON.stringify([vista.solicitudes, vista.pausada, vista.iniciada, vista.yo, vista.config]);
+  const clave = JSON.stringify([vista.solicitudes, vista.recompras, vista.pausada, vista.iniciada, vista.yo, vista.config]);
   if (nodos.dialogo.dataset.clave === clave) return;
   nodos.dialogo.dataset.clave = clave;
   const boton = (texto, alTocar, clase = '') => el('button', { type: 'button', class: clase, onclick: alTocar }, texto);
@@ -451,6 +464,7 @@ function dibujarMenu() {
   if (vista.solicitudes?.length) {
     partes.push(el('div', { class: 'grupo' }, el('h2', {}, 'Quieren sentarse'), filasSolicitudes()));
   }
+  if (vista.recompras?.length) partes.push(el('div', { class: 'grupo' }, el('h2', {}, 'Recompras'), filasRecompras(vista.recompras)));
   const propios = [boton('Invitar amigos', invitar)];
   if (vista.yo === 'jugando') propios.push(boton('Ausentarme un rato', cerrarY('ausentar')));
   if (vista.yo === 'ausente') propios.push(boton('Ya volví', cerrarY('volver')));
@@ -464,6 +478,12 @@ function dibujarMenu() {
   }
   nodos.dialogo.replaceChildren(el('div', {}, partes));
 }
+
+const filasRecompras = lista => lista.map(r => el('div', { class: 'solicitud' },
+  el('span', {}, `${r.id === vista.miId ? 'Tú' : r.nombre}: ${r.espera ? 'sin fichas' : 'pide recompra'}`),
+  el('button', { type: 'button', 'aria-label': `Negar recompra a ${r.nombre}`, onclick: () => mandar('negarRecompra', { id: r.id }) }, 'No'),
+  el('button', { type: 'button', class: 'principal', 'aria-label': `Autorizar recompra a ${r.nombre}`,
+    onclick: () => mandar('autorizarRecompra', { id: r.id }) }, `Autorizar ${dinero(r.monto)}`)));
 
 const filasSolicitudes = () => vista.solicitudes.map(s => el('div', { class: 'solicitud' }, el('span', {}, s.nombre),
   el('button', { type: 'button', 'aria-label': `Rechazar a ${s.nombre}`, onclick: () => mandar('rechazar', { id: s.id }) }, 'No'),
@@ -506,8 +526,9 @@ function dibujar() {
   const { ante, chica, grande } = vista.config;
   nodos.ciegas.textContent = [ante && `Por mano ${dinero(ante)}`, grande && `Ciegas ${dinero(chica)}/${dinero(grande)}`].filter(Boolean).join(' · ');
   const pendientes = vista.solicitudes?.length ?? 0;
-  nodos.cuenta.hidden = pendientes === 0;
-  nodos.cuenta.textContent = pendientes;
+  const avisos = pendientes + (vista.recompras?.length ?? 0);
+  nodos.cuenta.hidden = avisos === 0;
+  nodos.cuenta.textContent = avisos;
   const yo = dibujarPano();
   dibujarYo(yo);
   dibujarVoz();
@@ -550,10 +571,11 @@ function conectar() {
     if (aviso.textContent === 'Reconectando…') aviso.hidden = true;
     const nueva = JSON.parse(e.data);
     const antes = vista;
+    const debeDecidir = nueva.soyAnfitrion && nueva.esperandoRecompra?.length > (antes?.esperandoRecompra?.length ?? 0);
     const tocaAhora = nueva.legales && nueva.turnoId !== vista?.turnoId;
     vista = nueva;
     vence = performance.now() + (vista.segundosRestantes ?? 0) * 1000;
-    if (tocaAhora && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(80);
+    if ((tocaAhora || debeDecidir) && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(80);
     dibujar();
     if (nodos) animarFichas(antes);
   };

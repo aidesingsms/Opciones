@@ -114,9 +114,10 @@ export class Mesa {
 
   irse(id) {
     const j = this.#sentado(id);
-    j.estado = 'fuera';
+    Object.assign(j, { estado: 'fuera', recompra: null });
     if (this.#enManoActiva(id)) this.#aplicarAbandono(id);
     else j.asiento = null;
+    this.#programarMano(); // si la mesa esperaba su recompra, sigue
     this.#cambio();
   }
 
@@ -132,16 +133,48 @@ export class Mesa {
     this.#cambio();
   }
 
-  recomprar(id) {
+  // Recompra de un jugador (`recompra`): 'decidir' = quedó sin fichas y la mesa espera;
+  // 'pedida' = la pidió sin frenar el juego; 'aprobada' = se aplica al terminar su mano.
+  pedirRecompra(id) {
     const j = this.#sentado(id);
     if (!this.config.recompras) throw new ErrorJuego('Las recompras están desactivadas');
-    if (this.#enManoActiva(id)) throw new ErrorJuego('Espera a que termine la mano');
-    const falta = this.config.fichas - j.fichas;
-    if (falta <= 0) throw new ErrorJuego('Ya tienes tus fichas completas');
-    j.fichas += falta;
-    j.comprado += falta;
+    if (j.recompra) throw new ErrorJuego('Ya la pediste: falta que el anfitrión la autorice');
+    if (j.fichas >= this.config.fichas) throw new ErrorJuego('Ya tienes tus fichas completas');
+    j.recompra = 'pedida';
+    this.#cambio();
+  }
+
+  /** El jugador decide no recomprar. */
+  rechazarRecompra(id) {
+    this.#sentado(id).recompra = null;
     this.#programarMano();
     this.#cambio();
+  }
+
+  autorizarRecompra(por, id) {
+    const j = this.#conRecompra(por, id);
+    j.recompra = 'aprobada';
+    if (!this.#enManoActiva(id)) this.#aplicarRecompra(j);
+    this.#programarMano();
+    this.#cambio();
+  }
+
+  negarRecompra(por, id) {
+    this.#conRecompra(por, id).recompra = null;
+    this.#programarMano();
+    this.#cambio();
+  }
+
+  #conRecompra(por, id) {
+    this.#exigirAnfitrion(por);
+    const j = this.jugadores.get(id);
+    if (!['decidir', 'pedida'].includes(j?.recompra)) throw new ErrorJuego('Esa recompra ya no está pendiente');
+    return j;
+  }
+
+  #aplicarRecompra(j) {
+    const falta = Math.max(0, this.config.fichas - j.fichas);
+    Object.assign(j, { fichas: j.fichas + falta, comprado: j.comprado + falta, recompra: null });
   }
 
   // ---------- anfitrión ----------
@@ -179,6 +212,8 @@ export class Mesa {
       const { fichas } = this.config;
       for (const j of this.jugadores.values()) Object.assign(j, { fichas, comprado: fichas });
     }
+    if (!this.config.recompras) for (const j of this.jugadores.values()) j.recompra = null;
+    this.#programarMano();
     this.#cambio();
   }
 
@@ -261,6 +296,10 @@ export class Mesa {
   #terminarMano() {
     this.turnoId = null;
     for (const { id, fichas } of this.mano.jugadores) this.jugadores.get(id).fichas = fichas;
+    for (const j of this.jugadores.values()) {
+      if (j.recompra === 'aprobada') this.#aplicarRecompra(j);
+      if (j.fichas === 0 && j.estado !== 'fuera' && j.asiento !== null && this.config.recompras && this.#enUltimaMano(j.id)) j.recompra = 'decidir';
+    }
     // Quien se fue todo dentro sigue a la vista hasta la mano siguiente: sus cartas deciden el bote.
     const { mostradas } = this.mano.resultado;
     for (const j of this.jugadores.values()) if (j.estado === 'fuera' && !mostradas.includes(j.id)) j.asiento = null;
@@ -268,7 +307,8 @@ export class Mesa {
   }
 
   #programarMano() {
-    const listo = this.iniciada && !this.pausada && !this.#manoActiva() && this.#disponibles().length >= 2;
+    const listo = this.iniciada && !this.pausada && !this.#manoActiva()
+      && this.#esperandoRecompra().length === 0 && this.#disponibles().length >= 2;
     if (!listo || (this.#esperandoMano && this.#temporizador)) return;
     this.#esperandoMano = true;
     this.#ponerReloj(ENTRE_MANOS_MS, () => { this.#nuevaMano(); this.#cambio(); });
@@ -284,7 +324,7 @@ export class Mesa {
       id: this.id, miId: id, anfitrion: this.anfitrion.nombre, soyAnfitrion, cerrada: this.cerrada,
       yo: dentro ? j.estado : pendiente ? 'pendiente' : 'sin asiento',
       ...(this.cerrada && j ? { tabla: this.tabla } : {}),
-      ...(soyAnfitrion ? { solicitudes: [...this.solicitudes].map(([sid, nombre]) => ({ id: sid, nombre })) } : {}),
+      ...(soyAnfitrion ? { solicitudes: [...this.solicitudes].map(([sid, nombre]) => ({ id: sid, nombre })), recompras: this.#recompras() } : {}),
     };
     if (this.cerrada || (!dentro && !soyAnfitrion)) return base;
     const activa = this.#manoActiva();
@@ -299,15 +339,21 @@ export class Mesa {
       turnoId: activa ? this.turnoId : null,
       segundosRestantes: activa ? Math.ceil((this.pausada ? this.#restante : Math.max(0, this.#limite - Date.now())) / 1000) : null,
       legales: activa && !this.pausada ? accionesLegales(this.mano, id) : null,
+      esperandoRecompra: this.#esperandoRecompra().map(x => x.nombre),
       reacciones: this.#reaccionesVivas().map(r => ({ id: r.id, emoji: r.emoji, n: r.hasta })),
     };
+  }
+
+  #recompras() {
+    return [...this.jugadores.values()].filter(j => ['decidir', 'pedida'].includes(j.recompra))
+      .map(j => ({ id: j.id, nombre: j.nombre, monto: this.config.fichas - j.fichas, espera: j.recompra === 'decidir' }));
   }
 
   #vistaJugador(x, paraId) {
     const m = this.mano?.jugadores.find(k => k.id === x.id);
     const visibles = m && (x.id === paraId || this.mano.resultado?.mostradas.includes(x.id));
     return {
-      id: x.id, nombre: x.nombre, asiento: x.asiento, estado: x.estado,
+      id: x.id, nombre: x.nombre, asiento: x.asiento, estado: x.estado, recompra: x.recompra ?? null,
       fichas: m && this.#manoActiva() ? m.fichas : x.fichas,
       enMano: Boolean(m), apostado: m?.apostado ?? 0, retirado: m?.retirado ?? false,
       todoDentro: Boolean(m?.todoDentro && !m.retirado),
@@ -317,6 +363,8 @@ export class Mesa {
 
   // ---------- ayudas ----------
   #manoActiva() { return this.mano !== null && this.mano.fase !== 'fin'; }
+  #enUltimaMano(id) { return this.mano.jugadores.some(j => j.id === id); }
+  #esperandoRecompra() { return [...this.jugadores.values()].filter(j => j.recompra === 'decidir'); }
   #enManoActiva(id) { return this.#manoActiva() && this.mano.jugadores.some(j => j.id === id); }
   #disponibles() {
     return [...this.jugadores.values()].filter(j => j.asiento !== null && j.estado === 'jugando' && j.fichas > 0);

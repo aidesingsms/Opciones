@@ -110,6 +110,36 @@ try {
   assert.equal(await ana.locator('.asiento').count(), 2);
   await html.keyboard.press('Escape');
 
+  // Alguien pierde todo: el juego espera a que Ana autorice la recompra.
+  for (let intento = 0; intento < 12 && !await ana.getByText('sin fichas').count(); intento++) {
+    for (let i = 0; i < 120 && !await ana.getByText('sin fichas').count(); i++) {
+      for (const p of [ana, beto, html]) {
+        const todo = p.getByRole('button', { name: 'Todo', exact: true });
+        const pagar = p.locator('#acciones button[data-tipo=igualar]:enabled');
+        const subir = confirmar(p);
+        if (!await subir.count()) continue;
+        if (await todo.isEnabled().catch(() => false)) {
+          await todo.click();
+          await subir.click(); await p.waitForTimeout(PAUSA_DEDO); await subir.click().catch(() => {});
+        } else if (await pagar.count()) await pagar.first().click().catch(() => {});
+      }
+      await ana.waitForTimeout(150);
+    }
+  }
+  await foto(ana, '5b-recompra-anfitrion');
+  const mano = () => ana.locator('.bote').innerText();
+  const congelado = await mano();
+  await ana.waitForTimeout(6500);
+  assert.equal(await mano(), congelado, 'no debe empezar otra mano');
+  for (const p of [beto, html]) if (await p.getByText('Juego en pausa').count()) await foto(p, '5c-recompra-jugador');
+  await sinDesborde(ana, 'recompra');
+  while (await ana.getByRole('button', { name: /^Autorizar recompra/ }).count()) {
+    await ana.getByRole('button', { name: /^Autorizar recompra/ }).first().click();
+    await ana.waitForTimeout(PAUSA_DEDO);
+  }
+  await ana.locator('#mensaje:not(.resultado)').waitFor({ timeout: 8000 });
+  await jugarMano([ana, beto, html]);
+
   // Mesa llena, en teléfono pequeño y en escritorio.
   await ana.getByRole('button', { name: 'Menú' }).click();
   await ana.getByRole('button', { name: 'Pausar' }).click();

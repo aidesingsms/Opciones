@@ -16,3 +16,10 @@
 5. Las fichas quedan fuera de la protección de doble toque: tocar rápido varias es lo normal.
 
 **Plan:** (1) motor: `ante` en `mano.js` y `mesa.js`; (2) `publico/fichas.js`: montón, cambio y desglose, con pruebas; (3) página y animación; (4) pruebas de navegador, copia al servidor `narrador` sin mesa abierta y verificación.
+
+## Recompra autorizada por el anfitrión (pedido de Orlando, 27-dic-2026)
+
+- Si alguien termina una mano sin fichas, el juego espera: no se reparte otra hasta que el anfitrión autorice o niegue, o hasta que el jugador diga que ya no sigue o se levante. Después continúa solo a los 5 segundos.
+- Quien aún tiene fichas puede pedir recompra; también la autoriza el anfitrión, pero no frena el juego. Si está en una mano, se aplica al terminarla.
+- El anfitrión autoriza la suya propia. A quien se le negó puede volver a pedir, sin frenar el juego.
+- Con las recompras desactivadas no hay espera: quien se queda sin fichas mira.

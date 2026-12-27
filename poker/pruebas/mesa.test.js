@@ -123,27 +123,92 @@ test('quien se fue vuelve con sus fichas, no con fichas nuevas', () => {
   mesa.pedirAsiento('B', 'Nombre B'); mesa.aprobar('A', 'B');
   assert.equal(jugador(mesa, 'B').fichas, 995);
 });
-test('recompra', () => {
-  const mesa = empezada('AB');
-  mesa.mazoNuevo = () => mazoCon('7s As 2d Ah 3c Kd Qd 9h 4c 8c 5d Js'); // A gana con ases
+/** A (995 fichas) pierde todo contra B, que lleva ases. */
+const quebrar = config => {
+  const mesa = empezada('AB', config);
+  mesa.mazoNuevo = () => mazoCon('7s As 2d Ah 3c Kd Qd 9h 4c 8c 5d Js'); // B reparte: A recibe 7-2 y B ases
   actuar(mesa, 'A', 'retirarse');
   mock.timers.tick(5_000);
-  assert.throws(() => mesa.recomprar('A'), /termine la mano/);
-  actuar(mesa, 'B', 'subir', 1005); actuar(mesa, 'A', 'igualar');
-  // B (botón) recibe los ases; A tenía 995 y queda sin fichas.
-  const quebrado = 'A';
+  actuar(mesa, 'B', 'subir', 1005); actuar(mesa, 'A', 'igualar'); // A tenía 995
   assert.equal(jugador(mesa, 'A').fichas, 0);
-  mesa.recomprar(quebrado);
-  assert.equal(jugador(mesa, quebrado).fichas, 1000);
-  assert.equal(mesa.datos().jugadores.find(j => j.id === quebrado).comprado, 2000);
-  assert.throws(() => mesa.recomprar(quebrado), /completas/);
+  return mesa;
+};
+test('sin fichas: el juego espera y sigue solo cuando el anfitrión autoriza', () => {
+  const mesa = quebrar();
+  mock.timers.tick(600_000);
+  assert.deepEqual([mesa.vista('B').mano.numero, mesa.vista('B').esperandoRecompra], [2, ['Ana']]);
+  assert.deepEqual(mesa.vista('A').recompras, [{ id: 'A', nombre: 'Ana', monto: 1000, espera: true }]);
+  mesa.autorizarRecompra('A', 'A');
+  assert.equal(jugador(mesa, 'A').fichas, 1000);
+  assert.deepEqual(mesa.vista('B').esperandoRecompra, []);
+  assert.equal(mesa.datos().jugadores.find(j => j.id === 'A').comprado, 2000);
   mock.timers.tick(5_000);
   assert.equal(mesa.vista('A').mano.numero, 3);
 });
-test('recompra desactivada', () => {
-  const mesa = empezada('AB', { ...CONFIG, recompras: false });
+test('solo el anfitrión autoriza o niega, y solo él ve la lista', () => {
+  const mesa = quebrar();
+  assert.throws(() => mesa.autorizarRecompra('B', 'A'), /anfitrión/);
+  assert.throws(() => mesa.negarRecompra('B', 'A'), /anfitrión/);
+  assert.equal(mesa.vista('B').recompras, undefined);
+  assert.throws(() => mesa.autorizarRecompra('A', 'B'), /ya no está/);
+});
+test('negada: los demás siguen sin él, y volver a pedir no frena', () => {
+  const mesa = quebrar();
+  mesa.pedirAsiento('C', 'Caro'); mesa.aprobar('A', 'C');
+  mesa.negarRecompra('A', 'A');
+  mock.timers.tick(5_000);
+  assert.deepEqual([mesa.vista('B').mano.numero, jugador(mesa, 'A').enMano], [3, false]);
+  mesa.pedirRecompra('A');
+  assert.deepEqual(mesa.vista('A').esperandoRecompra, []);
+  assert.equal(mesa.vista('A').recompras[0].espera, false);
+  mesa.autorizarRecompra('A', 'A'); // no está en la mano: entra enseguida para la próxima
+  assert.equal(jugador(mesa, 'A').fichas, 1000);
+});
+test('el que quebró puede decir que ya no sigue, o levantarse: el juego no se queda parado', () => {
+  for (const salida of ['rechazarRecompra', 'irse']) {
+    const mesa = quebrar();
+    mesa.pedirAsiento('C', 'Caro'); mesa.aprobar('A', 'C');
+    mock.timers.tick(5_000);
+    assert.equal(mesa.vista('B').mano.numero, 2);
+    mesa[salida]('A');
+    mock.timers.tick(5_000);
+    assert.equal(mesa.vista('B').mano.numero, 3);
+    mesa.detener();
+  }
+});
+test('pedir con fichas todavía: no frena, y si está en una mano se aplica al terminar', () => {
+  const mesa = empezada('AB');
+  assert.throws(() => mesa.pedirRecompra('A'), /completas/);
   actuar(mesa, 'A', 'retirarse');
-  assert.throws(() => mesa.recomprar('A'), /recompras/);
+  mesa.pedirRecompra('A');
+  assert.throws(() => mesa.pedirRecompra('A'), /Ya la pediste/);
+  mock.timers.tick(5_000);
+  assert.equal(mesa.vista('A').mano.numero, 2);
+  mesa.autorizarRecompra('A', 'A');
+  assert.equal(jugador(mesa, 'A').fichas, 985); // en juego: 995 menos la ciega
+  actuar(mesa, 'B', 'retirarse');
+  assert.equal(jugador(mesa, 'A').fichas, 1000); // ganó y ya no le falta nada
+  assert.equal(suma(mesa), mesa.datos().jugadores.reduce((s, j) => s + j.comprado, 0));
+});
+test('recompras desactivadas: no se espera a nadie', () => {
+  const mesa = quebrar({ ...CONFIG, recompras: false });
+  assert.deepEqual(mesa.vista('B').esperandoRecompra, []);
+  assert.throws(() => mesa.pedirRecompra('A'), /desactivadas/);
+});
+test('desactivar las recompras mientras se espera libera el juego', () => {
+  const mesa = quebrar();
+  mesa.configurar('A', { ...CONFIG, recompras: false });
+  assert.deepEqual(mesa.vista('B').esperandoRecompra, []);
+});
+test('la espera sobrevive a un reinicio', () => {
+  const mesa = quebrar();
+  const otra = Mesa.restaurar(JSON.parse(JSON.stringify(mesa.datos())), { mazoNuevo: crearMazo });
+  otra.reanudar('A');
+  mock.timers.tick(60_000);
+  assert.deepEqual([otra.vista('B').esperandoRecompra, otra.vista('B').mano], [['Ana'], null]);
+  otra.autorizarRecompra('A', 'A');
+  mock.timers.tick(5_000);
+  assert.equal(otra.vista('B').mano.numero, 3);
 });
 test('solo el anfitrión manda', () => {
   const mesa = crear('AB');

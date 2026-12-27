@@ -99,6 +99,7 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 #reloj { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; }
 #reloj.poco { color: var(--rojo); }
 #mensaje { min-height: 24px; padding: 0 16px; text-align: center; color: var(--suave); overflow-wrap: anywhere; }
+#mensaje .solicitud { margin-top: 6px; color: var(--texto); font-weight: 500; text-align: left; }
 #mensaje.resultado { color: var(--oro); font-weight: 600; }
 #acciones { padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); min-height: 68px; }
 .botones { display: flex; gap: 8px; }
