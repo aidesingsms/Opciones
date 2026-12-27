@@ -18,8 +18,8 @@ beforeEach(async () => {
 });
 afterEach(async () => { console.error = errorOriginal; await servidor.apagar(); almacen.cerrar(); });
 
-async function arrancar() {
-  servidor = crearServidor({ almacen, origen: ORIGEN });
+async function arrancar(voz) {
+  servidor = crearServidor({ almacen, origen: ORIGEN, voz });
   await new Promise(r => servidor.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${servidor.address().port}`;
 }
@@ -198,4 +198,64 @@ test('salud y cabeceras de seguridad', async () => {
   const r = await fetch(`${base}/salud`);
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-security-policy'), /default-src 'self'/);
+});
+
+/** Voz de mentira: anota lo que se le pide y nunca termina de contestar. */
+function vozLenta() {
+  const llamadas = [];
+  const colgar = (...a) => { llamadas.push(a); return new Promise(() => {}); };
+  return { llamadas, url: 'wss://voz.test', pase: (sala, u) => `pase-${sala}-${u.nombre}`,
+    sacar: (...a) => colgar('sacar', ...a), cerrar: (...a) => colgar('cerrar', ...a) };
+}
+async function conVoz() {
+  await servidor.apagar();
+  const voz = vozLenta();
+  await arrancar(voz);
+  return voz;
+}
+test('voz: solo entra quien está sentado y mientras se juega', async () => {
+  await conVoz();
+  const ana = await entrar('Ana'), beto = await entrar('Beto'), xavi = await entrar('Xavi');
+  const { id } = await (await post('/api/mesa', CONFIG, ana)).json();
+  const pedirVoz = c => post(`/api/mesa/${id}/voz`, {}, c);
+  assert.equal((await pedirVoz('')).status, 401);
+  assert.equal((await pedirVoz(ana)).status, 409);
+  const e = await escuchar(id, ana);
+  await post(`/api/mesa/${id}/pedirAsiento`, {}, beto);
+  const { solicitudes } = await e.hasta(v => v.solicitudes.length === 1);
+  await post(`/api/mesa/${id}/aprobar`, { id: solicitudes[0].id }, ana);
+  await post(`/api/mesa/${id}/empezar`, {}, ana);
+  assert.equal((await e.hasta(v => v.mano)).voz, true);
+  assert.equal((await pedirVoz(xavi)).status, 403);
+  await post(`/api/mesa/${id}/ausentar`, {}, beto);
+  const r = await pedirVoz(beto);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { url: 'wss://voz.test', pase: `pase-${id}-Beto` });
+  await post(`/api/mesa/${id}/irse`, {}, beto);
+  assert.equal((await pedirVoz(beto)).status, 403);
+  await post(`/api/mesa/${id}/cerrar`, {}, ana);
+  assert.equal((await pedirVoz(ana)).status, 409);
+  e.cerrar();
+});
+test('voz: levantarse saca de la llamada y terminar la cierra, sin frenar el juego', async () => {
+  const voz = await conVoz();
+  const { id, ana, beto, ea, va } = await partida();
+  const betoId = va.jugadores.find(j => j.nombre === 'Beto').id;
+  const inicio = Date.now();
+  assert.equal((await post(`/api/mesa/${id}/irse`, {}, beto)).status, 200);
+  assert.equal((await post(`/api/mesa/${id}/cerrar`, {}, ana)).status, 200);
+  assert.ok(Date.now() - inicio < 200);
+  assert.deepEqual(voz.llamadas, [['sacar', id, betoId], ['cerrar', id]]);
+  ea.cerrar();
+});
+test('sin voz configurada: 404, la vista lo dice y la CSP no abre nada', async () => {
+  const { id, ana, ea, va } = await partida();
+  assert.equal(va.voz, false);
+  assert.equal((await post(`/api/mesa/${id}/voz`, {}, ana)).status, 404);
+  assert.ok(!(await fetch(`${base}/salud`)).headers.get('content-security-policy').includes('connect-src'));
+  ea.cerrar();
+});
+test('con voz, la CSP permite solo su dirección', async () => {
+  await conVoz();
+  assert.match((await fetch(`${base}/salud`)).headers.get('content-security-policy'), /connect-src 'self' wss:\/\/voz\.test;/);
 });

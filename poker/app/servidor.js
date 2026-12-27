@@ -7,6 +7,7 @@ import { abrirAlmacen, SESION_MS } from './almacen.js';
 import { crearConexiones } from './conexiones.js';
 import { ErrorJuego } from './errores.js';
 import { Mesa } from './mesa.js';
+import { crearVoz } from './voz.js';
 
 const MAX_CUERPO = 4096;
 const MAX_ENTRADAS_POR_MINUTO = 20;
@@ -20,8 +21,8 @@ const ARCHIVOS = new Map([
   ['/', ['index.html', 'text/html']], ['/estilo.css', ['estilo.css', 'text/css']],
   ['/cliente.js', ['cliente.js', 'text/javascript']], ['/icono.svg', ['icono.svg', 'image/svg+xml']],
 ]);
+const CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const CABECERAS = {
-  'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store',
 };
 
@@ -76,14 +77,16 @@ function limitador(maximo, ventanaMs) {
 const ipDe = req => String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',').at(-1).trim();
 const tokenDe = req => /(?:^|;\s*)poker=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
 
-export function crearServidor({ almacen, origen }) {
+export function crearServidor({ almacen, origen, voz = null }) {
+  const csp = voz ? `${CSP}; connect-src 'self' ${voz.url};` : CSP;
   const conexiones = crearConexiones({ maxPorUsuario: MAX_PESTANAS, maxPendiente: MAX_PENDIENTE });
   const puedeEntrar = limitador(MAX_ENTRADAS_POR_MINUTO, 60_000);
   const puedeOrdenar = limitador(MAX_ORDENES, VENTANA_ORDENES_MS);
   let mesa = null;
 
+  const vistaPara = id => ({ ...mesa.vista(id), voz: Boolean(voz) });
   const opcionesMesa = {
-    alCambiar: () => { if (mesa) conexiones.difundir(mesa.id, id => mesa.vista(id)); },
+    alCambiar: () => { if (mesa) conexiones.difundir(mesa.id, vistaPara); },
     alGuardar: datos => {
       try { almacen.guardarMesa(datos); } catch (error) { console.error('No se pudo guardar la mesa:', error.message); }
     },
@@ -117,22 +120,33 @@ export function crearServidor({ almacen, origen }) {
     responder(res, 200, { id });
   }
 
+  function darVoz(m, usuario) {
+    if (!voz) throw new ErrorJuego('Esta mesa no tiene voz', 404);
+    if (m.cerrada) throw new ErrorJuego('La mesa está cerrada', 409);
+    if (!['jugando', 'ausente'].includes(m.vista(usuario.id).yo)) throw new ErrorJuego('La voz es para quienes están en la mesa', 403);
+    if (!m.iniciada) throw new ErrorJuego('La voz se abre al empezar a jugar', 409);
+    return { url: voz.url, pase: voz.pase(m.id, usuario) };
+  }
+
   function ordenar(res, usuario, mesaId, orden, cuerpo) {
     if (!puedeOrdenar(usuario.id)) throw new ErrorJuego('Vas muy rápido. Espera unos segundos', 429);
     const m = mesaDe(mesaId);
+    if (orden === 'voz') { responder(res, 200, darVoz(m, usuario)); return; }
     if (orden === 'cerrar') {
       const tabla = m.cerrar(usuario.id);
+      voz?.cerrar(m.id);
       almacen.cerrarNoche(m.id, m.numero > 0 ? tabla : []); // sin manos jugadas no hay noche que recordar
-    }
-    else if (ORDENES.has(orden)) ORDENES.get(orden)(m, usuario, cuerpo);
-    else throw new ErrorJuego('No existe', 404);
+    } else if (ORDENES.has(orden)) {
+      ORDENES.get(orden)(m, usuario, cuerpo);
+      if (orden === 'irse') voz?.sacar(m.id, usuario.id);
+    } else throw new ErrorJuego('No existe', 404);
     responder(res, 200, { ok: true });
   }
 
   function abrirEventos(res, usuario, mesaId) {
     mesaDe(mesaId);
     res.writeHead(200, { ...CABECERAS, 'Content-Type': 'text/event-stream; charset=utf-8' });
-    conexiones.mandar(conexiones.agregar(res, usuario.id, mesaId), mesa.vista(usuario.id));
+    conexiones.mandar(conexiones.agregar(res, usuario.id, mesaId), vistaPara(usuario.id));
   }
 
   async function servirArchivo(res, ruta) {
@@ -169,6 +183,7 @@ export function crearServidor({ almacen, origen }) {
   }
 
   const servidor = createServer((req, res) => {
+    res.setHeader('Content-Security-Policy', csp);
     atender(req, res).catch(error => {
       const esperado = error instanceof ErrorJuego;
       if (!esperado) console.error('Error inesperado:', error.stack);
@@ -191,7 +206,12 @@ export function crearServidor({ almacen, origen }) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const almacen = abrirAlmacen(process.env.POKER_DB ?? '/datos/poker.db');
-  const servidor = crearServidor({ almacen, origen: process.env.ORIGEN ?? 'https://poker.aidesing.com' });
+  const voz = crearVoz({
+    clave: 'poker', secreto: process.env.POKER_VOZ_CLAVE,
+    url: process.env.VOZ_URL ?? 'wss://poker.aidesing.com', api: process.env.VOZ_API ?? 'http://poker-voz:7880',
+  });
+  if (!voz) console.log('Sin clave de voz: la mesa funciona sin llamada');
+  const servidor = crearServidor({ almacen, origen: process.env.ORIGEN ?? 'https://poker.aidesing.com', voz });
   const puerto = Number(process.env.PUERTO ?? 8900);
   servidor.listen(puerto, () => console.log(`Poker escuchando en ${puerto}`));
   for (const senal of ['SIGTERM', 'SIGINT']) {
