@@ -31,6 +31,7 @@ export function crearMercado({ PKG, envEtrade, estadoToken, llamarHerramienta, l
   const lista = (x) => (Array.isArray(x) ? x : x ? [x] : []);
   const num = (x) => (x === undefined || x === null || x === "" || Number.isNaN(Number(x)) ? null : Number(x));
   const hoyET = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+  const redondear = (x) => Math.round(x * 100) / 100;
   const dos = (n) => String(n).padStart(2, "0");
 
   async function vencimientos(ticker) {
@@ -141,7 +142,13 @@ export function crearMercado({ PKG, envEtrade, estadoToken, llamarHerramienta, l
           actual = null; pos = 0;
         }
       }
-      if (actual) abiertas.push({ contrato: actual.contrato, cantidad: pos, desde: new Date(actual.desde).toISOString() });
+      if (actual) {
+        abiertas.push({
+          contrato: actual.contrato, cantidad: pos, desde: new Date(actual.desde).toISOString(),
+          monto: redondear(actual.movs.reduce((s, x) => s + x.monto, 0)), // etrade v4: para unir trades que pasan la noche
+          comisiones: redondear(actual.movs.reduce((s, x) => s + x.fee, 0)),
+        });
+      }
     }
     trades.sort((a, b) => a.desde.localeCompare(b.desde));
     return { trades, abiertas };
