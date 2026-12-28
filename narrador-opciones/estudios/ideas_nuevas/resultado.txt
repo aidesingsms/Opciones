@@ -1,0 +1,33 @@
+{'SPY': (124, 11, '2026-07-01', '2026-12-24'), 'QQQ': (124, 11, '2026-07-01', '2026-12-24'), 'IWM': (124, 11, '2026-07-01', '2026-12-24')}
+INTRADÍA · puntos básicos del índice por operación, costo 2.0
+I1   n= 293 d=  84 gana=35% m=  +6.32pb IC90[-1.59,+15.24] mit -2.26/+15.07 nuevos +20.42 sin3 -0.38 | SPY:+2.6 QQQ:+9.4 IWM:+7.4 | CALL +3.5 PUT +8.4 | NO
+I2   n= 303 d= 101 gana=35% m=  -3.55pb IC90[-7.10,+0.22] mit -0.90/-6.15 nuevos -7.62 sin3 -6.43 | SPY:-6.6 QQQ:-3.4 IWM:-0.6 | CALL -5.3 PUT -1.6 | NO
+I3   n= 303 d= 101 gana=35% m=  -4.13pb IC90[-7.83,-0.57] mit -1.96/-6.26 nuevos -8.00 sin3 -6.24 | SPY:-6.2 QQQ:-2.1 IWM:-4.0 | CALL -6.4 PUT -2.2 | NO
+I4   n= 177 d=  92 gana=45% m=  -4.86pb IC90[-10.90,+1.00] mit -6.50/-3.17 nuevos -2.17 sin3 -7.91 | SPY:-3.8 QQQ:-0.5 IWM:-9.6 | CALL -4.7 PUT -5.0 | NO
+I5   n=  56 d=  37 gana=41% m= +24.54pb IC90[+4.37,+44.01] mit +4.77/+42.94 nuevos +64.84 sin3 +10.67 | SPY:+29.1 QQQ:+19.1 IWM:+29.3 | CALL +27.9 PUT +21.6 | PASA
+I6   n= 171 d=  57 gana=48% m= +15.12pb IC90[+0.16,+32.04] mit -7.82/+37.28 nuevos +38.75 sin3 +2.73 | SPY:+20.4 QQQ:+9.7 IWM:+15.2 | CALL +10.0 PUT +18.3 | NO
+I7   n= 165 d=  83 gana=36% m=  -3.55pb IC90[-9.66,+2.69] mit -5.04/-2.15 nuevos -0.62 sin3 -7.64 | SPY:-5.7 QQQ:-1.8 IWM:-3.2 | CALL -6.9 PUT -1.5 | NO
+azar (misma ventana, lado al azar): {'I2': -0.57, 'I3': -4.14}
+DIARIO · índice, pb por operación, costo 2
+D1   n= 453 d= 322 gana=71% m= +39.84pb IC90[+18.98,+59.62] mit +38.62/+41.14 nuevos +59.18 sin3 +34.89 | SPY:+44.3 QQQ:+48.0 IWM:+24.7 | CALL +39.8 PUT +nan | PASA
+      días en operación 3.6 · mantener al azar esos días 17.5 pb
+D2   n= 164 d= 115 gana=62% m= +65.45pb IC90[+17.51,+112.47] mit +85.03/+45.86 nuevos +22.08 sin3 +37.55 | SPY:+65.5 QQQ:+42.7 IWM:+79.0 | CALL +nan PUT +65.4 | PASA
+      días en operación 4.2 · mantener al azar esos días -19.2 pb
+D3   n= 690 d= 230 gana=55% m= +18.89pb IC90[-7.29,+45.41] mit +9.30/+28.49 nuevos +17.34 sin3 +10.42 | SPY:+21.5 QQQ:+30.9 IWM:+4.2 | CALL +18.9 PUT +nan | PASA
+      días en operación 4.0 · mantener al azar esos días 16.4 pb
+D4   n= 486 d= 326 gana=72% m= +29.39pb IC90[+17.53,+40.59] mit +28.29/+30.43 nuevos +33.70 sin3 +25.41 | SPY:+27.0 QQQ:+31.4 IWM:+29.8 | CALL +29.4 PUT +nan | PASA
+      días en operación 1.7 · mantener al azar esos días 11.5 pb
+D5   n= 338 d= 135 gana=59% m= +16.50pb IC90[-20.57,+53.01] mit +40.54/-6.15 nuevos +60.35 sin3 +3.40 | SPY:+13.5 QQQ:+1.4 IWM:+40.2 | CALL +16.5 PUT +nan | NO
+      días en operación 5.0 · mantener al azar esos días 15.8 pb
+DIARIO · opción ATM 30 días, % de la prima, IV=VIX/VXN, costo 2 %
+D1   n= 453 d= 322 gana=54% m=  -2.02% IC90[-4.97,+0.75] mit -1.02/-3.08 nuevos +0.66 sin3 -2.69 | SPY:-2.0 QQQ:-1.1 IWM:-3.2 | CALL -2.0 PUT +nan | NO
+D2   n= 164 d= 115 gana=54% m=  +1.53% IC90[-5.76,+8.63] mit +3.26/-0.19 nuevos -2.33 sin3 -1.90 | SPY:+3.8 QQQ:-1.4 IWM:+1.6 | CALL +nan PUT +1.5 | NO
+D3   n= 690 d= 230 gana=42% m=  -2.23% IC90[-6.21,+1.91] mit -4.77/+0.32 nuevos -1.43 sin3 -3.59 | SPY:-2.0 QQQ:+0.4 IWM:-5.1 | CALL -2.2 PUT +nan | NO
+D4   n= 486 d= 326 gana=54% m=  -0.59% IC90[-2.59,+1.30] mit +0.17/-1.31 nuevos -0.95 sin3 -1.23 | SPY:-1.1 QQQ:-0.2 IWM:-0.5 | CALL -0.6 PUT +nan | NO
+D5   n= 338 d= 135 gana=38% m=  -6.22% IC90[-11.50,-0.66] mit -1.97/-10.22 nuevos -3.73 sin3 -9.03 | SPY:-7.4 QQQ:-4.9 IWM:-6.4 | CALL -6.2 PUT +nan | NO
+  desde 2018:
+D1   n= 216 d= 158 gana=54% m=  -3.46% IC90[-7.52,+0.59] mit -8.83/+1.82 nuevos +3.17 sin3 -4.84 | SPY:-2.7 QQQ:-2.5 IWM:-5.7 | CALL -3.5 PUT +nan | NO
+D2   n=  79 d=  55 gana=49% m=  -0.25% IC90[-11.42,+10.36] mit +3.97/-5.03 nuevos -18.82 sin3 -6.86 | SPY:-5.5 QQQ:+3.5 IWM:+0.9 | CALL +nan PUT -0.2 | NO
+D3   n= 321 d= 107 gana=45% m=  -0.00% IC90[-5.60,+5.53] mit -0.93/+0.91 nuevos +2.33 sin3 -2.81 | SPY:+0.1 QQQ:+2.6 IWM:-2.8 | CALL -0.0 PUT +nan | NO
+D4   n= 231 d= 152 gana=49% m=  -2.08% IC90[-4.76,+0.52] mit -2.60/-1.61 nuevos -0.46 sin3 -3.20 | SPY:-2.7 QQQ:-0.2 IWM:-3.6 | CALL -2.1 PUT +nan | NO
+D5   n= 183 d=  71 gana=36% m=  -9.44% IC90[-17.37,-1.89] mit -11.46/-7.35 nuevos +1.34 sin3 -14.52 | SPY:-12.2 QQQ:-8.6 IWM:-6.8 | CALL -9.4 PUT +nan | NO

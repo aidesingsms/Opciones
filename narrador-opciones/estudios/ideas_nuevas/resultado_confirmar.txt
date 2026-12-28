@@ -1,0 +1,45 @@
+I5 base
+I5   n=  56 d=  37 gana=41% m= +24.54pb IC90[+4.37,+44.01] mit +4.77/+42.94 nuevos +64.84 sin3 +10.67 | SPY:+29.1 QQQ:+19.1 IWM:+29.3 | CALL +27.9 PUT +21.6 | PASA
+  lado al azar: media 5.4  p95 18.7
+  por mes: {'2026-07': (5, -28.3), '2026-08': (10, 17.8), '2026-09': (11, 9.6), '2026-10': (8, 19.8), '2026-11': (13, 43.9), '2026-12': (9, 55.9)}
+  hueco>=0.3% n=93 m=+15.8pb
+  hueco>=0.4% n=73 m=+17.9pb
+  hueco>=0.6% n=45 m=+28.9pb
+  hueco>=0.8% n=31 m=+31.0pb
+  salida min 120: +1.5pb
+  salida min 210: +18.8pb
+  salida min 330: +25.1pb
+  VIX hasta 2026-12-22
+I5 con CALL/PUT ATM del día (modelo), % de la prima
+I5   n=  56 d=  37 gana=34% m=  +8.57% IC90[-9.80,+26.46] mit +0.09/+16.47 nuevos +33.10 sin3 -5.46 | SPY:+15.2 QQQ:+1.6 IWM:+14.2 | CALL +15.5 PUT +2.6 | NO
+I5 en 12 acciones (no vistas), hueco>=0.5%
+I5   n= 430 d=  99 gana=34% m=  +9.24pb IC90[-12.77,+31.77] mit +2.89/+14.66 nuevos +15.45 sin3 -6.16 | TSLA:-10.0 NVDA:+12.5 AAPL:-26.4 AMZN:+4.6 GOOGL:-7.0 MSFT:-13.9 META:-34.0 AMD:+20.9 MRVL:+15.9 MSTR:+48.3 PLTR:-1.5 MU:+50.2 | CALL +3.8 PUT +15.6 | NO
+I5 en 12 acciones (no vistas), hueco>=1.0%
+I5   n= 321 d=  90 gana=35% m= +17.12pb IC90[-11.04,+47.11] mit +9.56/+23.51 nuevos +20.18 sin3 -4.24 | TSLA:-11.6 NVDA:+30.2 AAPL:-36.3 AMZN:-20.3 GOOGL:+27.1 MSFT:-11.6 META:-10.0 AMD:+29.7 MRVL:+15.9 MSTR:+41.4 PLTR:+11.0 MU:+49.2 | CALL +14.9 PUT +19.6 | NO
+REBOTE
+D1 desde 2007
+D1   n= 453 d= 322 gana=71% m= +39.84pb IC90[+18.98,+59.62] mit +38.62/+41.14 nuevos +59.18 sin3 +34.89 | SPY:+44.3 QQQ:+48.0 IWM:+24.7 | CALL +39.8 PUT +nan | PASA
+D1 desde 2018
+D1   n= 216 d= 158 gana=69% m= +40.22pb IC90[+14.07,+64.91] mit +10.18/+69.71 nuevos +76.04 sin3 +31.17 | SPY:+50.3 QQQ:+54.5 IWM:+8.7 | CALL +40.2 PUT +nan | PASA
+D1 desde 2022
+D1   n= 125 d=  92 gana=74% m= +64.05pb IC90[+38.00,+87.62] mit +44.82/+82.38 nuevos +81.84 sin3 +52.89 | SPY:+59.8 QQQ:+70.1 IWM:+62.1 | CALL +64.1 PUT +nan | PASA
+  peores %: [-17.4, -14.0, -8.6, -8.0, -6.8]  5 % peor: -3.49
+D4 desde 2007
+D4   n= 486 d= 326 gana=72% m= +29.39pb IC90[+17.53,+40.59] mit +28.29/+30.43 nuevos +33.70 sin3 +25.41 | SPY:+27.0 QQQ:+31.4 IWM:+29.8 | CALL +29.4 PUT +nan | PASA
+D4 desde 2018
+D4   n= 231 d= 152 gana=73% m= +29.12pb IC90[+12.59,+45.32] mit +28.03/+30.13 nuevos +36.76 sin3 +22.69 | SPY:+22.8 QQQ:+39.9 IWM:+23.9 | CALL +29.1 PUT +nan | PASA
+D4 desde 2022
+D4   n= 131 d=  84 gana=74% m= +32.83pb IC90[+15.49,+48.82] mit +28.01/+37.43 nuevos +44.75 sin3 +24.24 | SPY:+26.3 QQQ:+43.2 IWM:+29.3 | CALL +32.8 PUT +nan | PASA
+  peores %: [-6.2, -5.1, -4.7, -4.1, -4.1]  5 % peor: -2.0
+D1 CALL 5 % dentro, 45 días, desde 2007
+D1   n= 453 d= 322 gana=62% m=  +1.84% IC90[-0.05,+3.62] mit +2.44/+1.21 nuevos +3.48 sin3 +1.44 | SPY:+2.4 QQQ:+2.4 IWM:+0.5 | CALL +1.8 PUT +nan | PASA
+D1 CALL 5 % dentro, 45 días, desde 2018
+D1   n= 216 d= 158 gana=61% m=  +1.02% IC90[-1.58,+3.55] mit -2.31/+4.28 nuevos +5.12 sin3 +0.15 | SPY:+2.1 QQQ:+1.9 IWM:-1.5 | CALL +1.0 PUT +nan | NO
+D1 CALL 5 % dentro, 45 días, desde 2022
+D1   n= 125 d=  92 gana=67% m=  +3.80% IC90[+0.77,+6.67] mit +1.80/+5.70 nuevos +5.46 sin3 +2.66 | SPY:+3.9 QQQ:+3.7 IWM:+3.8 | CALL +3.8 PUT +nan | PASA
+D4 CALL 5 % dentro, 45 días, desde 2007
+D4   n= 486 d= 326 gana=63% m=  +1.25% IC90[+0.01,+2.40] mit +1.59/+0.92 nuevos +1.29 sin3 +0.88 | SPY:+1.2 QQQ:+1.5 IWM:+1.0 | CALL +1.2 PUT +nan | PASA
+D4 CALL 5 % dentro, 45 días, desde 2018
+D4   n= 231 d= 152 gana=61% m=  +0.55% IC90[-1.12,+2.15] mit +0.24/+0.84 nuevos +1.64 sin3 -0.09 | SPY:+0.4 QQQ:+1.6 IWM:-0.6 | CALL +0.6 PUT +nan | NO
+D4 CALL 5 % dentro, 45 días, desde 2022
+D4   n= 131 d=  84 gana=61% m=  +1.23% IC90[-0.80,+3.23] mit +0.73/+1.71 nuevos +2.62 sin3 +0.11 | SPY:+1.2 QQQ:+2.1 IWM:+0.1 | CALL +1.2 PUT +nan | PASA
