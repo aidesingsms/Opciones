@@ -1,5 +1,5 @@
 # bot-pm v1 · se relee cada segundo: los cambios aplican sin reiniciar
-modo = "real"                 # "real" envía órdenes · "preview" solo las arma
+modo = "preview"                 # 28-dic (Orlando): SIN DINERO, las entradas no tienen ventaja (280 ops, -113 USD) · "real" envía órdenes · "preview" solo las arma
 activos = ["BTC"]
 ventanas = [15]               # v5: solo 15m (en 5m el margen desaparece al pagar para llenar)
 usd_por_op = 5.0              # 26-dic (Orlando): 5 USD por operación, igual que Kalshi; antes 2

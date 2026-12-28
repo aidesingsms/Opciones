@@ -1,5 +1,5 @@
 # kalshi v1 — bot de Kalshi BTC 15 min · se relee cada segundo (modo real necesita reiniciar con correr.sh)
-modo = "real"                 # 16-dic: Orlando lo pasó a real · "papel" simula contra el libro real · "real" envía órdenes (aprobado por Orlando 16-dic)
+modo = "papel"                 # 28-dic (Orlando): SIN DINERO, las entradas no tienen ventaja (280 ops, -113 USD) · 16-dic: Orlando lo pasó a real · "papel" simula contra el libro real · "real" envía órdenes (aprobado por Orlando 16-dic)
 usd_por_op = 5.0              # 26-dic (Orlando): 5 USD por operación tras pasar a Coinbase; antes 2
 perdida_max_dia = 1000000.0    # 21-dic (Orlando): sin límite diario (monitorear); antes 50
 perdida_desde = ""
