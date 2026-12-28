@@ -100,6 +100,7 @@ function pantallaEntrar() {
   el('button', { class: 'principal' }, 'Entrar'));
   pantalla.replaceChildren(el('div', { class: 'hoja' },
     el('div', { class: 'grupo' }, el('h1', {}, 'Poker entre amigos'),
+      invitacion() && el('p', { class: 'invitado' }, 'Te invitaron a ser anfitrión: podrás armar tus propias mesas.'),
       el('p', {}, '¿Primera vez? Elige un nombre y un PIN: con ellos vuelves a tu asiento desde cualquier teléfono.')), formulario));
 }
 
@@ -130,18 +131,48 @@ function formularioConfig(config, textoBoton, alEnviar) {
 async function pantallaInicio(yo) {
   const noches = await intentar(() => pedir('/api/noches')) ?? [];
   const fecha = f => new Date(f).toLocaleDateString('es-US', { weekday: 'long', day: 'numeric', month: 'long' });
-  let principal = el('p', {}, 'Para jugar, abre el enlace que te mande el anfitrión.');
-  if (yo.mesa) principal = el('button', { class: 'principal', onclick: () => ir(`/m/${yo.mesa}`) }, 'Volver a la mesa');
-  else if (yo.esAnfitrion) {
-    principal = el('div', { class: 'grupo' }, el('h2', {}, 'Mesa nueva'), formularioConfig(CONFIG_INICIAL, 'Crear mesa', async config => {
-      if (yo.voz) voz.prepararMicrofono();
-      const mesa = await intentar(() => pedir('/api/mesa', config));
-      if (mesa) ir(`/m/${mesa.id}`);
-    }));
-  }
-  pantalla.replaceChildren(el('div', { class: 'hoja' }, el('h1', {}, `Hola, ${yo.nombre}`), principal,
+  const volver = yo.mesas.map(m => el('button', { class: 'principal', onclick: () => ir(`/m/${m.id}`) }, m.mia ? 'Volver a mi mesa' : `Volver a la mesa de ${m.anfitrion}`));
+  const puedeCrear = yo.esAnfitrion && !yo.mesas.some(m => m.mia);
+  const crear = puedeCrear && el('div', { class: 'grupo' }, el('h2', {}, 'Mesa nueva'), formularioConfig(CONFIG_INICIAL, 'Crear mesa', async config => {
+    if (yo.voz) voz.prepararMicrofono();
+    const mesa = await intentar(() => pedir('/api/mesa', config));
+    if (mesa) ir(`/m/${mesa.id}`);
+  }));
+  pantalla.replaceChildren(el('div', { class: 'hoja' }, el('h1', {}, `Hola, ${yo.nombre}`), ...volver, crear,
+    !volver.length && !crear && el('p', {}, 'Para jugar, abre el enlace que te mande el anfitrión.'),
+    yo.esDueno && seccionAnfitriones(),
     noches.length > 0 && el('div', { class: 'grupo' }, el('h2', {}, 'Noches anteriores'),
       noches.map(n => el('div', { class: 'noche' }, el('p', {}, fecha(n.fecha)), tablaResultado(n.tabla))))));
+}
+
+/** Solo para el dueño: quién puede armar mesas. No muestra ni abre las mesas ajenas. */
+function seccionAnfitriones() {
+  const enlace = el('div', { class: 'grupo' });
+  const lista = el('div', { class: 'grupo' });
+  const dibujarLista = async () => {
+    const cuentas = await intentar(() => pedir('/api/anfitriones')) ?? [];
+    lista.replaceChildren(...cuentas.filter(c => !c.esDueno).map(c => el('div', { class: 'permiso' },
+      el('span', {}, c.nombre, c.esAnfitrion && el('small', {}, 'Anfitrión')),
+      el('button', { type: 'button', 'aria-label': `${c.esAnfitrion ? 'Quitar permiso a' : 'Hacer anfitrión a'} ${c.nombre}`,
+        onclick: async () => { if (await intentar(() => pedir('/api/anfitriones', { id: c.id, puede: !c.esAnfitrion }))) dibujarLista(); } },
+      c.esAnfitrion ? 'Quitar' : 'Hacer anfitrión'))));
+  };
+  const invitar = async () => {
+    const r = await intentar(() => pedir('/api/invitacion', {}));
+    if (!r) return;
+    const url = `${location.origin}/i/${r.token}`;
+    enlace.replaceChildren(el('label', {}, 'Mándale este enlace. Sirve una vez y vence en 7 días.', el('input', { readonly: true, value: url, 'aria-label': 'Enlace de anfitrión', onfocus: e => e.target.select() })),
+      el('button', { type: 'button', class: 'principal', onclick: () => compartir('Te invito a armar tu propia mesa de poker:', url) }, 'Compartir enlace'));
+  };
+  const cuentas = el('details', { ontoggle: e => { if (e.target.open) dibujarLista(); } }, el('summary', {}, 'Amigos que ya tienen cuenta'), lista);
+  return el('div', { class: 'grupo' }, el('h2', {}, 'Anfitriones'),
+    el('p', {}, 'Un anfitrión arma sus propias mesas y manda en ellas. Tú solo entras si te invita.'),
+    el('button', { type: 'button', onclick: invitar }, 'Invitar a un anfitrión'), enlace, cuentas);
+}
+
+async function compartir(text, url) {
+  if (navigator.share) { await navigator.share({ title: 'Poker entre amigos', text, url }).catch(() => {}); return; }
+  try { await navigator.clipboard.writeText(url); avisar('Enlace copiado'); } catch { avisar(url); }
 }
 
 function pantallaAviso(titulo, texto, ...botones) {
@@ -555,11 +586,7 @@ function volar(desde, hasta, n, espera = 0) {
 }
 
 // ---------- menú y reacciones ----------
-async function invitar() {
-  const datos = { title: 'Poker entre amigos', text: 'Entra a la mesa de poker:', url: location.href };
-  if (navigator.share) { await navigator.share(datos).catch(() => {}); return; }
-  try { await navigator.clipboard.writeText(location.href); avisar('Enlace copiado'); } catch { avisar(location.href); }
-}
+const invitar = () => compartir('Entra a la mesa de poker:', location.href);
 
 const cabeza = texto => el('div', { class: 'titulo' }, el('h2', {}, texto),
   el('button', { type: 'button', onclick: () => nodos.dialogo.close() }, 'Cerrar'));
@@ -749,7 +776,7 @@ function conectar() {
     try {
       const yo = await pedir('/api/yo');
       if (fuente !== eventos) return;
-      if (yo.mesa === mesaId()) { setTimeout(() => { if (fuente === eventos) conectar(); }, 2000); return; }
+      if (yo.mesas.some(m => m.id === mesaId())) { setTimeout(() => { if (fuente === eventos) conectar(); }, 2000); return; }
       aviso.hidden = true;
       nodos = null;
       voz.actualizar(false);
@@ -775,6 +802,17 @@ HORIZONTAL.addEventListener('change', () => { if (nodos && vista) { dibujarFicha
 
 function ir(ruta) { history.pushState(null, '', ruta); iniciar(); }
 
+const invitacion = () => /^\/i\/([\w-]+)$/.exec(location.pathname)?.[1];
+/** Enlace del dueño: quien lo abre con su cuenta queda como anfitrión. */
+async function usarInvitacion() {
+  try {
+    await pedir('/api/usar-invitacion', { token: invitacion() });
+    avisar('Ya eres anfitrión: arma tu mesa');
+    history.replaceState(null, '', '/');
+    await iniciar();
+  } catch (error) { pantallaAviso('No se pudo usar la invitación', error.message, el('button', { onclick: () => ir('/') }, 'Ir al inicio')); }
+}
+
 async function iniciar() {
   eventos?.close();
   eventos = null;
@@ -786,7 +824,9 @@ async function iniciar() {
   plan = { llegadas: new Map(), resultado: 0 };
   try {
     const yo = await pedir('/api/yo');
-    if (mesaId()) conectar(); else await pantallaInicio(yo);
+    if (mesaId()) conectar();
+    else if (invitacion()) await usarInvitacion();
+    else await pantallaInicio(yo);
   } catch (error) {
     if (error.estado === 401) pantallaEntrar();
     else pantallaAviso('No hay conexión', error.message, el('button', { class: 'principal', onclick: iniciar }, 'Reintentar'));

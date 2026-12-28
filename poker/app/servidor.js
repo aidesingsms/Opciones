@@ -1,12 +1,11 @@
 // Poker entre amigos: páginas, órdenes por POST y estado en vivo por SSE. Sin librerías externas.
 import { createServer } from 'node:http';
-import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { abrirAlmacen, SESION_MS } from './almacen.js';
 import { crearConexiones } from './conexiones.js';
 import { ErrorJuego } from './errores.js';
-import { Mesa } from './mesa.js';
+import { Salon } from './salon.js';
 import { crearVoz } from './voz.js';
 
 const MAX_CUERPO = 4096;
@@ -16,6 +15,7 @@ const MAX_PENDIENTE = 256 * 1024;   // bytes sin leer antes de cortar una pesta�
 const MAX_ORDENES = 40;             // por jugador, cada VENTANA_ORDENES_MS
 const VENTANA_ORDENES_MS = 10_000;
 const LATIDO_MS = 10_000;
+const REVISAR_MESAS_MS = 10 * 60_000;
 const PUBLICO = new URL('./publico/', import.meta.url);
 const ARCHIVOS = new Map([
   ['/', ['index.html', 'text/html']], ['/estilo.css', ['estilo.css', 'text/css']],
@@ -88,26 +88,17 @@ export function crearServidor({ almacen, origen, voz = null }) {
   const conexiones = crearConexiones({ maxPorUsuario: MAX_PESTANAS, maxPendiente: MAX_PENDIENTE });
   const puedeEntrar = limitador(MAX_ENTRADAS_POR_MINUTO, 60_000);
   const puedeOrdenar = limitador(MAX_ORDENES, VENTANA_ORDENES_MS);
-  let mesa = null;
 
-  const vistaPara = id => ({ ...mesa.vista(id), voz: Boolean(voz) });
-  const opcionesMesa = {
-    alCambiar: () => { if (mesa) conexiones.difundir(mesa.id, vistaPara); },
-    alGuardar: datos => {
-      try { almacen.guardarMesa(datos); } catch (error) { console.error('No se pudo guardar la mesa:', error.message); }
-    },
-  };
-  const guardada = almacen.mesaAbierta();
-  if (guardada) mesa = Mesa.restaurar(guardada, opcionesMesa);
+  const vistaPara = (mesa, id) => ({ ...mesa.vista(id), voz: Boolean(voz) });
+  const salon = new Salon({ almacen, voz, difundir: mesa => conexiones.difundir(mesa.id, id => vistaPara(mesa, id)) });
 
   function usuarioDe(req) {
     const usuario = almacen.sesion(tokenDe(req));
     if (!usuario) throw new ErrorJuego('Entra con tu nombre y tu PIN', 401);
     return usuario;
   }
-  function mesaDe(id) {
-    if (!mesa || mesa.id !== id) throw new ErrorJuego('Esa mesa no existe o ya terminó', 404);
-    return mesa;
+  function exigirDueno(usuario) {
+    if (!usuario.esDueno) throw new ErrorJuego('Eso solo lo puede hacer el dueño de la app', 403);
   }
 
   function entrar(req, res, { nombre, pin }) {
@@ -115,15 +106,6 @@ export function crearServidor({ almacen, origen, voz = null }) {
     const { token, ...usuario } = almacen.entrar(nombre, pin);
     const cookie = `poker=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESION_MS / 1000}`;
     responder(res, 200, usuario, { 'Set-Cookie': cookie });
-  }
-
-  function crearMesa(res, usuario, config) {
-    if (!usuario.esAnfitrion) throw new ErrorJuego('Solo el anfitrión puede crear mesas', 403);
-    if (mesa && !mesa.cerrada) throw new ErrorJuego('Ya hay una mesa abierta', 409);
-    const id = randomBytes(9).toString('base64url');
-    mesa = new Mesa({ ...opcionesMesa, id, anfitrion: { id: usuario.id, nombre: usuario.nombre, avatar: usuario.avatar }, config });
-    opcionesMesa.alGuardar(mesa.datos());
-    responder(res, 200, { id });
   }
 
   function darVoz(m, usuario) {
@@ -136,13 +118,12 @@ export function crearServidor({ almacen, origen, voz = null }) {
 
   function ordenar(res, usuario, mesaId, orden, cuerpo) {
     if (!puedeOrdenar(usuario.id)) throw new ErrorJuego('Vas muy rápido. Espera unos segundos', 429);
-    const m = mesaDe(mesaId);
+    const m = salon.obtener(mesaId);
     if (orden === 'voz') { responder(res, 200, darVoz(m, usuario)); return; }
-    if (orden === 'cerrar') {
-      const tabla = m.cerrar(usuario.id);
-      voz?.cerrar(m.id);
-      almacen.cerrarNoche(m.id, m.numero > 0 ? tabla : []); // sin manos jugadas no hay noche que recordar
-    } else if (ORDENES.has(orden)) {
+    if (orden === 'pedirAsiento') salon.exigirLibre(usuario.id, m.id, 'Primero levántate de la mesa en la que estás');
+    if (orden === 'aprobar' && m.anfitrion.id === usuario.id) salon.exigirLibre(cuerpo.id, m.id, 'Esa persona ya está sentada en otra mesa');
+    if (orden === 'cerrar') salon.cerrar(m, usuario.id);
+    else if (ORDENES.has(orden)) {
       ORDENES.get(orden)(m, usuario, cuerpo);
       if (orden === 'irse') voz?.sacar(m.id, usuario.id);
     } else throw new ErrorJuego('No existe', 404);
@@ -150,14 +131,14 @@ export function crearServidor({ almacen, origen, voz = null }) {
   }
 
   function abrirEventos(res, usuario, mesaId) {
-    mesaDe(mesaId);
+    const mesa = salon.obtener(mesaId);
     res.writeHead(200, { ...CABECERAS, 'Content-Type': 'text/event-stream; charset=utf-8' });
-    conexiones.mandar(conexiones.agregar(res, usuario.id, mesaId), vistaPara(usuario.id));
+    conexiones.mandar(conexiones.agregar(res, usuario.id, mesaId), vistaPara(mesa, usuario.id));
   }
 
   async function servirArchivo(res, ruta) {
     const fijo = VERSIONADOS.get(ruta);
-    const archivo = fijo ?? ARCHIVOS.get(/^\/m\/[\w-]+$/.test(ruta) ? '/' : ruta);
+    const archivo = fijo ?? ARCHIVOS.get(/^\/[mi]\/[\w-]+$/.test(ruta) ? '/' : ruta);
     if (!archivo) throw new ErrorJuego('No existe', 404);
     const contenido = await readFile(new URL(archivo[0], PUBLICO));
     res.writeHead(200, { ...CABECERAS, 'Cache-Control': fijo ? 'public, max-age=31536000, immutable' : 'no-cache', 'Content-Type': `${archivo[1]}; charset=utf-8` });
@@ -174,10 +155,25 @@ export function crearServidor({ almacen, origen, voz = null }) {
       const usuario = usuarioDe(req);
       if (ruta === '/api/avatar') {
         almacen.elegirAvatar(usuario.id, cuerpo.avatar);
-        mesa?.cambiarAvatar(usuario.id, cuerpo.avatar);
+        salon.cambiarAvatar(usuario.id, cuerpo.avatar);
         return responder(res, 200, { ok: true });
       }
-      if (ruta === '/api/mesa') return crearMesa(res, usuario, cuerpo);
+      if (ruta === '/api/mesa') return responder(res, 200, { id: salon.crear(usuario, cuerpo) });
+      if (ruta === '/api/invitacion') {
+        exigirDueno(usuario);
+        return responder(res, 200, { token: almacen.invitarAnfitrion() });
+      }
+      if (ruta === '/api/usar-invitacion') {
+        if (!puedeOrdenar(usuario.id)) throw new ErrorJuego('Vas muy rápido. Espera unos segundos', 429);
+        almacen.usarInvitacion(cuerpo.token, usuario.id);
+        return responder(res, 200, { ok: true });
+      }
+      if (ruta === '/api/anfitriones') {
+        exigirDueno(usuario);
+        if (typeof cuerpo.puede !== 'boolean') throw new ErrorJuego('Mensaje no válido');
+        almacen.permitirAnfitrion(cuerpo.id, cuerpo.puede);
+        return responder(res, 200, { ok: true });
+      }
       if (enMesa) return ordenar(res, usuario, enMesa[1], enMesa[2], cuerpo);
       throw new ErrorJuego('No existe', 404);
     }
@@ -186,9 +182,11 @@ export function crearServidor({ almacen, origen, voz = null }) {
     if (ruta === '/api/noches') return responder(res, 200, almacen.noches(usuarioDe(req).id));
     if (ruta === '/api/yo') {
       const usuario = usuarioDe(req);
-      const abierta = mesa && !mesa.cerrada && mesa.vista(usuario.id);
-      const participa = abierta && (abierta.soyAnfitrion || abierta.yo !== 'sin asiento');
-      return responder(res, 200, { ...usuario, mesa: participa ? mesa.id : null, voz: Boolean(voz) });
+      return responder(res, 200, { ...usuario, mesas: salon.mesasDe(usuario.id), voz: Boolean(voz) });
+    }
+    if (ruta === '/api/anfitriones') {
+      exigirDueno(usuarioDe(req));
+      return responder(res, 200, almacen.cuentas());
     }
     if (enMesa?.[2] === 'eventos') return abrirEventos(res, usuarioDe(req), enMesa[1]);
     return servirArchivo(res, ruta);
@@ -206,9 +204,13 @@ export function crearServidor({ almacen, origen, voz = null }) {
   });
   const latido = setInterval(() => conexiones.latir(), LATIDO_MS);
 
+  const revision = setInterval(() => salon.cerrarAbandonadas(), REVISAR_MESAS_MS);
+  servidor.salon = salon;
+
   servidor.apagar = () => new Promise(listo => {
     clearInterval(latido);
-    mesa?.detener();
+    clearInterval(revision);
+    salon.detener();
     conexiones.cerrarTodas();
     servidor.close(listo);
     servidor.closeAllConnections();

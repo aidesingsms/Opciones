@@ -7,6 +7,7 @@ x-seguro: &seguro
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   cpus: "0.5"
+  cpu_shares: 256   # los bots de este servidor van primero
   logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
 services:
   poker:
@@ -34,10 +35,11 @@ services:
     command: ["--config", "/voz.yaml", "--node-ip", "${VOZ_IP:-2.25.89.216}"]
     environment:
       - "LIVEKIT_KEYS=poker: ${POKER_VOZ_CLAVE:-}"
-      - GOMEMLIMIT=200MiB
+      - GOMEMLIMIT=300MiB
     volumes:
       - ./voz.yaml:/voz.yaml:ro
-    mem_limit: 256m
+    cpus: "1.0"       # medido con 3 mesas y 27 personas: 61 % y 135 MB
+    mem_limit: 384m
     ports:
       - "127.0.0.1:7880:7880"            # señal: sale por nginx en /rtc
       - "2.25.89.216:7881:7881/tcp"      # audio, respaldo (Docker lo abre sin pasar por ufw)

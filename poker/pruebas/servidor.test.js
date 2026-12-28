@@ -88,7 +88,7 @@ test('cuerpo grande 413; JSON roto o que no es objeto 400', async () => {
   assert.equal((await post('/api/entrar', 'x'.repeat(5000))).status, 413);
   for (const c of ['{roto', 'null', '[]', '5', '']) assert.equal((await post('/api/entrar', c)).status, 400);
 });
-test('solo el anfitrión crea mesa, y solo una a la vez', async () => {
+test('solo el anfitrión crea mesa, y cada uno solo una a la vez', async () => {
   const ana = await entrar('Ana'), beto = await entrar('Beto');
   assert.equal((await post('/api/mesa', CONFIG, beto)).status, 403);
   const r = await post('/api/mesa', CONFIG, ana);
@@ -96,8 +96,8 @@ test('solo el anfitrión crea mesa, y solo una a la vez', async () => {
   assert.match(id, /^[\w-]{12}$/);
   assert.equal((await post('/api/mesa', CONFIG, ana)).status, 409);
   const yo = async c => (await fetch(`${base}/api/yo`, { headers: { cookie: c } })).json();
-  assert.equal((await yo(ana)).mesa, id);
-  assert.equal((await yo(beto)).mesa, null);
+  assert.deepEqual((await yo(ana)).mesas, [{ id, anfitrion: 'Ana', mia: true }]);
+  assert.deepEqual((await yo(beto)).mesas, []);
 });
 test('acción inválida: 400 y la mesa no cambia; turno viejo: 409', async () => {
   const { id, ana, va, ea } = await partida();
@@ -153,7 +153,7 @@ test('cerrar una mesa sin haber jugado no deja noche en el historial', async () 
   const { id } = await (await post('/api/mesa', CONFIG, ana)).json();
   assert.equal((await post(`/api/mesa/${id}/cerrar`, {}, ana)).status, 200);
   assert.deepEqual(await (await fetch(`${base}/api/noches`, { headers: { cookie: ana } })).json(), []);
-  assert.equal(almacen.mesaAbierta(), null);
+  assert.deepEqual(almacen.mesasAbiertas(), []);
 });
 test('más de 20 entradas por minuto desde una IP: 429, sin afectar a otra', async () => {
   // El cliente puede inventar el comienzo de X-Forwarded-For; solo cuenta el último valor, que pone Caddy.
@@ -272,5 +272,99 @@ test('mostrar solo acepta sí o no', async () => {
   const { id, ana, va, ea } = await partida();
   await post(`/api/mesa/${id}/actuar`, { turnoId: va.turnoId, accion: { tipo: 'retirarse' } }, ana);
   assert.equal((await post(`/api/mesa/${id}/mostrar`, { mostrar: 'x' }, ana)).status, 400);
+  ea.cerrar();
+});
+
+/** Entra, recibe el permiso por invitación y arma su mesa. */
+async function anfitrionInvitado(nombre, dueno) {
+  const cookie = await entrar(nombre);
+  const { token } = await (await post('/api/invitacion', {}, dueno)).json();
+  assert.equal((await post('/api/usar-invitacion', { token }, cookie)).status, 200);
+  return cookie;
+}
+const crearMesa = async cookie => (await (await post('/api/mesa', CONFIG, cookie)).json()).id;
+const yoDe = async cookie => (await fetch(`${base}/api/yo`, { headers: { cookie } })).json();
+
+test('solo el dueño invita y administra anfitriones', async () => {
+  const ana = await entrar('Ana'), beto = await anfitrionInvitado('Beto', ana);
+  assert.deepEqual([(await yoDe(ana)).esDueno, (await yoDe(beto)).esDueno, (await yoDe(beto)).esAnfitrion], [true, false, true]);
+  assert.equal((await post('/api/invitacion', {}, beto)).status, 403);
+  const lista = c => fetch(`${base}/api/anfitriones`, { headers: { cookie: c } });
+  assert.equal((await lista(beto)).status, 403);
+  const cuentas = await (await lista(ana)).json();
+  assert.deepEqual(Object.keys(cuentas[0]).toSorted(), ['esAnfitrion', 'esDueno', 'id', 'nombre']);
+  const { id } = cuentas.find(c => c.nombre === 'Beto');
+  assert.equal((await post('/api/anfitriones', { id, puede: false }, beto)).status, 403);
+  assert.equal((await post('/api/anfitriones', { id, puede: 'no' }, ana)).status, 400);
+  assert.equal((await post('/api/anfitriones', { id, puede: false }, ana)).status, 200);
+  assert.equal((await post('/api/mesa', CONFIG, beto)).status, 403);
+});
+test('dos mesas a la vez: cada una con su gente, y el dueño no ve ni manda en la ajena', async () => {
+  const ana = await entrar('Ana'), beto = await anfitrionInvitado('Beto', ana);
+  const deAna = await crearMesa(ana), deBeto = await crearMesa(beto);
+  assert.deepEqual((await yoDe(ana)).mesas.map(m => m.id), [deAna]);
+  for (const orden of ['empezar', 'pausar', 'cerrar', 'configurar']) assert.equal((await post(`/api/mesa/${deBeto}/${orden}`, CONFIG, ana)).status, 403);
+  const e = await escuchar(deBeto, ana);
+  const v = await e.hasta(() => true);
+  assert.deepEqual([v.yo, v.soyAnfitrion, v.jugadores, v.solicitudes], ['sin asiento', false, undefined, undefined]);
+  e.cerrar();
+  const caro = await entrar('Caro');
+  await post(`/api/mesa/${deBeto}/pedirAsiento`, {}, caro);
+  const ea = await escuchar(deAna, ana), eb = await escuchar(deBeto, beto);
+  assert.equal((await ea.hasta(() => true)).solicitudes.length, 0);
+  const { solicitudes } = await eb.hasta(x => x.solicitudes.length === 1);
+  await post(`/api/mesa/${deBeto}/aprobar`, { id: solicitudes[0].id }, beto);
+  assert.equal((await post(`/api/mesa/${deBeto}/empezar`, {}, beto)).status, 200);
+  await eb.hasta(x => x.mano);
+  assert.equal((await post(`/api/mesa/${deBeto}/cerrar`, {}, beto)).status, 200);
+  assert.deepEqual((await yoDe(ana)).mesas.map(m => m.id), [deAna]); // la otra sigue
+  ea.cerrar(); eb.cerrar();
+});
+test('cada persona se sienta en una sola mesa', async () => {
+  const ana = await entrar('Ana'), beto = await anfitrionInvitado('Beto', ana), caro = await entrar('Caro');
+  const deAna = await crearMesa(ana), deBeto = await crearMesa(beto);
+  assert.equal((await post(`/api/mesa/${deBeto}/pedirAsiento`, {}, ana)).status, 409);
+  // Caro pide en las dos; al aceptarla en una, la otra ya no puede sentarla.
+  for (const m of [deAna, deBeto]) assert.equal((await post(`/api/mesa/${m}/pedirAsiento`, {}, caro)).status, 200);
+  const { id } = await yoDe(caro);
+  assert.equal((await post(`/api/mesa/${deAna}/aprobar`, { id }, ana)).status, 200);
+  assert.equal((await post(`/api/mesa/${deBeto}/aprobar`, { id }, beto)).status, 409);
+  await post(`/api/mesa/${deAna}/irse`, {}, caro);
+  assert.equal((await post(`/api/mesa/${deBeto}/aprobar`, { id }, beto)).status, 200);
+  assert.deepEqual((await yoDe(caro)).mesas.map(m => m.id), [deBeto]);
+});
+test('quien está sentado en otra mesa no puede armar la suya hasta levantarse', async () => {
+  const ana = await entrar('Ana'), beto = await anfitrionInvitado('Beto', ana);
+  const deAna = await crearMesa(ana);
+  await post(`/api/mesa/${deAna}/pedirAsiento`, {}, beto);
+  await post(`/api/mesa/${deAna}/aprobar`, { id: (await yoDe(beto)).id }, ana);
+  assert.equal((await post('/api/mesa', CONFIG, beto)).status, 409);
+  await post(`/api/mesa/${deAna}/irse`, {}, beto);
+  assert.equal((await post('/api/mesa', CONFIG, beto)).status, 200);
+});
+test('máximo tres mesas abiertas; al cerrar una se libera el cupo', async () => {
+  const ana = await entrar('Ana');
+  const otros = [];
+  for (const n of ['Beto', 'Caro', 'Dani']) otros.push(await anfitrionInvitado(n, ana));
+  const id = await crearMesa(ana);
+  assert.equal((await post('/api/mesa', CONFIG, otros[0])).status, 200);
+  assert.equal((await post('/api/mesa', CONFIG, otros[1])).status, 200);
+  assert.equal((await post('/api/mesa', CONFIG, otros[2])).status, 409);
+  await post(`/api/mesa/${id}/cerrar`, {}, ana);
+  assert.equal((await post('/api/mesa', CONFIG, otros[2])).status, 200);
+});
+test('reiniciar conserva todas las mesas', async () => {
+  const ana = await entrar('Ana'), beto = await anfitrionInvitado('Beto', ana);
+  const ids = [await crearMesa(ana), await crearMesa(beto)];
+  await servidor.apagar(); await arrancar();
+  assert.deepEqual([(await yoDe(ana)).mesas[0].id, (await yoDe(beto)).mesas[0].id], ids);
+});
+test('una mesa olvidada 12 horas se cierra sola y guarda la noche; una activa no', async () => {
+  const { id, ana, ea } = await partida();
+  servidor.salon.cerrarAbandonadas(Date.now() + 11 * 3_600_000);
+  assert.equal((await yoDe(ana)).mesas[0].id, id);
+  servidor.salon.cerrarAbandonadas(Date.now() + 13 * 3_600_000);
+  assert.ok((await ea.hasta(v => v.cerrada)).tabla);
+  assert.equal((await (await fetch(`${base}/api/noches`, { headers: { cookie: ana } })).json()).length, 1);
   ea.cerrar();
 });

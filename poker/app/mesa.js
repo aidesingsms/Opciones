@@ -138,6 +138,8 @@ export class Mesa {
     this.#cambio();
   }
 
+  estaSentado(id) { return ['jugando', 'ausente'].includes(this.jugadores.get(id)?.estado); }
+
   cambiarAvatar(id, avatar) {
     const j = this.jugadores.get(id);
     const solicitud = this.solicitudes.get(id);

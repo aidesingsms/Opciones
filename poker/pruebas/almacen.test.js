@@ -48,7 +48,7 @@ test('nombre y PIN inválidos', () => {
 test('la sesión vence a los 30 días', () => {
   const a = nuevo();
   const { token, id } = a.entrar('Ana', '123456', 0);
-  assert.deepEqual(a.sesion(token, 30 * DIA - 1), { id, nombre: 'Ana', esAnfitrion: false, avatar: null });
+  assert.deepEqual(a.sesion(token, 30 * DIA - 1), { id, nombre: 'Ana', esAnfitrion: false, esDueno: false, avatar: null });
   assert.equal(a.sesion(token, 30 * DIA), null);
   assert.equal(a.sesion('otro'), null);
   assert.equal(a.sesion(undefined), null);
@@ -64,12 +64,12 @@ test('crear anfitrión: cuenta nueva o existente con PIN nuevo', () => {
 test('la mesa guardada se recupera idéntica hasta cerrar la noche', () => {
   const a = nuevo();
   const datos = { id: 'm1', jugadores: [{ id: 'x', fichas: 5 }] };
-  assert.equal(a.mesaAbierta(), null);
+  assert.deepEqual(a.mesasAbiertas(), []);
   a.guardarMesa({ id: 'm1', jugadores: [] });
   a.guardarMesa(datos);
-  assert.deepEqual(a.mesaAbierta(), datos);
+  assert.deepEqual(a.mesasAbiertas(), [datos]);
   a.cerrarNoche('m1', [{ id: 'x', nombre: 'X', neto: 0 }], 1000);
-  assert.equal(a.mesaAbierta(), null);
+  assert.deepEqual(a.mesasAbiertas(), []);
 });
 test('solo veo las noches en que jugué, la más reciente primero', () => {
   const a = nuevo();
@@ -97,4 +97,48 @@ test('una base anterior, sin avatares, se actualiza sin perder cuentas', () => {
   assert.equal(b.entrar('Ana', '123456').avatar, null);
   b.cerrar();
   rmSync(dir, { recursive: true });
+});
+test('el dueño es el primer anfitrión creado; los demás no', () => {
+  const a = nuevo();
+  a.entrar('Beto', '111111');
+  a.crearAnfitrion('Ana', '222222'); a.crearAnfitrion('Caro', '333333'); a.crearAnfitrion('Ana', '444444');
+  assert.deepEqual(['Ana', 'Caro'].map((n, i) => { const c = a.entrar(n, ['444444', '333333'][i]); return [c.esAnfitrion, c.esDueno]; }), [[true, true], [true, false]]);
+});
+test('una base anterior: el anfitrión que ya existía pasa a ser dueño', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'poker-')), ruta = join(dir, 'p.db');
+  const a = abrirAlmacen(ruta);
+  a.entrar('Beto', '111111'); a.crearAnfitrion('Ana', '222222'); a.cerrar();
+  const db = new DatabaseSync(ruta); db.exec('ALTER TABLE cuentas DROP COLUMN dueno'); db.close();
+  const b = abrirAlmacen(ruta);
+  assert.deepEqual(b.cuentas().map(c => [c.nombre, c.esAnfitrion, c.esDueno]), [['Ana', true, true], ['Beto', false, false]]);
+  b.cerrar(); rmSync(dir, { recursive: true });
+});
+test('invitación de anfitrión: un solo uso y vence a los 7 días', () => {
+  const a = nuevo();
+  const [beto, caro] = ['Beto', 'Caro'].map(n => a.entrar(n, '111111'));
+  const t = a.invitarAnfitrion(0);
+  assert.throws(() => a.usarInvitacion('falsa', beto.id, 0), /no sirve/);
+  assert.throws(() => a.usarInvitacion(t, beto.id, 7 * DIA), /no sirve/);
+  a.usarInvitacion(t, beto.id, 7 * DIA - 1);
+  assert.equal(a.sesion(beto.token).esAnfitrion, true);
+  assert.throws(() => a.usarInvitacion(t, caro.id, 1), /no sirve/);
+  assert.equal(a.sesion(caro.token).esAnfitrion, false);
+});
+test('quien ya es anfitrión no gasta la invitación', () => {
+  const a = nuevo();
+  a.crearAnfitrion('Ana', '111111');
+  const ana = a.entrar('Ana', '111111'), beto = a.entrar('Beto', '111111');
+  const t = a.invitarAnfitrion();
+  a.usarInvitacion(t, ana.id);
+  a.usarInvitacion(t, beto.id);
+  assert.equal(a.sesion(beto.token).esAnfitrion, true);
+});
+test('dar y quitar el permiso; el dueño no se lo puede quitar', () => {
+  const a = nuevo();
+  a.crearAnfitrion('Ana', '111111');
+  const ana = a.entrar('Ana', '111111'), beto = a.entrar('Beto', '111111');
+  a.permitirAnfitrion(beto.id, true); assert.equal(a.sesion(beto.token).esAnfitrion, true);
+  a.permitirAnfitrion(beto.id, false); assert.equal(a.sesion(beto.token).esAnfitrion, false);
+  assert.throws(() => a.permitirAnfitrion(ana.id, false), /dueño/);
+  assert.throws(() => a.permitirAnfitrion('nadie', true), /no existe/);
 });

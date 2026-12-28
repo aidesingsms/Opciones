@@ -8,6 +8,7 @@ const BLOQUEO_MS = 15 * 60_000;
 export const SESION_MS = 30 * 86_400_000;
 const MAX_NOCHES = 100;
 const AVATARES = 12;
+const INVITACION_MS = 7 * 86_400_000;
 
 const ESQUEMA = `
   PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;
@@ -17,6 +18,7 @@ const ESQUEMA = `
   CREATE TABLE IF NOT EXISTS sesiones (token TEXT PRIMARY KEY, cuenta TEXT NOT NULL, vence INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS mesas (id TEXT PRIMARY KEY, datos TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS noches (mesa TEXT PRIMARY KEY, fecha INTEGER NOT NULL, tabla TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS invitaciones (token TEXT PRIMARY KEY, vence INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS noche_jugador (mesa TEXT NOT NULL, cuenta TEXT NOT NULL, PRIMARY KEY (cuenta, mesa));
 `;
 
@@ -33,11 +35,18 @@ function validarPin(pin) {
   return pin;
 }
 
+const papel = c => ({ esAnfitrion: Boolean(c.anfitrion), esDueno: Boolean(c.dueno) });
+
 export function abrirAlmacen(ruta) {
   const db = new DatabaseSync(ruta);
   db.exec(ESQUEMA);
   const columnas = db.prepare('PRAGMA table_info(cuentas)').all().map(c => c.name);
   if (!columnas.includes('avatar')) db.exec('ALTER TABLE cuentas ADD COLUMN avatar INTEGER');
+  if (!columnas.includes('dueno')) db.exec('ALTER TABLE cuentas ADD COLUMN dueno INTEGER NOT NULL DEFAULT 0');
+  // El dueño es el primer anfitrión: el único que decide quién más puede armar mesas.
+  const fijarDueno = db.prepare(`UPDATE cuentas SET dueno = 1 WHERE NOT EXISTS (SELECT 1 FROM cuentas WHERE dueno = 1)
+    AND rowid = (SELECT MIN(rowid) FROM cuentas WHERE anfitrion = 1)`);
+  fijarDueno.run();
   const q = {
     cuenta: db.prepare('SELECT * FROM cuentas WHERE clave = ?'),
     crear: db.prepare('INSERT INTO cuentas (id, clave, nombre, sal, pin, anfitrion) VALUES (?, ?, ?, ?, ?, ?)'),
@@ -46,11 +55,17 @@ export function abrirAlmacen(ruta) {
     abrirSesion: db.prepare('INSERT INTO sesiones (token, cuenta, vence) VALUES (?, ?, ?)'),
     limpiarSesiones: db.prepare('DELETE FROM sesiones WHERE vence <= ?'),
     borrarSesiones: db.prepare('DELETE FROM sesiones WHERE cuenta = ?'),
-    sesion: db.prepare(`SELECT c.id, c.nombre, c.anfitrion, c.avatar FROM sesiones s JOIN cuentas c ON c.id = s.cuenta
+    sesion: db.prepare(`SELECT c.id, c.nombre, c.anfitrion, c.dueno, c.avatar FROM sesiones s JOIN cuentas c ON c.id = s.cuenta
       WHERE s.token = ? AND s.vence > ?`),
     avatar: db.prepare('UPDATE cuentas SET avatar = ? WHERE id = ?'),
+    cuentas: db.prepare('SELECT id, nombre, anfitrion, dueno FROM cuentas ORDER BY dueno DESC, anfitrion DESC, clave'),
+    porId: db.prepare('SELECT id, anfitrion, dueno FROM cuentas WHERE id = ?'),
+    permitir: db.prepare('UPDATE cuentas SET anfitrion = ? WHERE id = ?'),
+    invitar: db.prepare('INSERT INTO invitaciones (token, vence) VALUES (?, ?)'),
+    gastar: db.prepare('DELETE FROM invitaciones WHERE token = ? AND vence > ?'),
+    limpiarInvitaciones: db.prepare('DELETE FROM invitaciones WHERE vence <= ?'),
     guardarMesa: db.prepare('INSERT INTO mesas (id, datos) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET datos = excluded.datos'),
-    mesa: db.prepare('SELECT datos FROM mesas LIMIT 1'),
+    mesa: db.prepare('SELECT datos FROM mesas ORDER BY rowid'),
     borrarMesa: db.prepare('DELETE FROM mesas WHERE id = ?'),
     noche: db.prepare('INSERT INTO noches (mesa, fecha, tabla) VALUES (?, ?, ?)'),
     nocheJugador: db.prepare('INSERT INTO noche_jugador (mesa, cuenta) VALUES (?, ?)'),
@@ -85,31 +100,50 @@ export function abrirAlmacen(ruta) {
       const token = randomBytes(32).toString('base64url');
       q.limpiarSesiones.run(ahora);
       q.abrirSesion.run(resumen(token), c.id, ahora + SESION_MS);
-      return { id: c.id, nombre: c.nombre, esAnfitrion: Boolean(c.anfitrion), avatar: c.avatar, token };
+      return { id: c.id, nombre: c.nombre, ...papel(c), avatar: c.avatar, token };
     },
     sesion(token, ahora = Date.now()) {
       const c = token ? q.sesion.get(resumen(token), ahora) : null;
-      return c ? { id: c.id, nombre: c.nombre, esAnfitrion: Boolean(c.anfitrion), avatar: c.avatar } : null;
+      return c ? { id: c.id, nombre: c.nombre, ...papel(c), avatar: c.avatar } : null;
     },
     /** Crea la cuenta del anfitrión; si el nombre ya existe, le cambia el PIN y cierra sus sesiones. */
     crearAnfitrion(nombre, pin) {
       const limpio = validarNombre(nombre);
       validarPin(pin);
       const c = q.cuenta.get(limpio.toLowerCase());
-      if (!c) { crearCuenta(limpio, pin, true); return; }
+      if (!c) { crearCuenta(limpio, pin, true); fijarDueno.run(); return; }
       const sal = randomBytes(16);
       q.ascender.run(sal, cifrar(pin, sal), c.id);
       q.borrarSesiones.run(c.id);
+      fijarDueno.run();
+    },
+    cuentas() { return q.cuentas.all().map(c => ({ id: c.id, nombre: c.nombre, ...papel(c) })); },
+    permitirAnfitrion(id, puede) {
+      const c = q.porId.get(String(id));
+      if (!c) throw new ErrorJuego('Esa cuenta no existe');
+      if (c.dueno) throw new ErrorJuego('El dueño siempre es anfitrión');
+      q.permitir.run(puede ? 1 : 0, c.id);
+    },
+    /** Enlace de un solo uso para que un amigo quede como anfitrión. */
+    invitarAnfitrion(ahora = Date.now()) {
+      const token = randomBytes(24).toString('base64url');
+      q.limpiarInvitaciones.run(ahora);
+      q.invitar.run(resumen(token), ahora + INVITACION_MS);
+      return token;
+    },
+    usarInvitacion(token, cuentaId, ahora = Date.now()) {
+      if (q.porId.get(cuentaId)?.anfitrion) return; // ya lo es: no se gasta
+      if (typeof token !== 'string' || q.gastar.run(resumen(token), ahora).changes === 0) {
+        throw new ErrorJuego('Esa invitación no sirve: ya se usó o venció. Pide otra');
+      }
+      q.permitir.run(1, cuentaId);
     },
     elegirAvatar(cuenta, avatar) {
       if (!Number.isInteger(avatar) || avatar < 0 || avatar >= AVATARES) throw new ErrorJuego('Ese avatar no existe');
       q.avatar.run(avatar, cuenta);
     },
     guardarMesa(datos) { q.guardarMesa.run(datos.id, JSON.stringify(datos)); },
-    mesaAbierta() {
-      const fila = q.mesa.get();
-      return fila ? JSON.parse(fila.datos) : null;
-    },
+    mesasAbiertas() { return q.mesa.all().map(f => JSON.parse(f.datos)); },
     cerrarNoche(mesaId, tabla, fecha = Date.now()) {
       db.exec('BEGIN');
       try {
