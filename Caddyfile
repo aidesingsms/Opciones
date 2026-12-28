@@ -76,23 +76,3 @@ callput.aidesing.com {
 	}
 	reverse_proxy comunidad:8700
 }
-
-# Poker entre amigos (servicio aparte; entra cada quien con nombre y PIN, el anfitrión aprueba)
-poker.aidesing.com {
-	encode gzip
-	header {
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
-		Referrer-Policy "same-origin"
-		-Server
-	}
-	# TEMPORAL (27-dic-2026): el poker vive en 2.25.89.216; reenvía a quien recuerde la IP vieja. Quitar el bloque el 28-dic.
-	reverse_proxy https://2.25.89.216 {
-		header_up Host poker.aidesing.com
-		transport http {
-			tls_server_name poker.aidesing.com
-		}
-		flush_interval -1
-	}
-}
