@@ -31,8 +31,10 @@ test('gana la mejor mano y se muestran las cartas', () => {
   // Reparto con dos: B, A, B, A. A lleva ases, B lleva 7-2.
   const m = jugar(con([1000, 1000], '7s As 2d Ah 3c Kd Qd 9h 4c 8c 5d Js'), ['A', 'subir', 1000], ['B', 'igualar']);
   assert.deepEqual([de(m, 'A').fichas, de(m, 'B').fichas], [2000, 0]);
-  assert.deepEqual(m.resultado.botes, [{ monto: 2000, ganadores: ['A'], nombre: 'Pareja' }]);
+  assert.deepEqual(m.resultado.botes, [{ monto: 2000, ganadores: ['A'], nombre: 'Pareja', detalle: 'Pareja de A' }]);
   assert.deepEqual(m.resultado.mostradas.toSorted(), ['A', 'B']);
+  assert.deepEqual(Object.keys(m.resultado.mejores), ['A']);
+  assert.ok(m.resultado.mejores.A.includes('As') && m.resultado.mejores.A.includes('Ah') && m.resultado.mejores.A.length === 5);
 });
 test('empate con ficha sobrante: va al primero a la izquierda del botón', () => {
   // Escalera real en la mesa; A abandona dejando 5: bote de 25 entre B y C.
@@ -42,11 +44,11 @@ test('empate con ficha sobrante: va al primero a la izquierda del botón', () =>
   m = abandonar(m, 'A');
   for (let i = 0; i < 3; i++) m = jugar(m, ['B', 'pasar'], ['C', 'pasar']);
   assert.deepEqual([de(m, 'B').fichas, de(m, 'C').fichas], [1003, 1002]);
-  assert.deepEqual(m.resultado.botes, [{ monto: 25, ganadores: ['B', 'C'], nombre: 'Escalera de color' }]);
+  assert.deepEqual(m.resultado.botes, [{ monto: 25, ganadores: ['B', 'C'], nombre: 'Escalera de color', detalle: 'Escalera real' }]);
 });
 test('si todos se retiran, el ganador no muestra', () => {
   const m = jugar(mano(1000, 1000, 1000), ['A', 'retirarse'], ['B', 'retirarse']);
-  assert.deepEqual(m.resultado, { botes: [{ monto: 10, ganadores: ['C'], nombre: null }], mostradas: [] });
+  assert.deepEqual(m.resultado, { botes: [{ monto: 10, ganadores: ['C'], nombre: null, detalle: null }], mostradas: [], mejores: {} });
   assert.equal(de(m, 'C').fichas, 1005);
 });
 

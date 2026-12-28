@@ -50,20 +50,53 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
   position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
   background: var(--oro); color: var(--oro-tinta); font-size: 12px; line-height: 18px;
 }
+/* Paño: trama de tela, luz al centro y borde de madera acolchado */
 .pano {
-  flex: 1; min-height: 0; position: relative; margin: 0 8px; border-radius: 110px; border: 6px solid var(--pano-borde);
-  background: radial-gradient(ellipse at 50% 45%, #1b6a5b, var(--pano) 60%, #0f443a);
+  flex: 1; min-height: 0; position: relative; margin: 12px 8px 0; border-radius: 120px; border: 13px solid transparent;
+  background:
+    repeating-linear-gradient(45deg, #ffffff09 0 1px, transparent 1px 3px) padding-box,
+    repeating-linear-gradient(-45deg, #00000012 0 1px, transparent 1px 3px) padding-box,
+    radial-gradient(ellipse at 50% 40%, #23836c 0%, #17604f 45%, #0c3c32 100%) padding-box,
+    repeating-linear-gradient(92deg, #ffffff08 0 2px, transparent 2px 9px) border-box,
+    linear-gradient(160deg, #8a5630, #5a341a 35%, #7a4826 60%, #3f2411) border-box;
+  box-shadow: 0 0 0 2px #1d0f06, inset 0 0 0 3px #1a0d05, inset 0 6px 22px #000a, 0 8px 20px #0009;
 }
-.asiento {
-  position: absolute; transform: translate(-50%, -50%); width: 80px; padding: 4px; border-radius: 12px;
-  background: #0a211ddd; border: 2px solid transparent; text-align: center; font-size: 13px; line-height: 1.25;
-}
+.pano::before { content: ''; position: absolute; inset: 11%; border: 2px solid #f1c87340; border-radius: inherit; pointer-events: none; }
+.dealer { position: absolute; left: 50%; top: -20px; width: 72px; transform: translateX(-50%); filter: drop-shadow(0 3px 3px #0007); }
+.repartiendo .brazo { animation: repartir .28s ease-in-out infinite alternate; }
+.repartiendo .derecho { animation-delay: .14s; }
+@keyframes repartir { to { transform: translateY(-5px); } }
+
+.asiento { position: absolute; transform: translate(-50%, -50%); width: 80px; text-align: center; font-size: 13px; line-height: 1.2; }
+.figura { display: flex; align-items: flex-end; justify-content: center; height: 46px; }
+.avatar { display: block; width: 44px; height: 44px; flex: none; filter: drop-shadow(0 2px 2px #0008); }
+.asiento .cartas { display: flex; margin-left: -4px; }
+.asiento .cartas .carta + .carta { margin-left: -8px; transform: rotate(6deg); }
+.asiento .cartas .carta { box-shadow: 0 1px 3px #0009; }
+.placa { position: relative; padding: 2px 4px 3px; border-radius: 9px; background: #071714e8; border: 1.5px solid #ffffff1f; }
 .asiento .nombre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-.asiento .fichas { color: var(--oro); font-variant-numeric: tabular-nums; }
-.asiento .detalle { font-size: 12px; color: var(--suave); min-height: 15px; white-space: nowrap; }
-.asiento .cartas { display: flex; justify-content: center; gap: 2px; height: 32px; }
-.asiento.turno { border-color: var(--oro); }
-.asiento.apagado { opacity: .55; }
+.asiento .fichas { color: var(--oro); font-weight: 600; font-variant-numeric: tabular-nums; }
+.asiento .detalle { height: 15px; font-size: 12px; color: var(--texto); white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.asiento.turno .placa { border-color: var(--oro); box-shadow: 0 0 10px #f1c87390; }
+.asiento.hablando { box-shadow: none; } .asiento.hablando .placa { box-shadow: 0 0 0 3px #7fe3a0; }
+.asiento.apagado .figura, .asiento.apagado .placa { opacity: .5; }
+.asiento.ganador .placa { background: var(--oro); } .asiento.ganador .nombre, .asiento.ganador .fichas { color: var(--oro-tinta); }
+.carta.gana { box-shadow: 0 0 0 2px var(--oro), 0 0 12px 2px #f1c873; transform: translateY(-5px); }
+.asiento .cartas .carta.gana { transform: translateY(-3px); }
+.carta.opaca { filter: brightness(.5); }
+.letrero {
+  display: grid; justify-items: center; gap: 6px; max-width: var(--ancho-letrero, 176px); margin: 6px auto 0; padding: 8px 10px; border-radius: 12px;
+  background: #071714f0; border: 1.5px solid var(--oro); color: var(--oro); font-size: 14px; line-height: 1.25; text-wrap: balance; animation: subir .3s ease-out;
+}
+.cartas-ganador { display: flex; gap: 10px; } .cartas-ganador > div { display: flex; gap: 4px; }
+.cartas-ganador .carta { width: 34px; height: 46px; font-size: 18px; border-radius: 6px; } .cartas-ganador .carta.gana { transform: none; }
+.cartas-ganador .carta.diez { font-size: 14px; }
+.carta-volando { position: fixed; left: 0; top: 0; z-index: 6; opacity: 0; pointer-events: none; }
+.mi-avatar { width: 52px; min-height: 52px; padding: 2px; border: 0; background: none; } .mi-avatar .avatar { width: 48px; height: 48px; }
+.avatares { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.avatares button { display: grid; place-items: center; min-height: 72px; padding: 4px; } .avatares .avatar { width: 60px; height: 60px; }
+.avatares [aria-pressed=true] { border: 2px solid var(--oro); }
+.cantidades { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cantidades button { font-size: 20px; min-height: 60px; }
 .boton {
   position: absolute; top: -8px; left: -8px; width: 20px; height: 20px; border-radius: 50%; background: var(--texto);
   color: #111; font-size: 12px; font-weight: 700; line-height: 20px;
@@ -76,7 +109,7 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 .carta.h { color: #c8231c; } .carta.d { color: #1c5fc8; } .carta.c { color: #1d7a3a; }
 .carta.tapada { background: repeating-linear-gradient(45deg, #7c2f2a 0 4px, #94403a 4px 8px); border: 2px solid #fbf9f2; }
 .carta.vacia { background: #0002; border: 1px dashed #ffffff30; }
-.centro { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: max-content; text-align: center; }
+.centro { position: absolute; left: 50%; top: 27%; transform: translateX(-50%); width: max-content; text-align: center; }
 #comunes { display: flex; gap: 3px; width: max-content; margin: 0 auto; }
 #comunes .carta { width: 34px; height: 48px; font-size: 18px; border-radius: 6px; }
 #comunes .diez { font-size: 15px; }
@@ -123,6 +156,7 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 #bandeja { padding: 0 16px; }
 .puestas { display: flex; align-items: center; justify-content: center; gap: 5px; height: 44px; }
 .puestas strong { margin-left: 8px; color: var(--oro); font-size: 18px; font-variant-numeric: tabular-nums; }
+.rapido { flex: 1 1 auto; white-space: nowrap; min-height: 42px; padding: 0 6px; border-radius: 21px; font-size: 14px; } .rapido small { margin-left: 5px; color: var(--oro); font-size: 13px; font-weight: 600; }
 .pista { color: var(--suave); font-size: 14px; }
 .montones { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 10px; }
 .atajo { width: 48px; padding: 0; font-size: 14px; }
@@ -152,17 +186,48 @@ dialog button.principal { background: var(--oro); }
 }
 @media (max-height: 700px) {
   .yo { min-height: 60px; padding-block: 2px; }
-  .puestas { height: 34px; } .ficha.chica { width: 30px; height: 30px; border-width: 3px; font-size: 10px; }
+  .puestas { height: 36px; } .rapido { min-height: 36px; } .ficha.chica { width: 30px; height: 30px; border-width: 3px; font-size: 10px; }
   .ficha { width: 44px; height: 44px; font-size: 13px; } .montones { padding: 2px 2px 8px; }
   #acciones { padding-top: 4px; padding-bottom: 6px; min-height: 58px; }
   #mis-cartas .carta { width: 38px; height: 52px; font-size: 20px; }
-  .asiento { font-size: 12px; padding: 2px; } .asiento .cartas, .asiento .carta { height: 26px; }
+  .asiento { font-size: 12px; line-height: 1.12; } .figura { height: 34px; } .avatar { width: 34px; height: 34px; } .asiento .carta { width: 21px; height: 27px; font-size: 11px; }
+  .asiento .detalle { height: 12px; font-size: 11px; line-height: 12px; } .placa { padding: 1px 3px 2px; } .dealer { width: 58px; top: -18px; }
+  .mi-avatar { width: 44px; min-height: 44px; } .mi-avatar .avatar { width: 42px; height: 42px; }
+  .letrero { padding: 5px 8px; gap: 4px; font-size: 13px; } .cartas-ganador .carta { width: 28px; height: 38px; font-size: 15px; }
   #comunes .carta { width: 32px; height: 44px; }
 }
 @media (max-width: 379px) { .asiento { width: 74px; } #comunes .carta { width: 30px; height: 42px; font-size: 16px; } }
 @media (min-width: 700px) {
-  .asiento { width: 120px; } #comunes .carta { width: 52px; height: 72px; font-size: 26px; } #comunes .diez { font-size: 22px; } .pano { border-radius: 200px; }
+  #comunes .carta { width: 52px; height: 72px; font-size: 26px; } #comunes .diez { font-size: 22px; } .pano { border-radius: 200px; --ancho-letrero: 320px; }
   dialog { margin: auto; border-radius: 20px; }
   .montones { justify-content: center; gap: 28px; }
 }
-@media (prefers-reduced-motion: reduce) { .reaccion { animation: none; } }
+@media (min-width: 700px) and (min-height: 701px) {
+  .asiento { width: 110px; } .figura { height: 48px; } .avatar { width: 48px; height: 48px; } .dealer { width: 120px; top: -34px; } .pano { margin-top: 28px; }
+}
+/* Pocos jugadores: personas más grandes y las cartas comunes más abajo */
+.amplio .asiento { width: 104px; font-size: 14px; } .amplio .figura { height: 66px; } .amplio .avatar { width: 62px; height: 62px; }
+.amplio .asiento .carta { width: 28px; height: 38px; font-size: 15px; } .amplio .asiento .carta.diez { font-size: 13px; }
+.amplio .centro { top: 38%; } .amplio .dealer { width: 80px; top: -22px; }
+@media (max-height: 700px) { .amplio .asiento { width: 92px; } .amplio .figura { height: 50px; } .amplio .avatar { width: 48px; height: 48px; } .amplio .dealer { width: 76px; } }
+/* Teléfono acostado: la mesa ocupa todo el alto y los controles van a la derecha */
+@media (orientation: landscape) and (max-height: 520px) {
+  .partida {
+    display: grid; grid-template: auto auto auto auto 1fr / minmax(0, 1fr) 272px; max-width: none;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .partida > * { grid-column: 2; }
+  .partida > .pano { grid-column: 1; grid-row: 1 / -1; margin: 18px 0 8px 8px; border-radius: 150px; --ancho-letrero: 230px; }
+  .barra { padding-left: 10px; } .barra .ancho { font-size: 12px; padding: 0 6px; }
+  .yo, #bandeja { padding-inline: 10px; } .yo { gap: 8px; min-height: 56px; }
+  #mensaje { padding: 0 8px; font-size: 14px; }
+  .puestas { gap: 4px; } .rapido { font-size: 12px; padding: 0 4px; } .rapido small { font-size: 12px; margin-left: 3px; }
+  .montones { gap: 4px; justify-content: space-between; } .ficha { width: 38px; height: 38px; font-size: 12px; border-width: 4px; } .ficha small { right: -7px; font-size: 11px; padding: 0 4px; }
+  .atajo { width: 38px; min-height: 40px; font-size: 12px; }
+  #acciones { align-self: end; padding-inline: 8px; } .botones { gap: 6px; } .botones button { font-size: 14px; }
+  .centro, .amplio .centro { top: 24%; } .amplio .centro { top: 34%; } #comunes .carta { width: 42px; height: 58px; font-size: 22px; } #comunes .diez { font-size: 18px; }
+  .cartas-ganador .carta { width: 30px; height: 40px; }
+  dialog { max-height: 94dvh; margin: auto; border-radius: 20px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) { .asiento { width: 74px; } #comunes .carta { width: 34px; height: 47px; font-size: 18px; } #comunes .diez { font-size: 15px; } .pano { --ancho-letrero: 190px; } }
+@media (prefers-reduced-motion: reduce) { .reaccion, .letrero, .repartiendo .brazo { animation: none; } }

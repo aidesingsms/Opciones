@@ -1,11 +1,14 @@
 // La mesa: asientos, botón, reloj, pausa, recompras y lo que puede ver cada quien.
 import { randomUUID } from 'node:crypto';
 import { crearMazo, barajar } from './cartas.js';
+import { evaluar } from './evaluador.js';
 import { iniciarMano, actuar, accionesLegales, abandonar, desdeIzquierda } from './mano.js';
 import { ErrorJuego } from './errores.js';
 
 const TURNO_MS = 30_000;
-const ENTRE_MANOS_MS = 5_000;
+const REANUDAR_MS = 5_000;       // al volver de una pausa o de una espera
+const PAUSA_SEGUNDOS = 10;       // para ver quién ganó, si la mesa no dice otra cosa
+const PAUSA_MIN = 3, PAUSA_MAX = 60;
 const REACCION_MS = 4_000;
 const MAX_ASIENTOS = 9;
 const MAX_SOLICITUDES = 20;
@@ -15,13 +18,14 @@ const FALLOS_PARA_AUSENTE = 2;
 export const REACCIONES = ['👍', '😂', '😮', '😡', '🔥', '👏', '💸', '🃏'];
 
 /** Montos en unidades de $0.50. Hace falta una entrada por mano (ante) o ciegas. */
-function validarConfig({ fichas, ante = 0, chica, grande, recompras } = {}) {
-  const enteros = [fichas, ante, chica, grande].every(Number.isInteger);
+function validarConfig({ fichas, ante = 0, chica, grande, recompras, pausa = PAUSA_SEGUNDOS } = {}) {
+  const enteros = [fichas, ante, chica, grande, pausa].every(Number.isInteger);
   const porMano = ante + grande;
   if (!enteros || ante < 0 || chica < 0 || grande < chica || porMano < 1 || fichas < porMano * 2 || fichas > MAX_FICHAS || typeof recompras !== 'boolean') {
     throw new ErrorJuego('Revisa la entrada y las ciegas');
   }
-  return { fichas, ante, chica, grande, recompras };
+  if (pausa < PAUSA_MIN || pausa > PAUSA_MAX) throw new ErrorJuego(`La pausa va de ${PAUSA_MIN} a ${PAUSA_MAX} segundos`);
+  return { fichas, ante, chica, grande, recompras, pausa };
 }
 
 export class Mesa {
@@ -42,7 +46,7 @@ export class Mesa {
     this.numero = 0;
     this.iniciada = this.pausada = this.cerrada = false;
     this.tabla = null;
-    this.#sentar(anfitrion.id, anfitrion.nombre);
+    this.#sentar(anfitrion.id, anfitrion.nombre, anfitrion.avatar);
   }
 
   static restaurar(datos, opciones = {}) {
@@ -67,14 +71,14 @@ export class Mesa {
   }
 
   // ---------- asientos ----------
-  pedirAsiento(id, nombre) {
+  pedirAsiento(id, nombre, avatar = null) {
     this.#exigirAbierta();
     const j = this.jugadores.get(id);
     if (j && j.estado !== 'fuera') throw new ErrorJuego('Ya estás en la mesa');
-    if (id === this.anfitrion.id) this.#sentar(id, nombre);
+    if (id === this.anfitrion.id) this.#sentar(id, nombre, avatar);
     else {
       if (!this.solicitudes.has(id) && this.solicitudes.size >= MAX_SOLICITUDES) throw new ErrorJuego('Hay demasiadas solicitudes');
-      this.solicitudes.set(id, nombre);
+      this.solicitudes.set(id, { nombre, avatar });
     }
     this.#cambio();
   }
@@ -82,7 +86,8 @@ export class Mesa {
   aprobar(por, id) {
     this.#exigirAnfitrion(por);
     if (!this.solicitudes.has(id)) throw new ErrorJuego('Esa solicitud ya no está');
-    this.#sentar(id, this.solicitudes.get(id));
+    const { nombre, avatar } = this.solicitudes.get(id);
+    this.#sentar(id, nombre, avatar);
     this.solicitudes.delete(id);
     this.#programarMano();
     this.#cambio();
@@ -99,7 +104,7 @@ export class Mesa {
     for (const j of this.jugadores.values()) if (j.estado === 'fuera') j.asiento = null;
   }
 
-  #sentar(id, nombre) {
+  #sentar(id, nombre, avatar = null) {
     if (!this.#manoActiva()) this.#liberarAsientos();
     const previo = this.jugadores.get(id);
     let asiento = previo?.asiento ?? null;
@@ -109,7 +114,7 @@ export class Mesa {
       if (asiento === null) throw new ErrorJuego('La mesa está llena');
     }
     const { fichas } = this.config;
-    this.jugadores.set(id, { fichas, comprado: fichas, ...previo, id, nombre, asiento, estado: 'jugando', fallos: 0 });
+    this.jugadores.set(id, { fichas, comprado: fichas, ...previo, id, nombre, avatar, asiento, estado: 'jugando', fallos: 0 });
   }
 
   irse(id) {
@@ -133,13 +138,20 @@ export class Mesa {
     this.#cambio();
   }
 
+  cambiarAvatar(id, avatar) {
+    const j = this.jugadores.get(id);
+    const solicitud = this.solicitudes.get(id);
+    if (j) j.avatar = avatar;
+    if (solicitud) solicitud.avatar = avatar;
+    if ((j || solicitud) && !this.cerrada) this.#cambio();
+  }
+
   // Recompra de un jugador (`recompra`): 'decidir' = quedó sin fichas y la mesa espera;
   // 'pedida' = la pidió sin frenar el juego; 'aprobada' = se aplica al terminar su mano.
   pedirRecompra(id) {
     const j = this.#sentado(id);
     if (!this.config.recompras) throw new ErrorJuego('Las recompras están desactivadas');
     if (j.recompra) throw new ErrorJuego('Ya la pediste: falta que el anfitrión la autorice');
-    if (j.fichas >= this.config.fichas) throw new ErrorJuego('Ya tienes tus fichas completas');
     j.recompra = 'pedida';
     this.#cambio();
   }
@@ -151,9 +163,11 @@ export class Mesa {
     this.#cambio();
   }
 
-  autorizarRecompra(por, id) {
+  /** El anfitrión decide cuánto: se suma a lo que el jugador tenga. */
+  autorizarRecompra(por, id, monto = this.config.fichas) {
     const j = this.#conRecompra(por, id);
-    j.recompra = 'aprobada';
+    if (!Number.isInteger(monto) || monto < 1 || monto > MAX_FICHAS) throw new ErrorJuego('Esa cantidad no es válida');
+    Object.assign(j, { recompra: 'aprobada', montoRecompra: monto });
     if (!this.#enManoActiva(id)) this.#aplicarRecompra(j);
     this.#programarMano();
     this.#cambio();
@@ -173,8 +187,8 @@ export class Mesa {
   }
 
   #aplicarRecompra(j) {
-    const falta = Math.max(0, this.config.fichas - j.fichas);
-    Object.assign(j, { fichas: j.fichas + falta, comprado: j.comprado + falta, recompra: null });
+    const monto = j.montoRecompra;
+    Object.assign(j, { fichas: j.fichas + monto, comprado: j.comprado + monto, recompra: null, montoRecompra: 0 });
   }
 
   // ---------- anfitrión ----------
@@ -243,6 +257,25 @@ export class Mesa {
     this.#cambio();
   }
 
+  /** Todos se retiraron: el ganador decide si enseña sus cartas. */
+  mostrar(id, mostrar) {
+    this.#sentado(id);
+    if (typeof mostrar !== 'boolean') throw new ErrorJuego('Elige mostrar o no mostrar');
+    if (!this.#puedeMostrar(id)) throw new ErrorJuego('Ahora no hay cartas que mostrar');
+    const { resultado, comunes, jugadores } = this.mano;
+    const { cartas } = jugadores.find(j => j.id === id);
+    const mano = mostrar && comunes.length >= 3 ? evaluar([...cartas, ...comunes]) : null;
+    this.mano = { ...this.mano, resultado: {
+      ...resultado, decidido: true, mostradas: mostrar ? [id] : [], mejores: mano ? { [id]: mano.cartas } : {},
+      botes: resultado.botes.map(b => ({ ...b, nombre: mano?.nombre ?? null, detalle: mano?.detalle ?? null })),
+    } };
+    this.#cambio();
+  }
+  #puedeMostrar(id) {
+    const r = this.mano?.resultado;
+    return Boolean(r) && !r.decidido && r.mostradas.length === 0 && r.botes.some(b => b.ganadores.includes(id));
+  }
+
   reaccionar(id, emoji) {
     this.#sentado(id);
     if (!REACCIONES.includes(emoji)) throw new ErrorJuego('Esa reacción no existe');
@@ -303,15 +336,15 @@ export class Mesa {
     // Quien se fue todo dentro sigue a la vista hasta la mano siguiente: sus cartas deciden el bote.
     const { mostradas } = this.mano.resultado;
     for (const j of this.jugadores.values()) if (j.estado === 'fuera' && !mostradas.includes(j.id)) j.asiento = null;
-    this.#programarMano();
+    this.#programarMano(this.config.pausa * 1000);
   }
 
-  #programarMano() {
+  #programarMano(espera = REANUDAR_MS) {
     const listo = this.iniciada && !this.pausada && !this.#manoActiva()
       && this.#esperandoRecompra().length === 0 && this.#disponibles().length >= 2;
     if (!listo || (this.#esperandoMano && this.#temporizador)) return;
     this.#esperandoMano = true;
-    this.#ponerReloj(ENTRE_MANOS_MS, () => { this.#nuevaMano(); this.#cambio(); });
+    this.#ponerReloj(espera, () => { this.#nuevaMano(); this.#cambio(); });
   }
 
   // ---------- lo que ve cada quien ----------
@@ -324,7 +357,7 @@ export class Mesa {
       id: this.id, miId: id, anfitrion: this.anfitrion.nombre, soyAnfitrion, cerrada: this.cerrada,
       yo: dentro ? j.estado : pendiente ? 'pendiente' : 'sin asiento',
       ...(this.cerrada && j ? { tabla: this.tabla } : {}),
-      ...(soyAnfitrion ? { solicitudes: [...this.solicitudes].map(([sid, nombre]) => ({ id: sid, nombre })), recompras: this.#recompras() } : {}),
+      ...(soyAnfitrion ? { solicitudes: [...this.solicitudes].map(([sid, s]) => ({ id: sid, nombre: s.nombre })), recompras: this.#recompras() } : {}),
     };
     if (this.cerrada || (!dentro && !soyAnfitrion)) return base;
     const activa = this.#manoActiva();
@@ -334,11 +367,13 @@ export class Mesa {
         .sort((a, b) => a.asiento - b.asiento).map(x => this.#vistaJugador(x, id)),
       mano: this.mano && {
         numero: this.numero, fase: this.mano.fase, comunes: this.mano.comunes, turno: this.mano.turno,
-        bote: this.mano.jugadores.reduce((s, x) => s + x.total, 0), resultado: this.mano.resultado,
+        bote: this.mano.resultado ? this.mano.resultado.botes.reduce((s, b) => s + b.monto, 0) : this.mano.jugadores.reduce((s, x) => s + x.total, 0), resultado: this.mano.resultado,
       },
       turnoId: activa ? this.turnoId : null,
       segundosRestantes: activa ? Math.ceil((this.pausada ? this.#restante : Math.max(0, this.#limite - Date.now())) / 1000) : null,
       legales: activa && !this.pausada ? accionesLegales(this.mano, id) : null,
+      proximaEn: !activa && this.#esperandoMano && this.#temporizador ? Math.ceil((this.#limite - Date.now()) / 1000) : null,
+      puedeMostrar: this.#puedeMostrar(id),
       esperandoRecompra: this.#esperandoRecompra().map(x => x.nombre),
       reacciones: this.#reaccionesVivas().map(r => ({ id: r.id, emoji: r.emoji, n: r.hasta })),
     };
@@ -346,14 +381,14 @@ export class Mesa {
 
   #recompras() {
     return [...this.jugadores.values()].filter(j => ['decidir', 'pedida'].includes(j.recompra))
-      .map(j => ({ id: j.id, nombre: j.nombre, monto: this.config.fichas - j.fichas, espera: j.recompra === 'decidir' }));
+      .map(j => ({ id: j.id, nombre: j.nombre, monto: this.config.fichas, espera: j.recompra === 'decidir' }));
   }
 
   #vistaJugador(x, paraId) {
     const m = this.mano?.jugadores.find(k => k.id === x.id);
     const visibles = m && (x.id === paraId || this.mano.resultado?.mostradas.includes(x.id));
     return {
-      id: x.id, nombre: x.nombre, asiento: x.asiento, estado: x.estado, recompra: x.recompra ?? null,
+      id: x.id, nombre: x.nombre, avatar: x.avatar ?? null, asiento: x.asiento, estado: x.estado, recompra: x.recompra ?? null,
       fichas: m && this.#manoActiva() ? m.fichas : x.fichas,
       enMano: Boolean(m), apostado: m?.apostado ?? 0, retirado: m?.retirado ?? false,
       todoDentro: Boolean(m?.todoDentro && !m.retirado),

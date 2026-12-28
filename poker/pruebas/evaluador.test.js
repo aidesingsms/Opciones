@@ -30,3 +30,10 @@ test('barajar conserva 52 cartas y no toca el original', () => {
 test('barajar usa Fisher–Yates con el azar recibido', () => {
   assert.deepEqual(barajar(['a', 'b', 'c'], () => 0), ['b', 'c', 'a']);
 });
+test('explica con qué se gana y cuáles son las cinco cartas', () => {
+  const casos = { 'As Kd 9h 5c 3s': 'Carta alta: A', 'Ks Kd 9h 5c 3s': 'Pareja de K', 'As Ad 9h 9c 3s': 'Doble pareja: A y 9',
+    '6s 6d 6h 5c 3s': 'Trío de 6', '6d 7h 8c 9s Ts': 'Escalera al 10', 'As 2d 3h 4c 5s': 'Escalera al 5', 'As Js 9s 5s 3s': 'Color al A',
+    'Ks Kd Kh 5c 5s': 'Full: K con 5', '9s 9d 9h 9c 3s': 'Póker de 9', '5s 6s 7s 8s 9s': 'Escalera de color al 9', 'Ts Js Qs Ks As': 'Escalera real' };
+  for (const [cartas, detalle] of Object.entries(casos)) assert.equal(e(cartas).detalle, detalle);
+  assert.deepEqual(e('6c 6h 7d 8s 6d 2c Kd').cartas.toSorted(), ['6c', '6d', '6h', '8s', 'Kd']);
+});

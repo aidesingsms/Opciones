@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { abrirAlmacen } from '../app/almacen.js';
 
 const nuevo = () => abrirAlmacen(':memory:');
@@ -47,7 +48,7 @@ test('nombre y PIN inválidos', () => {
 test('la sesión vence a los 30 días', () => {
   const a = nuevo();
   const { token, id } = a.entrar('Ana', '123456', 0);
-  assert.deepEqual(a.sesion(token, 30 * DIA - 1), { id, nombre: 'Ana', esAnfitrion: false });
+  assert.deepEqual(a.sesion(token, 30 * DIA - 1), { id, nombre: 'Ana', esAnfitrion: false, avatar: null });
   assert.equal(a.sesion(token, 30 * DIA), null);
   assert.equal(a.sesion('otro'), null);
   assert.equal(a.sesion(undefined), null);
@@ -77,4 +78,23 @@ test('solo veo las noches en que jugué, la más reciente primero', () => {
   a.cerrarNoche('m2', [f('y', 1), f('z', -1)], 2000);
   assert.deepEqual(a.noches('y').map(n => n.fecha), [2000, 1000]);
   assert.deepEqual(a.noches('x'), [{ fecha: 1000, tabla: [f('x', 5), f('y', -5)] }]);
+});
+test('el avatar se guarda en la cuenta', () => {
+  const a = nuevo();
+  const { id, token } = a.entrar('Ana', '123456');
+  for (const malo of [-1, 12, 1.5, '3', null, undefined]) assert.throws(() => a.elegirAvatar(id, malo), /avatar/);
+  a.elegirAvatar(id, 11);
+  assert.equal(a.sesion(token).avatar, 11);
+  assert.equal(a.entrar('Ana', '123456').avatar, 11);
+});
+test('una base anterior, sin avatares, se actualiza sin perder cuentas', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'poker-'));
+  const ruta = join(dir, 'p.db');
+  const a = abrirAlmacen(ruta);
+  a.entrar('Ana', '123456'); a.cerrar();
+  const db = new DatabaseSync(ruta); db.exec('ALTER TABLE cuentas DROP COLUMN avatar'); db.close();
+  const b = abrirAlmacen(ruta);
+  assert.equal(b.entrar('Ana', '123456').avatar, null);
+  b.cerrar();
+  rmSync(dir, { recursive: true });
 });

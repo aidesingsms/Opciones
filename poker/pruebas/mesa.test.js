@@ -4,7 +4,7 @@ import { Mesa } from '../app/mesa.js';
 import { crearMazo } from '../app/cartas.js';
 import { mazoCon } from './ayudas.js';
 
-const CONFIG = { fichas: 1000, chica: 5, grande: 10, recompras: true };
+const CONFIG = { fichas: 1000, chica: 5, grande: 10, recompras: true, pausa: 5 };
 beforeEach(() => mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 }));
 afterEach(() => mock.timers.reset());
 
@@ -178,16 +178,15 @@ test('el que quebró puede decir que ya no sigue, o levantarse: el juego no se q
 });
 test('pedir con fichas todavía: no frena, y si está en una mano se aplica al terminar', () => {
   const mesa = empezada('AB');
-  assert.throws(() => mesa.pedirRecompra('A'), /completas/);
   actuar(mesa, 'A', 'retirarse');
   mesa.pedirRecompra('A');
   assert.throws(() => mesa.pedirRecompra('A'), /Ya la pediste/);
   mock.timers.tick(5_000);
   assert.equal(mesa.vista('A').mano.numero, 2);
-  mesa.autorizarRecompra('A', 'A');
+  mesa.autorizarRecompra('A', 'A', 40);
   assert.equal(jugador(mesa, 'A').fichas, 985); // en juego: 995 menos la ciega
   actuar(mesa, 'B', 'retirarse');
-  assert.equal(jugador(mesa, 'A').fichas, 1000); // ganó y ya no le falta nada
+  assert.equal(jugador(mesa, 'A').fichas, 1040); // ganó y se le suman las 40
   assert.equal(suma(mesa), mesa.datos().jugadores.reduce((s, j) => s + j.comprado, 0));
 });
 test('recompras desactivadas: no se espera a nadie', () => {
@@ -225,7 +224,7 @@ test('máximo nueve sentados', () => {
   assert.throws(() => mesa.aprobar('A', 'J'), /llena/);
 });
 test('configuración inválida', () => {
-  for (const c of [{ chica: -1 }, { grande: 4 }, { fichas: 10 }, { fichas: 1000.5 }, { chica: '5' }, { recompras: 1 }, { ante: -1 }, { ante: 0.5 },
+  for (const c of [{ chica: -1 }, { grande: 4 }, { fichas: 10 }, { fichas: 1000.5 }, { chica: '5' }, { recompras: 1 }, { ante: -1 }, { ante: 0.5 }, { pausa: 2 }, { pausa: 61 }, { pausa: '9' },
     { chica: 0, grande: 0, ante: 0 }]) {
     assert.throws(() => crear('AB', { ...CONFIG, ...c }));
   }
@@ -318,8 +317,75 @@ test('las cartas de quien se fue todo dentro se ven hasta la mano siguiente', ()
   assert.equal(jugador(mesa, 'A', 'B'), undefined);
 });
 test('la mesa de $30 con $0.50 por mano: bote, reparto y tabla en dólares', () => {
-  const mesa = empezada('ABC', { fichas: 60, ante: 1, chica: 0, grande: 0, recompras: true });
+  const mesa = empezada('ABC', { ...CONFIG, fichas: 60, ante: 1, chica: 0, grande: 0 });
   assert.deepEqual([mesa.vista('A').mano.bote, turno(mesa), jugador(mesa, 'A').fichas], [3, 'B', 59]);
   const tabla = mesa.cerrar('A');
   assert.deepEqual(tabla.map(f => [f.comprado, f.neto, f.centavos]), [[60, 0, 50], [60, 0, 50], [60, 0, 50]]);
+});
+test('el anfitrión elige cuánto se recompra, aunque pase de la entrada', () => {
+  const mesa = quebrar();
+  for (const monto of [0, -5, 1.5, '40', NaN, null, 1_000_001]) assert.throws(() => mesa.autorizarRecompra('A', 'A', monto), /cantidad/);
+  assert.equal(jugador(mesa, 'A').fichas, 0);
+  mesa.autorizarRecompra('A', 'A', 2500);
+  assert.equal(jugador(mesa, 'A').fichas, 2500);
+  assert.equal(mesa.cerrar('A').reduce((s, f) => s + f.neto, 0), 0);
+});
+test('la pausa entre manos es la de la mesa; por defecto, 10 segundos', () => {
+  const { pausa, ...sinPausa } = CONFIG;
+  const mesa = empezada('AB', sinPausa);
+  actuar(mesa, 'A', 'retirarse');
+  assert.equal(mesa.vista('A').proximaEn, 10);
+  mock.timers.tick(9_999);
+  assert.equal(mesa.vista('A').mano.numero, 1);
+  mock.timers.tick(1);
+  assert.equal(mesa.vista('A').mano.numero, 2);
+  assert.equal(mesa.vista('A').proximaEn, null);
+});
+test('cuando todos se retiran, solo el que ganó decide si muestra', () => {
+  const mesa = empezada('AB');
+  actuar(mesa, 'A', 'subir', 20); actuar(mesa, 'B', 'igualar');
+  assert.throws(() => mesa.mostrar('A', true), /mostrar/);
+  actuar(mesa, 'B', 'pasar'); actuar(mesa, 'A', 'subir', 10); actuar(mesa, 'B', 'retirarse');
+  assert.deepEqual([mesa.vista('A').puedeMostrar, mesa.vista('B').puedeMostrar], [true, false]);
+  const { cartas } = jugador(mesa, 'A');
+  assert.ok(!JSON.stringify(mesa.vista('B')).includes(cartas[0]));
+  assert.throws(() => mesa.mostrar('B', true), /mostrar/);
+  mesa.mostrar('A', true);
+  const v = mesa.vista('B');
+  assert.deepEqual(v.jugadores.find(j => j.id === 'A').cartas, cartas);
+  assert.equal(v.mano.resultado.mejores.A.length, 5);
+  assert.ok(v.mano.resultado.botes[0].detalle);
+  assert.equal(mesa.vista('A').puedeMostrar, false);
+  assert.throws(() => mesa.mostrar('A', true), /mostrar/);
+});
+test('no mostrar: nadie las ve y ya no se pregunta', () => {
+  const mesa = empezada('AB');
+  actuar(mesa, 'A', 'retirarse');
+  mesa.mostrar('B', false);
+  assert.deepEqual([jugador(mesa, 'B').cartas, mesa.vista('B').puedeMostrar], [null, false]);
+});
+test('mostrar antes del flop enseña las cartas sin inventar jugada', () => {
+  const mesa = empezada('AB');
+  actuar(mesa, 'A', 'retirarse');
+  mesa.mostrar('B', true);
+  const r = mesa.vista('A').mano.resultado;
+  assert.deepEqual([jugador(mesa, 'B').cartas.length, r.botes[0].detalle, r.mejores], [2, null, {}]);
+});
+test('si se llega al final no se pregunta: ya se mostraron', () => {
+  const mesa = empezada('AB');
+  actuar(mesa, 'A', 'subir', 1000); actuar(mesa, 'B', 'igualar');
+  assert.equal(mesa.vista('A').puedeMostrar || mesa.vista('B').puedeMostrar, false);
+});
+test('el avatar de cada quien se ve en la mesa y se puede cambiar', () => {
+  const mesa = crear('AB');
+  mesa.cambiarAvatar('B', 7);
+  assert.deepEqual(mesa.vista('A').jugadores.map(j => j.avatar), [null, 7]);
+  mesa.cambiarAvatar('Z', 3); // no está: no pasa nada
+});
+test('al terminar, el bote no cuenta lo que nadie igualó', () => {
+  const mesa = empezada('AB');
+  actuar(mesa, 'A', 'subir', 500);
+  assert.equal(mesa.vista('A').mano.bote, 510);
+  actuar(mesa, 'B', 'retirarse');
+  assert.equal(mesa.vista('A').mano.bote, 20);
 });

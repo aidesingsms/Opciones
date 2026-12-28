@@ -7,6 +7,7 @@ const MAX_FALLOS = 5;
 const BLOQUEO_MS = 15 * 60_000;
 export const SESION_MS = 30 * 86_400_000;
 const MAX_NOCHES = 100;
+const AVATARES = 12;
 
 const ESQUEMA = `
   PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;
@@ -35,6 +36,8 @@ function validarPin(pin) {
 export function abrirAlmacen(ruta) {
   const db = new DatabaseSync(ruta);
   db.exec(ESQUEMA);
+  const columnas = db.prepare('PRAGMA table_info(cuentas)').all().map(c => c.name);
+  if (!columnas.includes('avatar')) db.exec('ALTER TABLE cuentas ADD COLUMN avatar INTEGER');
   const q = {
     cuenta: db.prepare('SELECT * FROM cuentas WHERE clave = ?'),
     crear: db.prepare('INSERT INTO cuentas (id, clave, nombre, sal, pin, anfitrion) VALUES (?, ?, ?, ?, ?, ?)'),
@@ -43,8 +46,9 @@ export function abrirAlmacen(ruta) {
     abrirSesion: db.prepare('INSERT INTO sesiones (token, cuenta, vence) VALUES (?, ?, ?)'),
     limpiarSesiones: db.prepare('DELETE FROM sesiones WHERE vence <= ?'),
     borrarSesiones: db.prepare('DELETE FROM sesiones WHERE cuenta = ?'),
-    sesion: db.prepare(`SELECT c.id, c.nombre, c.anfitrion FROM sesiones s JOIN cuentas c ON c.id = s.cuenta
+    sesion: db.prepare(`SELECT c.id, c.nombre, c.anfitrion, c.avatar FROM sesiones s JOIN cuentas c ON c.id = s.cuenta
       WHERE s.token = ? AND s.vence > ?`),
+    avatar: db.prepare('UPDATE cuentas SET avatar = ? WHERE id = ?'),
     guardarMesa: db.prepare('INSERT INTO mesas (id, datos) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET datos = excluded.datos'),
     mesa: db.prepare('SELECT datos FROM mesas LIMIT 1'),
     borrarMesa: db.prepare('DELETE FROM mesas WHERE id = ?'),
@@ -81,11 +85,11 @@ export function abrirAlmacen(ruta) {
       const token = randomBytes(32).toString('base64url');
       q.limpiarSesiones.run(ahora);
       q.abrirSesion.run(resumen(token), c.id, ahora + SESION_MS);
-      return { id: c.id, nombre: c.nombre, esAnfitrion: Boolean(c.anfitrion), token };
+      return { id: c.id, nombre: c.nombre, esAnfitrion: Boolean(c.anfitrion), avatar: c.avatar, token };
     },
     sesion(token, ahora = Date.now()) {
       const c = token ? q.sesion.get(resumen(token), ahora) : null;
-      return c ? { id: c.id, nombre: c.nombre, esAnfitrion: Boolean(c.anfitrion) } : null;
+      return c ? { id: c.id, nombre: c.nombre, esAnfitrion: Boolean(c.anfitrion), avatar: c.avatar } : null;
     },
     /** Crea la cuenta del anfitrión; si el nombre ya existe, le cambia el PIN y cierra sus sesiones. */
     crearAnfitrion(nombre, pin) {
@@ -96,6 +100,10 @@ export function abrirAlmacen(ruta) {
       const sal = randomBytes(16);
       q.ascender.run(sal, cifrar(pin, sal), c.id);
       q.borrarSesiones.run(c.id);
+    },
+    elegirAvatar(cuenta, avatar) {
+      if (!Number.isInteger(avatar) || avatar < 0 || avatar >= AVATARES) throw new ErrorJuego('Ese avatar no existe');
+      q.avatar.run(avatar, cuenta);
     },
     guardarMesa(datos) { q.guardarMesa.run(datos.id, JSON.stringify(datos)); },
     mesaAbierta() {

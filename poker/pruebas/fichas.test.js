@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { repartir, valor, quitar, agregar, sacar, ajustar, dinero } from '../app/publico/fichas.js';
+import { apuestaDelBote, darCambio, repartir, valor, quitar, agregar, sacar, ajustar, dinero } from '../app/publico/fichas.js';
 
 test('los $30 se reparten como acordamos', () => assert.deepEqual(repartir(60), { 10: 2, 4: 4, 2: 8, 1: 8 }));
 test('cualquier monto se reparte exacto y sin fichas negativas', () => {
@@ -38,3 +38,18 @@ test('no modifica lo que recibe', () => {
   quitar(m, 7); agregar(m, 7); sacar(m, 4); ajustar(m, 30);
 });
 test('montos en dólares', () => assert.deepEqual([1, 2, 53, 2400, 0, -3].map(dinero), ['$0.50', '$1', '$26.50', '$1,200', '$0', '-$1.50']));
+test('entre manos se cambia si se acabó alguna ficha chica; si no, se deja igual', () => {
+  assert.deepEqual(darCambio({ 10: 6, 4: 0, 2: 0, 1: 0 }), repartir(60));
+  const m = { 10: 1, 4: 1, 2: 1, 1: 1 };
+  assert.equal(darCambio(m), m);
+  assert.equal(valor(darCambio({ 10: 0, 4: 0, 2: 0, 1: 3 })), 3);
+});
+test('apuesta rápida: parte del bote', () => {
+  const l = { igualar: null, subirMin: 1, subirMax: 59 };
+  assert.equal(apuestaDelBote(1, 12, 0, l), 12);        // bote de $6 → $6
+  assert.equal(apuestaDelBote(0.5, 13, 0, l), 7);       // $3.25 se redondea a $3.50
+  // Ante una apuesta de $5 en un bote de $10: igualar $5 y subir el bote ($15) = poner $20
+  assert.equal(apuestaDelBote(1, 20, 0, { igualar: 10, subirMin: 20, subirMax: 59 }), 40);
+  assert.equal(apuestaDelBote(0.5, 3, 0, { igualar: 2, subirMin: 20, subirMax: 59 }), 20); // nunca menos que el mínimo
+  assert.equal(apuestaDelBote(1, 400, 4, { igualar: 10, subirMin: 20, subirMax: 59 }), 55); // ni más de lo que tengo
+});

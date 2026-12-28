@@ -19,7 +19,8 @@ const LATIDO_MS = 10_000;
 const PUBLICO = new URL('./publico/', import.meta.url);
 const ARCHIVOS = new Map([
   ['/', ['index.html', 'text/html']], ['/estilo.css', ['estilo.css', 'text/css']],
-  ['/cliente.js', ['cliente.js', 'text/javascript']], ['/voz.js', ['voz.js', 'text/javascript']], ['/fichas.js', ['fichas.js', 'text/javascript']], ['/icono.svg', ['icono.svg', 'image/svg+xml']],
+  ['/cliente.js', ['cliente.js', 'text/javascript']], ['/voz.js', ['voz.js', 'text/javascript']], ['/fichas.js', ['fichas.js', 'text/javascript']],
+  ['/dibujos.js', ['dibujos.js', 'text/javascript']], ['/reparto.js', ['reparto.js', 'text/javascript']], ['/icono.svg', ['icono.svg', 'image/svg+xml']],
 ]);
 const VERSIONADOS = new Map([['/livekit-client-2.26.3.js', ['livekit-client-2.26.3.js', 'text/javascript']]]); // no cambian: se guardan en el teléfono
 const CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
@@ -29,7 +30,7 @@ const CABECERAS = {
 
 /** Órdenes que un jugador puede mandar a la mesa: (mesa, usuario, cuerpo). */
 const ORDENES = new Map(Object.entries({
-  pedirAsiento: (m, u) => m.pedirAsiento(u.id, u.nombre),
+  pedirAsiento: (m, u) => m.pedirAsiento(u.id, u.nombre, u.avatar),
   aprobar: (m, u, c) => m.aprobar(u.id, c.id),
   rechazar: (m, u, c) => m.rechazar(u.id, c.id),
   empezar: (m, u) => m.empezar(u.id),
@@ -38,11 +39,12 @@ const ORDENES = new Map(Object.entries({
   configurar: (m, u, c) => m.configurar(u.id, c),
   pedirRecompra: (m, u) => m.pedirRecompra(u.id),
   rechazarRecompra: (m, u) => m.rechazarRecompra(u.id),
-  autorizarRecompra: (m, u, c) => m.autorizarRecompra(u.id, c.id),
+  autorizarRecompra: (m, u, c) => m.autorizarRecompra(u.id, c.id, c.monto),
   negarRecompra: (m, u, c) => m.negarRecompra(u.id, c.id),
   ausentar: (m, u) => m.ausentar(u.id),
   volver: (m, u) => m.volver(u.id),
   irse: (m, u) => m.irse(u.id),
+  mostrar: (m, u, c) => m.mostrar(u.id, c.mostrar),
   reaccionar: (m, u, c) => m.reaccionar(u.id, c.emoji),
   actuar: (m, u, c) => m.actuar(u.id, c.turnoId, c.accion),
 }));
@@ -119,7 +121,7 @@ export function crearServidor({ almacen, origen, voz = null }) {
     if (!usuario.esAnfitrion) throw new ErrorJuego('Solo el anfitrión puede crear mesas', 403);
     if (mesa && !mesa.cerrada) throw new ErrorJuego('Ya hay una mesa abierta', 409);
     const id = randomBytes(9).toString('base64url');
-    mesa = new Mesa({ ...opcionesMesa, id, anfitrion: { id: usuario.id, nombre: usuario.nombre }, config });
+    mesa = new Mesa({ ...opcionesMesa, id, anfitrion: { id: usuario.id, nombre: usuario.nombre, avatar: usuario.avatar }, config });
     opcionesMesa.alGuardar(mesa.datos());
     responder(res, 200, { id });
   }
@@ -170,6 +172,11 @@ export function crearServidor({ almacen, origen, voz = null }) {
       const cuerpo = await leerCuerpo(req);
       if (ruta === '/api/entrar') return entrar(req, res, cuerpo);
       const usuario = usuarioDe(req);
+      if (ruta === '/api/avatar') {
+        almacen.elegirAvatar(usuario.id, cuerpo.avatar);
+        mesa?.cambiarAvatar(usuario.id, cuerpo.avatar);
+        return responder(res, 200, { ok: true });
+      }
       if (ruta === '/api/mesa') return crearMesa(res, usuario, cuerpo);
       if (enMesa) return ordenar(res, usuario, enMesa[1], enMesa[2], cuerpo);
       throw new ErrorJuego('No existe', 404);

@@ -259,3 +259,18 @@ test('con voz, la CSP permite solo su dirección', async () => {
   await conVoz();
   assert.match((await fetch(`${base}/salud`)).headers.get('content-security-policy'), /connect-src 'self' wss:\/\/voz\.test;/);
 });
+test('elegir avatar: se guarda y los demás lo ven en la mesa', async () => {
+  const { id, beto, ea } = await partida();
+  assert.equal((await post('/api/avatar', { avatar: 99 }, beto)).status, 400);
+  assert.equal((await post('/api/avatar', { avatar: 4 }, beto)).status, 200);
+  await ea.hasta(v => v.jugadores.some(j => j.nombre === 'Beto' && j.avatar === 4));
+  assert.equal((await (await fetch(`${base}/api/yo`, { headers: { cookie: beto } })).json()).avatar, 4);
+  assert.equal((await post(`/api/mesa/${id}/cambiarAvatar`, { avatar: 1 }, beto)).status, 404);
+  ea.cerrar();
+});
+test('mostrar solo acepta sí o no', async () => {
+  const { id, ana, va, ea } = await partida();
+  await post(`/api/mesa/${id}/actuar`, { turnoId: va.turnoId, accion: { tipo: 'retirarse' } }, ana);
+  assert.equal((await post(`/api/mesa/${id}/mostrar`, { mostrar: 'x' }, ana)).status, 400);
+  ea.cerrar();
+});

@@ -1,19 +1,28 @@
 // Página del poker. Todo texto de usuarios entra como texto, nunca como HTML.
-import { FICHAS, agregar, aDolares, aUnidades, ajustar, dinero, quitar, repartir, sacar, valor } from './fichas.js';
+import { AVATARES, avatarDe, dibujarAvatar, dibujarDealer } from './dibujos.js';
+import { FICHAS, agregar, apuestaDelBote, aDolares, aUnidades, ajustar, darCambio, dinero, quitar, repartir, sacar, valor } from './fichas.js';
+import { planear } from './reparto.js';
 import { crearVozCliente } from './voz.js';
 
 const PALOS = { s: '♠︎', h: '♥︎', d: '♦︎', c: '♣︎' };
 const REACCIONES = ['👍', '😂', '😮', '😡', '🔥', '👏', '💸', '🃏'];
-const CONFIG_INICIAL = { fichas: 60, ante: 1, chica: 0, grande: 0, recompras: true }; // $30 y $0.50 por mano
+const CONFIG_INICIAL = { fichas: 60, ante: 1, chica: 0, grande: 0, recompras: true, pausa: 10 }; // $30 y $0.50 por mano
 const CONFIRMAR_MS = 4000;
 const DOBLE_TOQUE_MS = 600;
 const DOBLE_TOQUE_PX = 60;
 const SILENCIO_MS = 25_000; // el servidor late cada 10 s
 // Lugares alrededor de la mesa (% x, % y), en el sentido del reloj desde mi izquierda.
-const LUGARES = [[12, 83], [12, 57], [12, 31], [34, 9], [66, 9], [88, 31], [88, 57], [88, 83]];
-const ARRIBA = [50, 9];
-const REPARTO = { 1: [ARRIBA], 2: [2, 5], 3: [2, ARRIBA, 5], 4: [1, 3, 4, 6], 5: [1, 2, ARRIBA, 5, 6], 6: [1, 2, 3, 4, 5, 6],
-  7: [0, 1, 2, ARRIBA, 5, 6, 7], 8: [0, 1, 2, 3, 4, 5, 6, 7] };
+// Arriba al centro está el dealer: ahí no se sienta nadie.
+const LUGARES = [[12, 84.5], [12, 59.5], [12, 34.5], [27.5, 8], [72.5, 8], [88, 34.5], [88, 59.5], [88, 84.5]];
+const LUGARES_HORIZONTAL = [[30, 87.5], [10, 61.5], [10, 34.5], [29, 9], [71, 9], [90, 34.5], [90, 61.5], [70, 87.5]];
+// Con pocos jugadores hay sitio para verlos más grandes.
+const AMPLIOS = { 1: [[23, 15]], 2: [[23, 15], [77, 15]], 3: [[16, 76], [23, 15], [77, 15]] };
+const AMPLIOS_HORIZONTAL = { 1: [[23, 18]], 2: [[23, 18], [77, 18]], 3: [[14, 68], [27, 18], [73, 18]] };
+const REPARTO = { 4: [1, 3, 4, 6], 5: [1, 2, 3, 4, 6], 6: [1, 2, 3, 4, 5, 6],
+  7: [0, 1, 2, 3, 4, 5, 6], 8: [0, 1, 2, 3, 4, 5, 6, 7] };
+const HORIZONTAL = matchMedia('(orientation: landscape) and (max-height: 520px)');
+const VUELO_CARTA_MS = 330;
+const RECOMPRAS = [60, 80, 100, 120]; // $30, $40, $50 y $60
 
 const pantalla = document.getElementById('pantalla');
 const aviso = document.getElementById('aviso');
@@ -108,10 +117,11 @@ function formularioConfig(config, textoBoton, alEnviar) {
     e.preventDefault();
     const d = new FormData(formulario);
     const montos = ['fichas', 'ante', 'chica', 'grande'].map(k => [k, aUnidades(d.get(k))]);
-    alEnviar({ ...Object.fromEntries(montos), recompras: d.has('recompras') });
+    alEnviar({ ...Object.fromEntries(montos), recompras: d.has('recompras'), pausa: Number(d.get('pausa')) });
   } },
   el('div', { class: 'pareja' }, campo('fichas', 'Entrada de cada uno ($)', 1), campo('ante', 'Para recibir cartas ($)', 0)),
   el('div', { class: 'pareja' }, campo('chica', 'Ciega chica ($, 0 = no)', 0), campo('grande', 'Ciega grande ($, 0 = no)', 0)),
+  el('label', {}, 'Segundos para ver quién ganó', el('input', { name: 'pausa', type: 'number', inputmode: 'numeric', min: 3, max: 60, step: 1, required: true, value: config.pausa })),
   el('label', { class: 'casilla' }, el('input', { name: 'recompras', type: 'checkbox', checked: config.recompras }), 'Permitir recompras'),
   el('button', { class: 'principal' }, textoBoton));
   return formulario;
@@ -143,6 +153,10 @@ let vista = null;          // último estado recibido
 let vence = 0;             // cuándo se acaba el turno, en el reloj de este teléfono
 let claveAcciones = '';    // evita redibujar los botones (y perder lo escrito) si no cambió mi turno
 let monton = null;         // mis fichas, por valor
+let plan = { llegadas: new Map(), resultado: 0 }; // cuándo llega cada carta y se anuncia el resultado
+let proxima = 0;           // cuándo empieza la próxima mano
+const lanzadas = new Set(); // cartas que el dealer ya lanzó en esta mano
+const pagadas = new Set();  // manos cuyo premio ya se animó
 let nodos = null;
 let eventos = null;
 let ultimoDato = 0;        // para notar una conexión muerta que no avisa
@@ -199,15 +213,55 @@ async function tocarVoz() {
   if (!await voz.alternarMicrofono()) avisar('Permite el micrófono para esta página en los ajustes del navegador');
 }
 
+/** Marca una carta que aún viene en camino; `ocultarPendientes` la esconde hasta que llega. */
+function enCamino(nodo, clave) {
+  if ((plan.llegadas.get(clave) ?? 0) > performance.now()) nodo.dataset.llegada = clave;
+  return nodo;
+}
+const hayResultado = () => Boolean(vista.mano?.resultado) && performance.now() >= plan.resultado;
+
+/** Mientras se destapan las cartas no se adelanta quién ganó: se resta el premio que ya trae el servidor. */
+function fichasDe(j) {
+  if (!vista.mano?.resultado || hayResultado()) return j.fichas;
+  return j.fichas - vista.mano.resultado.botes.reduce((s, { monto, ganadores }) => {
+    const i = ganadores.indexOf(j.id);
+    return i < 0 ? s : s + Math.floor(monto / ganadores.length) + (i < monto % ganadores.length ? 1 : 0);
+  }, 0);
+}
+/** Al anunciar el resultado, resalta las cinco cartas ganadoras y oscurece el resto. */
+function resaltar(nodo, c, id = null) {
+  const mejores = hayResultado() ? vista.mano.resultado.mejores : {};
+  const quienes = Object.keys(mejores);
+  if (quienes.length === 0) return nodo;
+  const gana = (id === null ? quienes : quienes.filter(q => q === id)).some(q => mejores[q].includes(c));
+  nodo.classList.add(gana ? 'gana' : 'opaca');
+  return nodo;
+}
+const cartasDe = j => (j.cartas ?? [null, null]).map((c, i) => enCamino(c ? resaltar(carta(c), c, j.id) : cartaTapada(), `${j.id}-${i}`));
+const ganaMano = id => hayResultado() && vista.mano.resultado.botes.some(b => b.ganadores.includes(id));
+
 function asiento(j, [x, y]) {
   const apagado = j.estado === 'ausente' || (j.enMano && j.retirado);
-  const cartas = j.enMano && !j.retirado ? j.cartas?.map(carta) ?? [cartaTapada(), cartaTapada()] : [];
-  const nodo = el('div', { 'data-id': j.id, class: `asiento${vista.mano?.turno === j.id ? ' turno' : ''}${apagado ? ' apagado' : ''}` },
-    fichaBoton(j), el('div', { class: 'cartas' }, cartas), el('div', { class: 'nombre' }, j.nombre),
-    el('div', { class: 'fichas' }, dinero(j.fichas)), el('div', { class: 'detalle' }, detalle(j)), burbuja(j.id));
+  const conCartas = j.enMano && (!j.retirado || j.cartas);
+  const clases = ['asiento', vista.mano?.turno === j.id && 'turno', apagado && 'apagado', ganaMano(j.id) && 'ganador'].filter(Boolean).join(' ');
+  const nodo = el('div', { 'data-id': j.id, class: clases },
+    el('div', { class: 'figura' }, dibujarAvatar(avatarDe(j)), conCartas && el('div', { class: 'cartas' }, cartasDe(j))),
+    el('div', { class: 'placa' }, fichaBoton(j), el('div', { class: 'nombre' }, j.nombre), el('div', { class: 'fichas' }, dinero(fichasDe(j)))),
+    el('div', { class: 'detalle' }, detalle(j)), burbuja(j.id));
   nodo.style.left = `${x}%`;
   nodo.style.top = `${y}%`;
   return nodo;
+}
+
+/** Quién ganó y con qué, con sus cartas grandes en el centro. */
+function letrero() {
+  if (!hayResultado()) return null;
+  const { botes, mejores } = vista.mano.resultado;
+  const ganadores = [...new Set(botes.flatMap(b => b.ganadores))].slice(0, 2);
+  const conCartas = ganadores.map(id => vista.jugadores.find(j => j.id === id)).filter(j => j?.cartas && (mejores[j.id] || vista.mano.resultado.mostradas.includes(j.id)));
+  return el('div', { class: 'letrero' },
+    conCartas.length > 0 && el('div', { class: 'cartas-ganador' }, conCartas.map(j => el('div', {}, j.cartas.map(c => resaltar(carta(c), c, j.id))))),
+    el('strong', {}, textoResultado(vista.mano.resultado)));
 }
 
 function dibujarPano() {
@@ -215,31 +269,37 @@ function dibujarPano() {
   const miAsiento = yo?.asiento ?? -1;
   const otros = vista.jugadores.filter(j => j !== yo);
   const enOrden = [...otros.filter(j => j.asiento > miAsiento), ...otros.filter(j => j.asiento < miAsiento)].slice(0, 8);
-  const lugares = (REPARTO[enOrden.length] ?? []).map(l => (Array.isArray(l) ? l : LUGARES[l]));
+  const mapa = HORIZONTAL.matches ? LUGARES_HORIZONTAL : LUGARES;
+  const amplios = (HORIZONTAL.matches ? AMPLIOS_HORIZONTAL : AMPLIOS)[enOrden.length];
+  const lugares = amplios ?? (REPARTO[enOrden.length] ?? []).map(l => mapa[l]);
+  nodos.pano.classList.toggle('amplio', enOrden.length < 4);
   const comunes = vista.mano?.comunes ?? [];
-  nodos.pano.replaceChildren(...enOrden.map((j, i) => asiento(j, lugares[i])),
+  nodos.dealer.classList.toggle('repartiendo', Math.max(0, ...plan.llegadas.values()) > performance.now());
+  nodos.pano.replaceChildren(nodos.dealer, ...enOrden.map((j, i) => asiento(j, lugares[i])),
     el('div', { class: 'centro' },
-      el('div', { id: 'comunes' }, comunes.map(carta), Array.from({ length: 5 - comunes.length }, () => el('span', { class: 'carta vacia' }))),
-      el('div', { class: 'bote' }, vista.mano ? [`Bote ${dinero(vista.mano.bote)} `, ...fichitas(vista.mano.bote, 5)] : '')));
+      el('div', { id: 'comunes' }, comunes.map((c, i) => enCamino(resaltar(carta(c), c), `c${i}`)),
+        Array.from({ length: 5 - comunes.length }, () => el('span', { class: 'carta vacia' }))),
+      el('div', { class: 'bote' }, vista.mano ? [`Bote ${dinero(vista.mano.bote)} `, ...fichitas(vista.mano.bote, 5)] : ''), letrero()));
   return yo;
 }
 
 function dibujarYo(yo) {
   nodos.yo.hidden = !yo;
-  monton = yo ? ajustar(monton ?? repartir(yo.fichas), yo.fichas) : null;
+  monton = yo ? ajustar(monton ?? repartir(fichasDe(yo)), fichasDe(yo)) : null;
   if (!yo) { dibujarFichas(); return; }
   nodos.yo.replaceChildren(
-    el('div', { id: 'mis-cartas', class: yo.retirado ? 'apagado' : '' }, yo.cartas?.map(carta) ?? []),
+    el('div', { id: 'mis-cartas', class: yo.retirado ? 'apagado' : '' }, yo.cartas ? cartasDe(yo) : []),
+    el('button', { type: 'button', class: 'mi-avatar', 'aria-label': 'Cambiar mi avatar', onclick: () => abrirDialogo('avatar') }, dibujarAvatar(avatarDe(yo))),
     el('div', { class: 'datos' }, el('div', { class: 'nombre' }, yo.nombre, fichaBoton(yo)),
-      el('div', { class: 'fichas' }, dinero(yo.fichas)), el('p', {}, detalle(yo))),
+      el('div', { class: 'fichas' }, dinero(fichasDe(yo))), el('p', {}, detalle(yo))),
     nodos.reloj, ...burbuja(yo.id));
 }
 
 function textoResultado({ botes }) {
-  return botes.map(({ monto, ganadores, nombre }) => {
+  return botes.map(({ monto, ganadores, detalle: con }) => {
     const quienes = ganadores.map(id => (id === vista.miId ? 'Tú' : apodo(id)));
     const verbo = ganadores.length > 1 ? 'se reparten' : ganadores[0] === vista.miId ? 'ganas' : 'gana';
-    return `${quienes.join(' y ')} ${verbo} ${dinero(monto)}${nombre ? ` con ${nombre}` : ''}`;
+    return `${quienes.join(' y ')} ${verbo} ${dinero(monto)}${con ? ` con ${con}` : ''}`;
   }).join(' · ');
 }
 
@@ -250,7 +310,7 @@ function textoMiTurno() {
 
 /** Si alguien quedó sin fichas la mesa espera: el anfitrión decide aquí mismo, sin buscar en el menú. */
 function dibujarEsperaRecompra() {
-  if (!vista.esperandoRecompra.length) return;
+  if (!vista.esperandoRecompra.length || !hayResultado() && vista.mano) return;
   if (vista.soyAnfitrion) nodos.mensaje.append(...filasRecompras(vista.recompras.filter(r => r.espera)));
   else {
     const nombres = vista.esperandoRecompra.map(n => (n === apodo(vista.miId) ? 'tu recompra' : `la recompra de ${n}`)).join(' y ');
@@ -260,23 +320,25 @@ function dibujarEsperaRecompra() {
 
 function dibujarMensaje() {
   const { mano } = vista;
-  const termino = mano?.fase === 'fin';
+  const termino = hayResultado();
   nodos.mensaje.classList.toggle('resultado', Boolean(termino) && !vista.pausada);
   let texto;
   if (vista.pausada) texto = vista.soyAnfitrion ? 'Mesa en pausa. Reanuda desde el menú' : 'Mesa en pausa';
-  else if (termino) texto = textoResultado(mano.resultado);
+  else if (termino) texto = '';
+  else if (mano?.resultado) texto = 'Todos con todo: se destapan las cartas';
   else if (mano) texto = mano.turno === vista.miId ? textoMiTurno() : `Turno de ${apodo(mano.turno)}`;
   else if (vista.iniciada) texto = 'Esperando la próxima mano';
   else texto = vista.soyAnfitrion ? 'Invita a tus amigos y empieza cuando estén' : 'Esperando a que el anfitrión empiece';
-  nodos.mensaje.textContent = texto;
+  nodos.mensaje.replaceChildren(texto, nodos.cuentaAtras);
   dibujarEsperaRecompra();
 }
 
 function dibujarAcciones(yo) {
   const enMano = vista.mano && vista.mano.fase !== 'fin';
   const puedeRecomprar = yo && vista.config.recompras && !yo.recompra && yo.fichas < vista.config.fichas && !(enMano && yo.enMano);
+  const puedeMostrar = vista.puedeMostrar && hayResultado();
   const esperaRecompra = ['decidir', 'pedida'].includes(yo?.recompra) && !(enMano && yo.enMano);
-  const clave = JSON.stringify([vista.legales && vista.turnoId, vista.legales, vista.yo, vista.iniciada, vista.jugadores.length, puedeRecomprar, yo?.recompra, yo?.fichas]);
+  const clave = JSON.stringify([vista.legales && vista.turnoId, vista.legales, vista.yo, vista.iniciada, vista.jugadores.length, puedeRecomprar, puedeMostrar, yo?.recompra, yo && fichasDe(yo)]);
   if (clave === claveAcciones) return;
   claveAcciones = clave;
   const boton = (texto, alTocar, clase = '') => el('button', { type: 'button', class: clase, onclick: alTocar }, texto);
@@ -284,6 +346,11 @@ function dibujarAcciones(yo) {
   jugada = null;
   dibujarFichas();
   const botones = [];
+  if (puedeMostrar) {
+    botones.push(boton('No mostrar', () => mandar('mostrar', { mostrar: false })), boton('Mostrar mis cartas', () => mandar('mostrar', { mostrar: true }), 'principal'));
+    nodos.acciones.replaceChildren(el('div', { class: 'botones' }, botones));
+    return;
+  }
   if (vista.yo === 'sin asiento') botones.push(boton('Sentarme', () => mandar('pedirAsiento'), 'principal'));
   if (vista.yo === 'ausente') botones.push(boton('Ya volví', () => mandar('volver'), 'principal'));
   if (vista.soyAnfitrion && !vista.iniciada) {
@@ -293,7 +360,7 @@ function dibujarAcciones(yo) {
     botones.push(b);
   }
   if (puedeRecomprar) {
-    botones.push(boton(`Pedir recompra hasta ${dinero(vista.config.fichas)}`, () => mandar('pedirRecompra'), yo.fichas === 0 ? 'principal' : ''));
+    botones.push(boton('Pedir recompra', () => mandar('pedirRecompra'), yo.fichas === 0 ? 'principal' : ''));
   }
   if (esperaRecompra) botones.push(boton(yo.fichas === 0 ? 'No recompro, solo miro' : 'Cancelar mi recompra', () => mandar('rechazarRecompra')));
   nodos.acciones.replaceChildren(el('div', { class: 'botones' }, botones));
@@ -364,11 +431,19 @@ function devolverFicha(posicion) {
   Object.assign(jugada, { resto: { ...jugada.resto, [f]: jugada.resto[f] + 1 }, puestas: jugada.puestas.toSpliced(posicion, 1), seguro: false });
   dibujarFichas();
 }
-function ponerTodo() {
+/** Pone de una vez fichas por `n` (0 las quita todas). Falta confirmar, como siempre. */
+function ponerMonto(n) {
   if (!jugada) return;
-  const puestas = [...jugada.puestas, ...FICHAS.flatMap(f => Array(jugada.resto[f]).fill(f))];
-  Object.assign(jugada, { resto: repartir(0), puestas, seguro: false });
+  const { puestas, monton: resto } = quitar(monton, n);
+  Object.assign(jugada, { resto, puestas: FICHAS.flatMap(f => Array(puestas[f]).fill(f)), seguro: false });
   dibujarFichas();
+}
+function botonesRapidos() {
+  const { legales, apostado } = jugada;
+  const rapido = (texto, n) => el('button', { type: 'button', class: 'rapido', disabled: legales.subirMin === null, onclick: () => ponerMonto(n) },
+    texto, el('small', {}, dinero(n)));
+  const parte = f => apuestaDelBote(f, vista.mano.bote, apostado, legales);
+  return [rapido('½ bote', parte(0.5)), rapido('Bote', parte(1)), rapido('Todo', valor(monton))];
 }
 
 const NOMBRE_FICHA = { 10: '$5', 4: '$2', 2: '$1', 1: '50¢' };
@@ -386,12 +461,12 @@ function dibujarFichas() {
   nodos.bandeja.hidden = !m;
   if (!m) return;
   const total = valor(m);
-  const MAXIMO_A_LA_VISTA = 9;
+  const MAXIMO_A_LA_VISTA = HORIZONTAL.matches ? 5 : 9;
   const puestas = jugada?.puestas ?? [];
   const ocultas = Math.max(0, puestas.length - MAXIMO_A_LA_VISTA);
   nodos.bandeja.replaceChildren(
     el('div', { class: 'puestas' },
-      puestas.length === 0 && el('span', { class: 'pista' }, activo ? 'Toca tus fichas para apostar' : ''),
+      puestas.length === 0 && activo && botonesRapidos(),
       ocultas > 0 && el('span', { class: 'pista' }, `+${ocultas}`),
       puestas.slice(ocultas).map((f, i) => el('button', { type: 'button', class: `ficha chica f${f}`, 'aria-label': `Quitar ${dinero(f)}`,
         onclick: () => devolverFicha(ocultas + i) }, NOMBRE_FICHA[f])),
@@ -400,7 +475,7 @@ function dibujarFichas() {
       FICHAS.toReversed().map(f => el('button', { type: 'button', class: `ficha f${f}${m[f] === 0 ? ' agotada' : ''}`, disabled: !activo || total < f,
         'aria-label': `Poner ${dinero(f)}, tienes ${m[f]}`, onclick: () => ponerFicha(f) }, NOMBRE_FICHA[f], el('small', {}, `×${m[f]}`))),
       el('button', { type: 'button', class: 'atajo', disabled: puestas.length === 0, 'aria-label': 'Quitar la última ficha', onclick: () => devolverFicha(-1) }, '↩'),
-      el('button', { type: 'button', class: 'atajo', disabled: !activo || total === 0 || jugada.legales.subirMin === null, onclick: ponerTodo }, 'Todo')));
+      el('button', { type: 'button', class: 'atajo', disabled: puestas.length === 0, 'aria-label': 'Quitar todas las fichas', onclick: () => ponerMonto(0) }, '✕')));
   if (activo) {
     const { texto, accion } = leerJugada();
     nodos.confirmar.textContent = texto;
@@ -408,17 +483,63 @@ function dibujarFichas() {
   }
 }
 
-/** Las fichas viajan del jugador al bote cuando apuesta, y del bote a quien gana. */
-function animarFichas(antes) {
-  if (!antes?.jugadores || !vista.mano || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const lugar = id => (id === vista.miId ? nodos.yo.querySelector('.fichas') : nodos.pano.querySelector(`.asiento[data-id="${CSS.escape(id)}"]`));
-  const bote = nodos.pano.querySelector('.bote');
-  const terminoAhora = vista.mano.resultado && !antes.mano?.resultado;
-  for (const j of vista.jugadores) {
-    const puso = (antes.jugadores.find(x => x.id === j.id)?.fichas ?? 0) - j.fichas;
-    if (j.enMano && puso > 0) volar(lugar(j.id), bote, puso);
+// ---------- movimiento ----------
+const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+const lugarDe = id => (id === vista.miId ? nodos.yo.querySelector('.fichas') : nodos.pano.querySelector(`.asiento[data-id="${CSS.escape(id)}"]`));
+
+/** Las cartas que vienen en camino no se ven hasta que llegan, aunque la mesa se redibuje. */
+function ocultarPendientes() {
+  for (const n of document.querySelectorAll('[data-llegada]')) {
+    const falta = plan.llegadas.get(n.dataset.llegada) - performance.now();
+    if (falta > 0) n.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: falta });
   }
-  if (terminoAhora) for (const b of vista.mano.resultado.botes) for (const id of b.ganadores) volar(bote, lugar(id), Math.floor(b.monto / b.ganadores.length), 350);
+}
+/** El dealer lanza cada carta nueva a su lugar. */
+function lanzarCartas() {
+  const desde = nodos.dealer.getBoundingClientRect();
+  for (const n of document.querySelectorAll('[data-llegada]')) {
+    if (lanzadas.has(n.dataset.llegada)) continue;
+    lanzadas.add(n.dataset.llegada);
+    const hasta = n.getBoundingClientRect();
+    const espera = plan.llegadas.get(n.dataset.llegada) - performance.now() - VUELO_CARTA_MS;
+    const vuela = cartaTapada();
+    vuela.classList.add('carta-volando');
+    document.body.append(vuela);
+    const x0 = desde.left + desde.width / 2 - 12, y0 = desde.top + desde.height * 0.8;
+    const x1 = hasta.left + hasta.width / 2 - 12, y1 = hasta.top + hasta.height / 2 - 16;
+    vuela.animate([{ transform: `translate(${x0}px, ${y0}px) scale(.7)`, opacity: 1 }, { transform: `translate(${x1}px, ${y1}px) rotate(360deg) scale(${hasta.width / 24})`, opacity: 1 }],
+      { duration: VUELO_CARTA_MS, delay: Math.max(0, espera), easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}).then(() => vuela.remove());
+  }
+}
+
+/** Las fichas viajan de quien apuesta al bote. */
+function animarApuestas(antes) {
+  const bote = nodos.pano.querySelector('.bote');
+  for (const j of vista.jugadores) {
+    const puso = (antes.jugadores.find(x => x.id === j.id)?.fichas ?? 0) - fichasDe(j);
+    if (j.enMano && puso > 0) volar(lugarDe(j.id), bote, puso);
+  }
+}
+function pagarGanadores() {
+  const bote = nodos.pano.querySelector('.bote');
+  for (const b of vista.mano.resultado.botes) for (const id of b.ganadores) volar(bote, lugarDe(id), Math.floor(b.monto / b.ganadores.length), 350);
+}
+
+let relojMovimiento;
+/** Mueve lo que cambió entre dos vistas y anuncia el resultado cuando la última carta ya está puesta. */
+function mover(antes) {
+  if (!nodos || !antes?.jugadores || !vista.mano) return;
+  if (!sinMovimiento.matches) { lanzarCartas(); animarApuestas(antes); }
+  const terminoAhora = vista.mano.resultado && (!antes.mano?.resultado || antes.mano.numero !== vista.mano.numero);
+  const { numero } = vista.mano;
+  const quieto = Math.max(plan.resultado, ...plan.llegadas.values()) - performance.now();
+  clearTimeout(relojMovimiento);
+  if (quieto <= 0 && !terminoAhora) return;
+  relojMovimiento = setTimeout(() => {
+    if (!nodos || vista?.mano?.numero !== numero) return;
+    dibujar();
+    if (vista.mano.resultado && !pagadas.has(numero) && !sinMovimiento.matches) { pagadas.add(numero); pagarGanadores(); }
+  }, Math.max(0, quieto) + 20);
 }
 function volar(desde, hasta, n, espera = 0) {
   if (!desde || !hasta) return;
@@ -446,7 +567,12 @@ const cabeza = texto => el('div', { class: 'titulo' }, el('h2', {}, texto),
 function abrirDialogo(tipo) {
   nodos.dialogo.dataset.tipo = tipo;
   if (tipo === 'menu') { nodos.dialogo.dataset.clave = ''; dibujarMenu(); }
-  else {
+  else if (tipo === 'avatar') {
+    const mio = avatarDe(vista.jugadores.find(j => j.id === vista.miId));
+    nodos.dialogo.replaceChildren(el('div', {}, cabeza('Elige tu avatar'), el('div', { class: 'avatares' },
+      Array.from({ length: AVATARES }, (_, n) => el('button', { type: 'button', 'aria-label': `Avatar ${n + 1}`, 'aria-pressed': String(n === mio),
+        onclick: () => { nodos.dialogo.close(); intentar(() => pedir('/api/avatar', { avatar: n })); } }, dibujarAvatar(n))))));
+  } else {
     nodos.dialogo.replaceChildren(el('div', {}, cabeza('Reaccionar'), el('div', { class: 'emojis' },
       REACCIONES.map(e => el('button', { type: 'button', onclick: () => { nodos.dialogo.close(); mandar('reaccionar', { emoji: e }); } }, e)))));
   }
@@ -466,6 +592,11 @@ function dibujarMenu() {
   }
   if (vista.recompras?.length) partes.push(el('div', { class: 'grupo' }, el('h2', {}, 'Recompras'), filasRecompras(vista.recompras)));
   const propios = [boton('Invitar amigos', invitar)];
+  if (document.fullscreenEnabled) propios.push(boton(document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa horizontal', pantallaCompleta));
+  if (vista.yo === 'jugando' || vista.yo === 'ausente') {
+    propios.push(boton('Cambiar mi avatar', () => abrirDialogo('avatar')));
+    if (vista.config.recompras) propios.push(boton('Pedir recompra', cerrarY('pedirRecompra')));
+  }
   if (vista.yo === 'jugando') propios.push(boton('Ausentarme un rato', cerrarY('ausentar')));
   if (vista.yo === 'ausente') propios.push(boton('Ya volví', cerrarY('volver')));
   if (vista.yo === 'jugando' || vista.yo === 'ausente') propios.push(botonSeguro('Levantarme de la mesa', cerrarY('irse'), { class: 'peligro' }));
@@ -483,7 +614,28 @@ const filasRecompras = lista => lista.map(r => el('div', { class: 'solicitud' },
   el('span', {}, `${r.id === vista.miId ? 'Tú' : r.nombre}: ${r.espera ? 'sin fichas' : 'pide recompra'}`),
   el('button', { type: 'button', 'aria-label': `Negar recompra a ${r.nombre}`, onclick: () => mandar('negarRecompra', { id: r.id }) }, 'No'),
   el('button', { type: 'button', class: 'principal', 'aria-label': `Autorizar recompra a ${r.nombre}`,
-    onclick: () => mandar('autorizarRecompra', { id: r.id }) }, `Autorizar ${dinero(r.monto)}`)));
+    onclick: () => elegirRecompra(r) }, 'Autorizar…')));
+
+/** El anfitrión elige cuánto: una cantidad rápida o la que escriba. */
+function elegirRecompra(r) {
+  const autorizar = async monto => { if (await mandar('autorizarRecompra', { id: r.id, monto })) nodos.dialogo.close(); };
+  const formulario = el('form', { onsubmit: e => { e.preventDefault(); autorizar(aUnidades(new FormData(formulario).get('monto'))); } },
+    el('label', {}, 'Otra cantidad ($)', el('input', { name: 'monto', type: 'number', inputmode: 'decimal', min: 0.5, step: 0.5, required: true })),
+    el('button', { class: 'principal' }, 'Autorizar esta cantidad'));
+  nodos.dialogo.dataset.tipo = 'recompra';
+  nodos.dialogo.replaceChildren(el('div', {}, cabeza(r.id === vista.miId ? 'Tu recompra' : `Recompra de ${r.nombre}`),
+    el('div', { class: 'cantidades' }, RECOMPRAS.map(n => el('button', { type: 'button', onclick: () => autorizar(n) }, dinero(n)))), formulario));
+  if (!nodos.dialogo.open) nodos.dialogo.showModal();
+}
+/** Android gira solo; el iPhone no deja y basta con girar el teléfono. */
+async function pantallaCompleta() {
+  nodos.dialogo.close();
+  if (document.fullscreenElement) { await document.exitFullscreen().catch(() => {}); return; }
+  try {
+    await document.documentElement.requestFullscreen();
+    await screen.orientation.lock('landscape');
+  } catch { avisar('Gira el teléfono para ver la mesa más grande'); }
+}
 
 const filasSolicitudes = () => vista.solicitudes.map(s => el('div', { class: 'solicitud' }, el('span', {}, s.nombre),
   el('button', { type: 'button', 'aria-label': `Rechazar a ${s.nombre}`, onclick: () => mandar('rechazar', { id: s.id }) }, 'No'),
@@ -492,7 +644,7 @@ const filasSolicitudes = () => vista.solicitudes.map(s => el('div', { class: 'so
 function armarMesa() {
   const cuenta = el('span', { class: 'cuenta', hidden: true });
   nodos = {
-    ciegas: el('span'), cuenta, voz: el('button', { type: 'button', id: 'voz', hidden: true, onclick: tocarVoz }), pano: el('div', { class: 'pano' }), mensaje: el('div', { id: 'mensaje', 'aria-live': 'polite' }),
+    ciegas: el('span'), cuenta, dealer: dibujarDealer(), cuentaAtras: el('span', { id: 'cuenta-atras' }), voz: el('button', { type: 'button', id: 'voz', hidden: true, onclick: tocarVoz }), pano: el('div', { class: 'pano' }), mensaje: el('div', { id: 'mensaje', 'aria-live': 'polite' }),
     yo: el('div', { class: 'yo' }), reloj: el('div', { id: 'reloj', 'aria-label': 'Segundos restantes' }),
     acciones: el('div', { id: 'acciones' }), bandeja: el('div', { id: 'bandeja' }), dialogo: el('dialog', { onclick: e => { if (e.target === nodos.dialogo) nodos.dialogo.close(); } }),
   };
@@ -536,12 +688,15 @@ function dibujar() {
   dibujarAcciones(yo);
   if (nodos.dialogo.open && nodos.dialogo.dataset.tipo === 'menu') dibujarMenu();
   // Antes de empezar, el anfitrión ve las solicitudes sin tener que buscarlas.
+  ocultarPendientes();
   if (vista.soyAnfitrion && pendientes > 0 && !vista.iniciada && !nodos.dialogo.open) nodos.mensaje.replaceChildren(...filasSolicitudes());
   marcarReloj();
 }
 
 function marcarReloj() {
   if (!nodos || !vista) return;
+  const faltan = proxima && !vista.pausada && hayResultado() ? Math.max(0, Math.ceil((proxima - performance.now()) / 1000)) : null;
+  nodos.cuentaAtras.textContent = faltan === null ? '' : `Próxima mano en ${faltan} s`;
   if (vista.segundosRestantes === null) { nodos.reloj.textContent = ''; return; }
   const s = vista.pausada ? vista.segundosRestantes : Math.max(0, Math.ceil((vence - performance.now()) / 1000));
   nodos.reloj.textContent = s;
@@ -576,8 +731,14 @@ function conectar() {
     vista = nueva;
     vence = performance.now() + (vista.segundosRestantes ?? 0) * 1000;
     if ((tocaAhora || debeDecidir) && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(80);
+    proxima = vista.proximaEn ? performance.now() + vista.proximaEn * 1000 : 0;
+    if (antes?.mano?.numero !== vista.mano?.numero) {
+      lanzadas.clear();
+      if (monton) monton = darCambio(monton);
+    }
+    plan = sinMovimiento.matches ? { llegadas: new Map(), resultado: 0 } : planear(antes, vista, plan, performance.now());
     dibujar();
-    if (nodos) animarFichas(antes);
+    mover(antes);
   };
   fuente.onerror = async () => {
     if (fuente !== eventos) return;
@@ -610,6 +771,7 @@ document.addEventListener('visibilitychange', () => {
   voz.volver();
 });
 addEventListener('popstate', () => iniciar());
+HORIZONTAL.addEventListener('change', () => { if (nodos && vista) { dibujarFichas(); dibujar(); } });
 
 function ir(ruta) { history.pushState(null, '', ruta); iniciar(); }
 
@@ -621,6 +783,7 @@ async function iniciar() {
   nodos = null;
   monton = null;
   jugada = null;
+  plan = { llegadas: new Map(), resultado: 0 };
   try {
     const yo = await pedir('/api/yo');
     if (mesaId()) conectar(); else await pantallaInicio(yo);

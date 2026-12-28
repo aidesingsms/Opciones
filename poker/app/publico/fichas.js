@@ -71,3 +71,15 @@ export function ajustar(m, total) {
   const diferencia = total - valor(m);
   return diferencia >= 0 ? agregar(m, diferencia) : quitar(m, -diferencia).monton;
 }
+
+/** Entre manos, como en la mesa real: quien se quedó sin alguna ficha chica cambia las grandes. */
+export function darCambio(m) {
+  return [1, 2, 4].some(f => m[f] === 0) ? repartir(valor(m)) : m;
+}
+
+/** Fichas que hay que poner para apostar `parte` del bote; si hay algo que igualar, se cuenta después de igualarlo. */
+export function apuestaDelBote(parte, bote, apostado, { igualar, subirMin, subirMax }) {
+  const falta = igualar ?? 0;
+  const poner = falta + Math.round((bote + falta) * parte);
+  return Math.min(subirMax - apostado, Math.max(subirMin - apostado, poner));
+}

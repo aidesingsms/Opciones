@@ -19,7 +19,7 @@ export async function preparar({ puerto, voz = null, args = [] }) {
   const errores = [];
 
   async function entrar(nombre, { url = base, antes, viewport = { width: 390, height: 844 } } = {}) {
-    const p = await (await navegador.newContext({ viewport })).newPage();
+    const p = await (await navegador.newContext({ viewport, deviceScaleFactor: process.argv[2] ? 2 : 1 })).newPage();
     if (antes) await p.addInitScript(antes);
     p.on('pageerror', e => errores.push(e.message));
     p.on('console', m => { if (m.type() === 'error' && !m.text().includes('401')) errores.push(m.text()); });

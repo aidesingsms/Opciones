@@ -9,7 +9,7 @@ const cartas = p => p.locator('#mis-cartas [data-carta]').evaluateAll(l => l.map
 const sinDesborde = async (p, donde) => assert.ok(
   await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `desplazamiento horizontal en ${donde}`);
 async function sinEncimar(p) {
-  const cajas = await p.locator('.asiento, #comunes').evaluateAll(l => l.map(x => x.getBoundingClientRect().toJSON()));
+  const cajas = await p.locator('.asiento, #comunes, .dealer, .letrero').evaluateAll(l => l.map(x => x.getBoundingClientRect().toJSON()));
   for (const [i, a] of cajas.entries()) for (const b of cajas.slice(i + 1)) {
     const libre = a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
     assert.ok(libre, `asientos encimados: ${JSON.stringify([a, b])}`);
@@ -86,7 +86,12 @@ try {
   await foto(beto, '4-apostar');
   await sinDesborde(beto, 'mi turno');
   // "Todo" pide confirmar aunque se toque dos veces seguidas.
-  await beto.getByRole('button', { name: 'Todo', exact: true }).click();
+  await beto.getByRole('button', { name: 'Quitar todas las fichas' }).click();
+  await beto.getByRole('button', { name: /^Bote/ }).click();
+  assert.equal(await confirmar(beto).innerText(), 'Apostar $1.50');
+  await beto.getByRole('button', { name: 'Quitar todas las fichas' }).click();
+  await foto(beto, '4b-rapidas');
+  await beto.getByRole('button', { name: /^Todo/ }).click();
   await dobleToque(beto, confirmar(beto));
   await beto.waitForTimeout(PAUSA_DEDO);
   assert.match(await confirmar(beto).innerText(), /Seguro/);
@@ -114,7 +119,7 @@ try {
   for (let intento = 0; intento < 12 && !await ana.getByText('sin fichas').count(); intento++) {
     for (let i = 0; i < 120 && !await ana.getByText('sin fichas').count(); i++) {
       for (const p of [ana, beto, html]) {
-        const todo = p.getByRole('button', { name: 'Todo', exact: true });
+        const todo = p.getByRole('button', { name: /^Todo/ });
         const pagar = p.locator('#acciones button[data-tipo=igualar]:enabled');
         const subir = confirmar(p);
         if (!await subir.count()) continue;
@@ -126,6 +131,8 @@ try {
       await ana.waitForTimeout(150);
     }
   }
+  await sinEncimar(ana);
+  await ana.waitForTimeout(700);
   await foto(ana, '5b-recompra-anfitrion');
   const mano = () => ana.locator('.bote').innerText();
   const congelado = await mano();
@@ -135,9 +142,14 @@ try {
   await sinDesborde(ana, 'recompra');
   while (await ana.getByRole('button', { name: /^Autorizar recompra/ }).count()) {
     await ana.getByRole('button', { name: /^Autorizar recompra/ }).first().click();
+    await ana.getByRole('button', { name: '$40', exact: true }).waitFor();
+    await foto(ana, '5d-elegir-cantidad');
+    await ana.getByLabel('Otra cantidad').fill('45.5');
+    await ana.getByRole('button', { name: 'Autorizar esta cantidad' }).click();
     await ana.waitForTimeout(PAUSA_DEDO);
   }
-  await ana.locator('#mensaje:not(.resultado)').waitFor({ timeout: 8000 });
+  await ana.locator('#mensaje:not(.resultado)').waitFor({ timeout: 12000 });
+  assert.match(await ana.content(), /\$45/);
   await jugarMano([ana, beto, html]);
 
   // Mesa llena, en teléfono pequeño y en escritorio.
@@ -152,8 +164,15 @@ try {
   }
   await ana.getByRole('button', { name: 'Reanudar' }).click();
   await ana.keyboard.press('Escape');
-  await otros[0].locator('#mis-cartas [data-carta]').nth(1).waitFor({ timeout: 8000 });
-  for (const [ancho, alto] of [[390, 844], [360, 640], [1280, 800]]) {
+  await ana.waitForTimeout(PAUSA_DEDO);
+  while (await ana.getByRole('button', { name: /^Autorizar recompra/ }).count()) { // alguien pudo quebrar en la última mano
+    await ana.getByRole('button', { name: /^Autorizar recompra/ }).first().click();
+    await ana.getByRole('button', { name: '$30', exact: true }).click();
+    await ana.waitForTimeout(PAUSA_DEDO);
+  }
+  await otros[0].locator('#mis-cartas [data-carta]').nth(1).waitFor({ timeout: 12000 });
+  await ana.waitForTimeout(4000); // termina el reparto
+  for (const [ancho, alto] of [[390, 844], [360, 640], [1280, 800], [844, 390], [740, 360], [667, 375]]) {
     await ana.setViewportSize({ width: ancho, height: alto });
     await sinDesborde(ana, ancho);
     await sinEncimar(ana);

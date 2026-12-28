@@ -45,7 +45,9 @@ export function repartir(orden, comunes) {
     const parte = Math.floor(monto / ganadores.length);
     const sobrantes = monto % ganadores.length;
     ganadores.forEach((id, i) => premios.set(id, premios.get(id) + parte + (i < sobrantes ? 1 : 0)));
-    return { monto, ganadores, nombre: manos.get(ganadores[0])?.nombre ?? null };
+    return { monto, ganadores, nombre: manos.get(ganadores[0])?.nombre ?? null, detalle: manos.get(ganadores[0])?.detalle ?? null };
   });
-  return { premios, resultado: { botes: repartidos, mostradas: seMuestran ? finalistas.map(j => j.id) : [] } };
+  const ganadores = seMuestran ? [...new Set(repartidos.flatMap(b => b.ganadores))] : [];
+  const mejores = Object.fromEntries(ganadores.map(id => [id, manos.get(id).cartas]));
+  return { premios, resultado: { botes: repartidos, mostradas: seMuestran ? finalistas.map(j => j.id) : [], mejores } };
 }

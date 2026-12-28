@@ -4,6 +4,13 @@ import { RANGOS } from './cartas.js';
 const NOMBRES = ['Carta alta', 'Pareja', 'Doble pareja', 'Trío', 'Escalera', 'Color', 'Full', 'Póker', 'Escalera de color'];
 const CATEGORIA = { 11111: 0, 2111: 1, 221: 2, 311: 3, 32: 6, 41: 7 };
 
+const texto = rango => (rango === 10 ? '10' : RANGOS[rango - 2]);
+/** Frase por categoría; recibe los rangos que deciden, de mayor a menor importancia. */
+const DETALLES = [
+  a => `Carta alta: ${a}`, a => `Pareja de ${a}`, (a, b) => `Doble pareja: ${a} y ${b}`, a => `Trío de ${a}`, a => `Escalera al ${a}`,
+  a => `Color al ${a}`, (a, b) => `Full: ${a} con ${b}`, a => `Póker de ${a}`, a => (a === 'A' ? 'Escalera real' : `Escalera de color al ${a}`),
+];
+
 function cartaAltaEscalera(rangos) {
   if (new Set(rangos).size !== 5) return 0;
   if (rangos[0] - rangos[4] === 4) return rangos[0];
@@ -36,12 +43,13 @@ function* combinacionesDeCinco(cartas, desde = 0, elegidas = []) {
 }
 
 export function evaluar(cartas) {
-  let valor = null;
+  let valor = null, mejores = null;
   for (const cinco of combinacionesDeCinco(cartas)) {
     const v = evaluarCinco(cinco);
-    if (!valor || compararValores(v, valor) > 0) valor = v;
+    if (!valor || compararValores(v, valor) > 0) { valor = v; mejores = cinco; }
   }
-  return { valor, nombre: NOMBRES[valor[0]] };
+  const [categoria, ...rangos] = valor;
+  return { valor, nombre: NOMBRES[categoria], detalle: DETALLES[categoria](...rangos.map(texto)), cartas: mejores };
 }
 
 /** Positivo si gana `a`, 0 si empatan. */
