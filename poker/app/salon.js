@@ -23,6 +23,9 @@ export class Salon {
         m.actividad = Date.now();
         this.difundir(m.mesa);
       },
+      alRegistrar: registro => {
+        try { this.almacen.registrarMano(id, registro); } catch (error) { console.error('No se pudo guardar el registro de la mano:', error.message); }
+      },
       alGuardar: datos => {
         try { this.almacen.guardarMesa(datos); } catch (error) { console.error('No se pudo guardar la mesa:', error.message); }
       },
@@ -66,6 +69,12 @@ export class Salon {
     const tabla = mesa.cerrar(por);
     this.voz?.cerrar(mesa.id);
     this.almacen.cerrarNoche(mesa.id, mesa.numero > 0 ? tabla : []); // sin manos jugadas no hay noche que recordar
+  }
+
+  pedirRevision(mesa, usuarioId, mano) {
+    if (mesa.cerrada) throw new ErrorJuego('La noche ya terminó: la revisión se pide mientras se juega', 409);
+    this.almacen.pedirRevision(mesa.id, mano, usuarioId);
+    mesa.anotarRevision(usuarioId, mano);
   }
 
   cambiarAvatar(usuarioId, avatar) { for (const m of this.#abiertas()) m.cambiarAvatar(usuarioId, avatar); }

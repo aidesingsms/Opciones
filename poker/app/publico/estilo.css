@@ -43,10 +43,20 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--oro); } details[open] summary { margin-bottom: 8px; }
 .invitado { color: var(--oro); font-weight: 600; }
 
+.sello-estado { padding: 14px; border-radius: 12px; border: 1px solid var(--linea); display: grid; gap: 6px; }
+.sello-estado.verificada { border-color: #8fe0a8; } .sello-estado.alerta { border-color: var(--rojo); background: #e8786a1f; }
+.codigo { font: 700 30px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 3px; color: var(--oro); }
+.comprobar { margin-top: 10px; width: 100%; font-size: 14px; }
+.revisada { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--linea); border-radius: 12px; }
+.fila-cartas { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .fila-cartas span:first-child { overflow-wrap: anywhere; }
+.fila-cartas > div { display: flex; gap: 3px; flex: none; }
+.enlace { display: flex; align-items: center; min-height: 48px; color: var(--oro); }
+
 /* Mesa */
 .partida { height: 100dvh; display: flex; flex-direction: column; max-width: 900px; margin: 0 auto; }
 .barra { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 16px; font-size: 14px; color: var(--suave); }
-.barra span { flex: 1; }
+#sello { flex: 1; min-width: 0; display: grid; justify-items: start; align-content: center; padding: 0; font-size: 14px; font-weight: 500; color: var(--suave); text-align: left; }
+#sello small { font-size: 12px; font-weight: 600; letter-spacing: .3px; font-variant-numeric: tabular-nums; } #sello.alerta small { color: var(--rojo); }
 .barra button { min-width: 48px; padding: 0 10px; border: 0; background: none; font-size: 20px; position: relative; }
 .barra .ancho { font-size: 14px; border: 1px solid var(--linea); min-height: 40px; }
 .hablando { box-shadow: 0 0 0 3px #7fe3a0; }

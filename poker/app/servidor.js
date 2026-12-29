@@ -20,6 +20,9 @@ const PUBLICO = new URL('./publico/', import.meta.url);
 const ARCHIVOS = new Map([
   ['/', ['index.html', 'text/html']], ['/estilo.css', ['estilo.css', 'text/css']],
   ['/cliente.js', ['cliente.js', 'text/javascript']], ['/voz.js', ['voz.js', 'text/javascript']], ['/fichas.js', ['fichas.js', 'text/javascript']],
+  ['/sello.js', ['sello.js', 'text/javascript']], ['/verificador.js', ['verificador.js', 'text/javascript']],
+  ['/dom.js', ['dom.js', 'text/javascript']], ['/red.js', ['red.js', 'text/javascript']], ['/toque.js', ['toque.js', 'text/javascript']], ['/registro.js', ['registro.js', 'text/javascript']],
+  ['/formula.txt', ['formula.txt', 'text/plain']], ['/verificar.py', ['verificar.py', 'text/plain']],
   ['/dibujos.js', ['dibujos.js', 'text/javascript']], ['/reparto.js', ['reparto.js', 'text/javascript']], ['/icono.svg', ['icono.svg', 'image/svg+xml']],
 ]);
 const VERSIONADOS = new Map([['/livekit-client-2.26.3.js', ['livekit-client-2.26.3.js', 'text/javascript']]]); // no cambian: se guardan en el teléfono
@@ -44,6 +47,8 @@ const ORDENES = new Map(Object.entries({
   ausentar: (m, u) => m.ausentar(u.id),
   volver: (m, u) => m.volver(u.id),
   irse: (m, u) => m.irse(u.id),
+  sellar: (m, u, c) => m.sellar(u.id, c.mano, c.sello),
+  aportar: (m, u, c) => m.aportar(u.id, c.mano, c.aporte),
   mostrar: (m, u, c) => m.mostrar(u.id, c.mostrar),
   reaccionar: (m, u, c) => m.reaccionar(u.id, c.emoji),
   actuar: (m, u, c) => m.actuar(u.id, c.turnoId, c.accion),
@@ -123,6 +128,7 @@ export function crearServidor({ almacen, origen, voz = null }) {
     if (orden === 'pedirAsiento') salon.exigirLibre(usuario.id, m.id, 'Primero levántate de la mesa en la que estás');
     if (orden === 'aprobar' && m.anfitrion.id === usuario.id) salon.exigirLibre(cuerpo.id, m.id, 'Esa persona ya está sentada en otra mesa');
     if (orden === 'cerrar') salon.cerrar(m, usuario.id);
+    else if (orden === 'pedirRevision') salon.pedirRevision(m, usuario.id, cuerpo.mano);
     else if (ORDENES.has(orden)) {
       ORDENES.get(orden)(m, usuario, cuerpo);
       if (orden === 'irse') voz?.sacar(m.id, usuario.id);
@@ -188,6 +194,12 @@ export function crearServidor({ almacen, origen, voz = null }) {
       exigirDueno(usuarioDe(req));
       return responder(res, 200, almacen.cuentas());
     }
+    const noche = /^\/api\/noche\/([\w-]+)$/.exec(ruta);
+    if (noche) {
+      const registro = almacen.registro(noche[1], usuarioDe(req).id);
+      return responder(res, 200, registro, { 'Content-Disposition': 'attachment; filename="registro-poker.json"' });
+    }
+    if (enMesa?.[2] === 'sello') return responder(res, 200, salon.obtener(enMesa[1]).sello(usuarioDe(req).id));
     if (enMesa?.[2] === 'eventos') return abrirEventos(res, usuarioDe(req), enMesa[1]);
     return servirArchivo(res, ruta);
   }

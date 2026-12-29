@@ -18,6 +18,8 @@ const ESQUEMA = `
   CREATE TABLE IF NOT EXISTS sesiones (token TEXT PRIMARY KEY, cuenta TEXT NOT NULL, vence INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS mesas (id TEXT PRIMARY KEY, datos TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS noches (mesa TEXT PRIMARY KEY, fecha INTEGER NOT NULL, tabla TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS manos (mesa TEXT NOT NULL, mano INTEGER NOT NULL, datos TEXT NOT NULL,
+    revisar INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (mesa, mano));
   CREATE TABLE IF NOT EXISTS invitaciones (token TEXT PRIMARY KEY, vence INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS noche_jugador (mesa TEXT NOT NULL, cuenta TEXT NOT NULL, PRIMARY KEY (cuenta, mesa));
 `;
@@ -69,7 +71,15 @@ export function abrirAlmacen(ruta) {
     borrarMesa: db.prepare('DELETE FROM mesas WHERE id = ?'),
     noche: db.prepare('INSERT INTO noches (mesa, fecha, tabla) VALUES (?, ?, ?)'),
     nocheJugador: db.prepare('INSERT INTO noche_jugador (mesa, cuenta) VALUES (?, ?)'),
-    noches: db.prepare(`SELECT n.fecha, n.tabla FROM noches n JOIN noche_jugador j ON j.mesa = n.mesa
+    registrarMano: db.prepare('INSERT OR REPLACE INTO manos (mesa, mano, datos) VALUES (?, ?, ?)'),
+    unaMano: db.prepare('SELECT datos FROM manos WHERE mesa = ? AND mano = ?'),
+    revisar: db.prepare('UPDATE manos SET revisar = 1 WHERE mesa = ? AND mano = ?'),
+    manos: db.prepare('SELECT mano, datos, revisar FROM manos WHERE mesa = ? ORDER BY mano'),
+    cambiarMano: db.prepare('UPDATE manos SET datos = ? WHERE mesa = ? AND mano = ?'),
+    borrarManos: db.prepare('DELETE FROM manos WHERE mesa = ?'),
+    nocheDe: db.prepare('SELECT n.fecha FROM noches n JOIN noche_jugador j ON j.mesa = n.mesa WHERE n.mesa = ? AND j.cuenta = ?'),
+    noches: db.prepare(`SELECT n.mesa, n.fecha, n.tabla, (SELECT COUNT(*) FROM manos m WHERE m.mesa = n.mesa) AS manos,
+      (SELECT COUNT(*) FROM manos m WHERE m.mesa = n.mesa AND m.revisar = 1) AS revisadas FROM noches n JOIN noche_jugador j ON j.mesa = n.mesa
       WHERE j.cuenta = ? ORDER BY n.fecha DESC LIMIT ${MAX_NOCHES}`),
   };
 
@@ -149,6 +159,12 @@ export function abrirAlmacen(ruta) {
       try {
         q.noche.run(mesaId, fecha, JSON.stringify(tabla));
         for (const { id } of tabla) q.nocheJugador.run(mesaId, id);
+        if (tabla.length === 0) q.borrarManos.run(mesaId);
+        for (const m of q.manos.all(mesaId)) {
+          if (m.revisar) continue;
+          const { secreto, ...publico } = JSON.parse(m.datos); // sin secreto nadie puede rehacer las cartas que no se mostraron
+          q.cambiarMano.run(JSON.stringify(publico), mesaId, m.mano);
+        }
         q.borrarMesa.run(mesaId);
         db.exec('COMMIT');
       } catch (error) {
@@ -156,7 +172,23 @@ export function abrirAlmacen(ruta) {
         throw error;
       }
     },
-    noches(cuenta) { return q.noches.all(cuenta).map(n => ({ fecha: n.fecha, tabla: JSON.parse(n.tabla) })); },
+    noches(cuenta) {
+      return q.noches.all(cuenta).map(n => ({ mesa: n.mesa, fecha: n.fecha, tabla: JSON.parse(n.tabla), manos: n.manos, revisadas: n.revisadas }));
+    },
+    registrarMano(mesaId, registro) { q.registrarMano.run(mesaId, registro.mano, JSON.stringify(registro)); },
+    /** Solo quien jugó esa mano puede pedir que se revele al terminar la noche. */
+    pedirRevision(mesaId, mano, cuenta) {
+      const fila = Number.isInteger(mano) ? q.unaMano.get(mesaId, mano) : null;
+      if (!fila) throw new ErrorJuego('Esa mano no existe');
+      if (!JSON.parse(fila.datos).orden.some(o => o.id === cuenta)) throw new ErrorJuego('Solo puede pedirlo quien jugó esa mano', 403);
+      q.revisar.run(mesaId, mano);
+    },
+    /** El registro de una noche ya cerrada, para quienes jugaron en ella. */
+    registro(mesaId, cuenta) {
+      const noche = q.nocheDe.get(mesaId, cuenta);
+      if (!noche) throw new ErrorJuego('Esa noche no existe', 404);
+      return { version: 1, mesa: mesaId, fecha: noche.fecha, manos: q.manos.all(mesaId).map(m => JSON.parse(m.datos)) };
+    },
     cerrar() { db.close(); },
   };
 }

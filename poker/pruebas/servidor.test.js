@@ -2,6 +2,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
 import { abrirAlmacen } from '../app/almacen.js';
+import { revisarMano } from '../app/publico/sello.js';
 import { crearServidor } from '../app/servidor.js';
 
 const ORIGEN = 'https://poker.test';
@@ -366,5 +367,24 @@ test('una mesa olvidada 12 horas se cierra sola y guarda la noche; una activa no
   servidor.salon.cerrarAbandonadas(Date.now() + 13 * 3_600_000);
   assert.ok((await ea.hasta(v => v.cerrada)).tabla);
   assert.equal((await (await fetch(`${base}/api/noches`, { headers: { cookie: ana } })).json()).length, 1);
+  ea.cerrar();
+});
+test('sorteo, revisión y registro de la noche, de punta a punta', async () => {
+  const { id, ana, beto, ea, va } = await partida();
+  const sello = await (await fetch(`${base}/api/mesa/${id}/sello`, { headers: { cookie: ana } })).json();
+  assert.equal(sello.codigo, va.mano.codigo);
+  assert.equal(sello.secreto, undefined);
+  const caro = await entrar('Caro');
+  assert.equal((await fetch(`${base}/api/mesa/${id}/sello`, { headers: { cookie: caro } })).status, 404);
+  assert.equal((await post(`/api/mesa/${id}/pedirRevision`, { mano: 1 }, caro)).status, 403);
+  assert.equal((await post(`/api/mesa/${id}/pedirRevision`, { mano: 1 }, beto)).status, 200);
+  assert.deepEqual((await ea.hasta(v => v.revisiones?.length)).revisiones, [{ mano: 1, pidio: 'Beto' }]);
+  assert.equal((await fetch(`${base}/api/noche/${id}`, { headers: { cookie: ana } })).status, 404);
+  await post(`/api/mesa/${id}/cerrar`, {}, ana);
+  assert.equal((await post(`/api/mesa/${id}/pedirRevision`, { mano: 1 }, beto)).status, 409);
+  const registro = await (await fetch(`${base}/api/noche/${id}`, { headers: { cookie: ana } })).json();
+  assert.deepEqual(revisarMano({ mesa: id, ...registro.manos[0] }), []);
+  assert.equal(registro.manos[0].codigo, va.mano.codigo);
+  assert.equal((await fetch(`${base}/api/noche/${id}`, { headers: { cookie: caro } })).status, 404);
   ea.cerrar();
 });

@@ -1,0 +1,25 @@
+BARAJA VERIFICABLE — FÓRMULA (versión 1)
+
+H(texto) = SHA-256 del texto en UTF-8, en hexadecimal minúsculo. "|" es el carácter barra vertical.
+mesa = identificador de la mesa. mano = número de la mano. jugador = identificador del jugador.
+
+1. secreto: 64 hexadecimales al azar que crea la app.
+   selloSecreto = H("secreto|" mesa "|" mano "|" secreto)          Se publica ANTES de recibir nada de los jugadores.
+2. aporte: 64 hexadecimales al azar que crea cada teléfono.
+   sello del aporte = H("aporte|" mesa "|" mano "|" jugador "|" aporte)   Se publican todos ANTES de revelar ninguno.
+3. semilla = H("semilla|" mesa "|" mano "|" secreto "|" lista)
+   lista = "jugador:aporte" de cada aporte revelado, ordenados por jugador (orden de texto) y unidos con ",".
+4. Mazo inicial: palos s, h, d, c; en cada palo 2 3 4 5 6 7 8 9 T J Q K A. Ejemplo: "2s", "3s", ..., "Ac".
+   Barajado: para i de 51 a 1, k = entero(i + 1); se intercambian las posiciones i y k.
+   entero(n): x = primeros 8 hexadecimales de H("azar|" semilla "|" contador); contador empieza en 0 y sube 1 cada vez.
+   Si x >= piso(2^32 / n) * n se descarta y se toma el siguiente; si no, el resultado es x mod n.
+5. Para cada posición p (0 a 51):
+   sal = H("sal|" secreto "|" p)      sello de la carta = H("carta|" p "|" carta "|" sal)
+6. codigo = H("mano|" mesa "|" mano "|" selloSecreto "|" sellos de aportes "|" sellos de cartas "|" orden)
+   sellos de aportes = "jugador:sello:aporte" ordenados por jugador, unidos con "," (aporte vacío si no lo reveló).
+   sellos de cartas = los 52, unidos con ",".   orden = los jugadores que reciben cartas, desde la
+   izquierda del botón, unidos con ",".   El código corto son los primeros 8 caracteres, en mayúsculas.
+
+REPARTO. "orden" es la lista de jugadores desde la izquierda del botón; n es cuántos son.
+La carta v (0 o 1) del jugador en el puesto j está en la posición j + v*n.
+Flop: 2n+1, 2n+2, 2n+3. Turn: 2n+5. River: 2n+7. Las posiciones 2n, 2n+4 y 2n+6 se queman.

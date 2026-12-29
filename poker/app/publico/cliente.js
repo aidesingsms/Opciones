@@ -1,15 +1,18 @@
 // Página del poker. Todo texto de usuarios entra como texto, nunca como HTML.
 import { AVATARES, avatarDe, dibujarAvatar, dibujarDealer } from './dibujos.js';
 import { FICHAS, agregar, apuestaDelBote, aDolares, aUnidades, ajustar, darCambio, dinero, quitar, repartir, sacar, valor } from './fichas.js';
+import { carta, el } from './dom.js';
+import { avisar, avisoFijo, intentar, pedir, quitarAviso } from './red.js';
+import './toque.js';
+import { contenidoRegistro, guardarCodigo, panelSello, resumenSello } from './registro.js';
 import { planear } from './reparto.js';
+import { crearVerificador } from './verificador.js';
 import { crearVozCliente } from './voz.js';
 
-const PALOS = { s: '♠︎', h: '♥︎', d: '♦︎', c: '♣︎' };
 const REACCIONES = ['👍', '😂', '😮', '😡', '🔥', '👏', '💸', '🃏'];
 const CONFIG_INICIAL = { fichas: 60, ante: 1, chica: 0, grande: 0, recompras: true, pausa: 10 }; // $30 y $0.50 por mano
 const CONFIRMAR_MS = 4000;
-const DOBLE_TOQUE_MS = 600;
-const DOBLE_TOQUE_PX = 60;
+const RECONECTANDO = 'Reconectando…';
 const SILENCIO_MS = 25_000; // el servidor late cada 10 s
 // Lugares alrededor de la mesa (% x, % y), en el sentido del reloj desde mi izquierda.
 // Arriba al centro está el dealer: ahí no se sienta nadie.
@@ -25,56 +28,8 @@ const VUELO_CARTA_MS = 330;
 const RECOMPRAS = [60, 80, 100, 120]; // $30, $40, $50 y $60
 
 const pantalla = document.getElementById('pantalla');
-const aviso = document.getElementById('aviso');
 const numero = n => n.toLocaleString('es-US');
 
-/** Crea un elemento: el('p', { class: 'x', onclick }, 'texto', hijo…) */
-function el(etiqueta, props = {}, ...hijos) {
-  const nodo = document.createElement(etiqueta);
-  for (const [k, v] of Object.entries(props)) {
-    if (v === false || v === null || v === undefined) continue;
-    if (k.startsWith('on')) nodo.addEventListener(k.slice(2), v);
-    else nodo.setAttribute(k, v === true ? '' : v);
-  }
-  nodo.append(...hijos.flat().filter(h => h !== null && h !== undefined && h !== false));
-  return nodo;
-}
-
-// Doble toque: el botón puede cambiar bajo el dedo, así que el segundo toque en el mismo punto no cuenta.
-let ultimoToque = { x: -1e4, y: -1e4, cuando: -1e4 };
-addEventListener('click', e => {
-  const tocado = e.target.closest?.('button');
-  if (!tocado || tocado.matches('.ficha, .atajo')) return; // poner fichas rápido es lo normal
-  const cerca = Math.hypot(e.clientX - ultimoToque.x, e.clientY - ultimoToque.y) < DOBLE_TOQUE_PX;
-  if (cerca && e.timeStamp - ultimoToque.cuando < DOBLE_TOQUE_MS) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    return;
-  }
-  ultimoToque = { x: e.clientX, y: e.clientY, cuando: e.timeStamp };
-}, true);
-
-let relojAviso;
-function avisar(texto) {
-  aviso.textContent = texto;
-  aviso.hidden = false;
-  clearTimeout(relojAviso);
-  relojAviso = setTimeout(() => { aviso.hidden = true; }, 3500);
-}
-
-async function pedir(ruta, cuerpo) {
-  let r;
-  try {
-    r = await fetch(ruta, cuerpo && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
-  } catch { throw Object.assign(new Error('Sin conexión. Intenta otra vez'), { estado: 0 }); }
-  const datos = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(datos.error ?? 'Algo falló'), { estado: r.status });
-  return datos;
-}
-/** Ejecuta algo que puede fallar y muestra el motivo. */
-async function intentar(fn) {
-  try { return await fn(); } catch (error) { avisar(error.message); return null; }
-}
 /** Botón que pide un segundo toque antes de actuar. */
 function botonSeguro(texto, alConfirmar, props = {}) {
   let listo = false;
@@ -142,7 +97,17 @@ async function pantallaInicio(yo) {
     !volver.length && !crear && el('p', {}, 'Para jugar, abre el enlace que te mande el anfitrión.'),
     yo.esDueno && seccionAnfitriones(),
     noches.length > 0 && el('div', { class: 'grupo' }, el('h2', {}, 'Noches anteriores'),
-      noches.map(n => el('div', { class: 'noche' }, el('p', {}, fecha(n.fecha)), tablaResultado(n.tabla))))));
+      noches.map(n => el('div', { class: 'noche' }, el('p', {}, fecha(n.fecha)), tablaResultado(n.tabla),
+        n.manos > 0 && el('button', { type: 'button', class: 'comprobar', onclick: () => pantallaRegistro(n, fecha(n.fecha)) },
+          n.revisadas ? `Ver ${n.revisadas === 1 ? 'la mano revisada' : `las ${n.revisadas} manos revisadas`}` : 'Comprobar la baraja'))))));
+}
+
+async function pantallaRegistro(noche, cuando) {
+  const registro = await intentar(() => pedir(`/api/noche/${noche.mesa}`));
+  if (!registro) return;
+  pantalla.replaceChildren(el('div', { class: 'hoja' }, el('h1', {}, `Baraja del ${cuando}`), ...contenidoRegistro(registro).flat(),
+    el('button', { type: 'button', onclick: iniciar }, 'Volver')));
+  scrollTo(0, 0);
 }
 
 /** Solo para el dueño: quién puede armar mesas. No muestra ni abre las mesas ajenas. */
@@ -198,6 +163,25 @@ const memoriaVoz = {
   guardar(silencio) { try { localStorage.setItem('silencio', silencio ? mesaId() : ''); } catch { /* modo privado */ } },
 };
 const voz = crearVozCliente({ pedirPase: () => orden('voz'), alCambiar: () => dibujarVoz(), memoria: memoriaVoz });
+let verificador = null; // uno por mesa abierta
+function nuevoVerificador() {
+  const mesa = mesaId();
+  return crearVerificador({
+    ordenar: (nombre, cuerpo) => orden(nombre, cuerpo), pedirSello: () => pedir(`/api/mesa/${mesa}/sello`),
+    guardar: (mano, codigo) => guardarCodigo(mesa, mano, codigo), alCambiar: dibujarSello,
+  });
+}
+function dibujarSello() {
+  if (!nodos || !verificador) return;
+  nodos.codigo.textContent = resumenSello(verificador);
+  nodos.sello.classList.toggle('alerta', verificador.estado === 'alerta');
+  if (verificador.estado === 'alerta' && verificador.avisada !== verificador.mano) {
+    verificador.avisada = verificador.mano;
+    avisar('⚠️ La baraja de esta mano no cuadra. Toca el código para ver por qué');
+  }
+  if (nodos.dialogo.open && nodos.dialogo.dataset.tipo === 'sello') abrirDialogo('sello');
+}
+const pedirRevision = async mano => { if (await mandar('pedirRevision', { mano })) avisar(`Se revisará la mano ${mano} al terminar la noche`); };
 const BOTON_VOZ = {
   conectando: ['🎙️ …', 'Conectando la voz'], abierta: ['🎙️', 'Silenciar mi micrófono'], silenciada: ['🔇', 'Activar mi micrófono'],
   'solo-escucha': ['🔇', 'Usar mi micrófono'], 'sin-sonido': ['Tocar para oír', 'Tocar para oír'],
@@ -209,10 +193,6 @@ const orden = (nombre, cuerpo = {}) => pedir(`/api/mesa/${mesaId()}/${nombre}`, 
 const mandar = (nombre, cuerpo) => intentar(() => orden(nombre, cuerpo));
 const apodo = id => vista.jugadores.find(j => j.id === id)?.nombre ?? 'Alguien que se fue';
 
-function carta(c) {
-  const rango = c[0] === 'T' ? '10' : c[0];
-  return el('span', { class: `carta ${c[1]}${c[0] === 'T' ? ' diez' : ''}`, 'data-carta': c }, rango + PALOS[c[1]]);
-}
 const cartaTapada = () => el('span', { class: 'carta tapada', 'aria-label': 'Carta tapada' });
 const burbuja = id => vista.reacciones.filter(r => r.id === id).map(r => el('span', { class: 'reaccion', 'data-vence': performance.now() + 4000 }, r.emoji));
 const fichaBoton = j => j.esBoton && vista.iniciada && el('span', { class: 'boton', title: 'Botón' }, 'D');
@@ -594,6 +574,7 @@ const cabeza = texto => el('div', { class: 'titulo' }, el('h2', {}, texto),
 function abrirDialogo(tipo) {
   nodos.dialogo.dataset.tipo = tipo;
   if (tipo === 'menu') { nodos.dialogo.dataset.clave = ''; dibujarMenu(); }
+  else if (tipo === 'sello') nodos.dialogo.replaceChildren(el('div', {}, cabeza('Baraja verificable'), ...panelSello(verificador, vista.revisiones, pedirRevision)));
   else if (tipo === 'avatar') {
     const mio = avatarDe(vista.jugadores.find(j => j.id === vista.miId));
     nodos.dialogo.replaceChildren(el('div', {}, cabeza('Elige tu avatar'), el('div', { class: 'avatares' },
@@ -671,13 +652,14 @@ const filasSolicitudes = () => vista.solicitudes.map(s => el('div', { class: 'so
 function armarMesa() {
   const cuenta = el('span', { class: 'cuenta', hidden: true });
   nodos = {
-    ciegas: el('span'), cuenta, dealer: dibujarDealer(), cuentaAtras: el('span', { id: 'cuenta-atras' }), voz: el('button', { type: 'button', id: 'voz', hidden: true, onclick: tocarVoz }), pano: el('div', { class: 'pano' }), mensaje: el('div', { id: 'mensaje', 'aria-live': 'polite' }),
+    ciegas: el('span'), codigo: el('small'), cuenta, dealer: dibujarDealer(), cuentaAtras: el('span', { id: 'cuenta-atras' }), voz: el('button', { type: 'button', id: 'voz', hidden: true, onclick: tocarVoz }), pano: el('div', { class: 'pano' }), mensaje: el('div', { id: 'mensaje', 'aria-live': 'polite' }),
     yo: el('div', { class: 'yo' }), reloj: el('div', { id: 'reloj', 'aria-label': 'Segundos restantes' }),
     acciones: el('div', { id: 'acciones' }), bandeja: el('div', { id: 'bandeja' }), dialogo: el('dialog', { onclick: e => { if (e.target === nodos.dialogo) nodos.dialogo.close(); } }),
   };
+  nodos.sello = el('button', { type: 'button', id: 'sello', 'aria-label': 'Baraja verificable', onclick: () => abrirDialogo('sello') }, nodos.ciegas, nodos.codigo);
   claveAcciones = '';
   pantalla.replaceChildren(el('div', { class: 'partida' },
-    el('div', { class: 'barra' }, nodos.ciegas, nodos.voz,
+    el('div', { class: 'barra' }, nodos.sello, nodos.voz,
       el('button', { type: 'button', 'aria-label': 'Reacciones', onclick: () => abrirDialogo('reacciones') }, '🙂'),
       el('button', { type: 'button', 'aria-label': 'Menú', onclick: () => abrirDialogo('menu') }, '☰', cuenta)),
     nodos.pano, nodos.mensaje, nodos.yo, nodos.bandeja, nodos.acciones, nodos.dialogo));
@@ -711,6 +693,7 @@ function dibujar() {
   const yo = dibujarPano();
   dibujarYo(yo);
   dibujarVoz();
+  dibujarSello();
   dibujarMensaje();
   dibujarAcciones(yo);
   if (nodos.dialogo.open && nodos.dialogo.dataset.tipo === 'menu') dibujarMenu();
@@ -750,7 +733,7 @@ function conectar() {
   });
   fuente.onmessage = e => {
     ultimoDato = performance.now();
-    if (aviso.textContent === 'Reconectando…') aviso.hidden = true;
+    quitarAviso(RECONECTANDO);
     const nueva = JSON.parse(e.data);
     const antes = vista;
     const debeDecidir = nueva.soyAnfitrion && nueva.esperandoRecompra?.length > (antes?.esperandoRecompra?.length ?? 0);
@@ -765,26 +748,25 @@ function conectar() {
     }
     plan = sinMovimiento.matches ? { llegadas: new Map(), resultado: 0 } : planear(antes, vista, plan, performance.now());
     dibujar();
+    verificador.recibir(vista);
     mover(antes);
   };
   fuente.onerror = async () => {
     if (fuente !== eventos) return;
-    clearTimeout(relojAviso);
-    aviso.textContent = 'Reconectando…';
-    aviso.hidden = false;
+    avisoFijo(RECONECTANDO);
     if (fuente.readyState !== EventSource.CLOSED) return; // el navegador reintenta solo
     try {
       const yo = await pedir('/api/yo');
       if (fuente !== eventos) return;
       if (yo.mesas.some(m => m.id === mesaId())) { setTimeout(() => { if (fuente === eventos) conectar(); }, 2000); return; }
-      aviso.hidden = true;
+      quitarAviso();
       nodos = null;
       voz.actualizar(false);
       pantallaAviso('Esta mesa no existe o ya terminó', null, el('button', { onclick: () => ir('/') }, 'Ir al inicio'));
     } catch (error) {
       if (fuente !== eventos) return;
       if (error.estado === 401) {
-        aviso.hidden = true;
+        quitarAviso();
         nodos = null;
         voz.actualizar(false);
         pantallaEntrar();
@@ -824,7 +806,10 @@ async function iniciar() {
   plan = { llegadas: new Map(), resultado: 0 };
   try {
     const yo = await pedir('/api/yo');
-    if (mesaId()) conectar();
+    if (mesaId()) {
+      verificador = nuevoVerificador();
+      conectar();
+    }
     else if (invitacion()) await usarInvitacion();
     else await pantallaInicio(yo);
   } catch (error) {

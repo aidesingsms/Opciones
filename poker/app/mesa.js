@@ -1,11 +1,13 @@
 // La mesa: asientos, botón, reloj, pausa, recompras y lo que puede ver cada quien.
 import { randomUUID } from 'node:crypto';
-import { crearMazo, barajar } from './cartas.js';
 import { evaluar } from './evaluador.js';
 import { iniciarMano, actuar, accionesLegales, abandonar, desdeIzquierda } from './mano.js';
 import { ErrorJuego } from './errores.js';
+import { posicionComun, posicionPropia, salDe } from './publico/sello.js';
+import { Sorteo } from './sorteo.js';
 
 const TURNO_MS = 30_000;
+const REVELAR_MS = 2_000;        // lo que se espera a los teléfonos que sellaron su azar
 const REANUDAR_MS = 5_000;       // al volver de una pausa o de una espera
 const PAUSA_SEGUNDOS = 10;       // para ver quién ganó, si la mesa no dice otra cosa
 const PAUSA_MIN = 3, PAUSA_MAX = 60;
@@ -34,9 +36,12 @@ export class Mesa {
   #restante = 0;      // milisegundos que quedaban al pausar
   #esperandoMano = false;
   #reacciones = [];
+  #sorteo = null;     // el de la próxima mano
+  #registro = null;   // la baraja sellada de la mano en curso; incluye el secreto
 
-  constructor({ id, anfitrion, config, alCambiar = () => {}, alGuardar = () => {}, mazoNuevo = () => barajar(crearMazo()) }) {
-    Object.assign(this, { id, anfitrion, alCambiar, alGuardar, mazoNuevo });
+  constructor({ id, anfitrion, config, alCambiar = () => {}, alGuardar = () => {}, alRegistrar = () => {}, mazoNuevo = null }) {
+    // mazoNuevo: baraja fija para pruebas; sin ella, cada mano sale de un sorteo verificable.
+    Object.assign(this, { id, anfitrion, alCambiar, alGuardar, alRegistrar, mazoNuevo });
     this.config = validarConfig(config);
     this.jugadores = new Map();
     this.solicitudes = new Map();
@@ -46,6 +51,8 @@ export class Mesa {
     this.numero = 0;
     this.iniciada = this.pausada = this.cerrada = false;
     this.tabla = null;
+    this.revisiones = [];
+    this.#abrirSorteo();
     this.#sentar(anfitrion.id, anfitrion.nombre, anfitrion.avatar);
   }
 
@@ -55,6 +62,8 @@ export class Mesa {
     mesa.solicitudes = new Map(datos.solicitudes);
     mesa.boton = datos.boton;
     mesa.numero = datos.numero;
+    mesa.revisiones = datos.revisiones ?? [];
+    mesa.#abrirSorteo();
     mesa.iniciada = datos.iniciada;
     mesa.pausada = datos.iniciada; // el anfitrión reanuda cuando todos estén de vuelta
     return mesa;
@@ -63,7 +72,7 @@ export class Mesa {
   datos() {
     return {
       id: this.id, anfitrion: this.anfitrion, config: this.config, boton: this.boton,
-      numero: this.numero, iniciada: this.iniciada, solicitudes: [...this.solicitudes],
+      numero: this.numero, iniciada: this.iniciada, solicitudes: [...this.solicitudes], revisiones: this.revisiones,
       // j.fichas solo cambia al terminar la mano: durante ella son las del inicio.
       jugadores: [...this.jugadores.values()].map(({ fallos, ...j }) =>
         (j.estado === 'fuera' ? { ...j, asiento: null } : j)),
@@ -289,12 +298,78 @@ export class Mesa {
     const jugadores = this.#disponibles();
     this.#esperandoMano = false;
     if (jugadores.length < 2) return;
+    if (this.#sorteo) {
+      this.#sorteo.cerrarLista();
+      if (this.#sorteo.faltan() > 0) {
+        this.#esperandoMano = true;
+        this.#ponerReloj(REVELAR_MS, () => { this.#repartir(); this.#cambio(); });
+        return;
+      }
+    }
+    this.#repartir();
+  }
+
+  #repartir() {
+    const jugadores = this.#disponibles();
+    this.#esperandoMano = false;
+    if (jugadores.length < 2) return;
+    this.#pararReloj();
     this.#liberarAsientos();
     this.boton = desdeIzquierda(jugadores, this.boton)[0].asiento;
     this.numero += 1;
     const { chica, grande, ante } = this.config;
-    this.mano = iniciarMano({ jugadores, boton: this.boton, ciegas: { chica, grande }, ante, mazo: this.mazoNuevo() });
+    this.mano = iniciarMano({ jugadores, boton: this.boton, ciegas: { chica, grande }, ante, mazo: this.#barajaNueva(jugadores) });
     this.#abrirTurno();
+  }
+
+  #abrirSorteo() { this.#sorteo = this.mazoNuevo ? null : new Sorteo(this.id, this.numero + 1); }
+
+  #barajaNueva(jugadores) {
+    if (!this.#sorteo) return this.mazoNuevo();
+    const orden = desdeIzquierda(jugadores, this.boton).map(({ id, nombre }) => ({ id, nombre }));
+    const { mazo, ...registro } = this.#sorteo.barajar(orden);
+    this.#sorteo = null;
+    this.#registro = registro;
+    const { cartas, ...guardar } = this.#registro; // los sellos de las cartas se rehacen con el secreto
+    this.alRegistrar(guardar);
+    return mazo;
+  }
+
+  sellar(id, mano, sello) {
+    this.#sentado(id);
+    this.#exigirSorteo().sellar(id, mano, sello);
+  }
+  aportar(id, mano, aporte) {
+    this.#sentado(id);
+    this.#exigirSorteo().aportar(id, mano, aporte);
+    if (this.#sorteo.faltan() > 0 || this.pausada) return;
+    this.#repartir();
+    this.#cambio();
+  }
+  #exigirSorteo() {
+    if (!this.#sorteo) throw new ErrorJuego('Ese sorteo ya terminó', 409);
+    return this.#sorteo;
+  }
+
+  /** Lo público de la baraja en juego, para que cada teléfono compruebe sus cartas. */
+  sello(id) {
+    if (!this.#registro || !this.vista(id).mano) throw new ErrorJuego('No hay una mano que comprobar', 404);
+    const { secreto, ...publico } = this.#registro;
+    return publico;
+  }
+  /** La sal de cada carta que esta persona ya puede ver, por su posición en la baraja. */
+  #pruebas(id) {
+    if (!this.#registro) return {};
+    const { orden, secreto } = this.#registro;
+    const n = orden.length;
+    const visibles = orden.flatMap((o, puesto) => (o.id === id || this.mano.resultado?.mostradas.includes(o.id)
+      ? [0, 1].map(v => posicionPropia(puesto, v, n)) : []));
+    const comunes = this.mano.comunes.map((_, i) => posicionComun(i, n));
+    return Object.fromEntries([...visibles, ...comunes].map(p => [p, salDe(secreto, p)]));
+  }
+  anotarRevision(id, mano) {
+    if (!this.revisiones.some(r => r.mano === mano)) this.revisiones = [...this.revisiones, { mano, pidio: this.#sentado(id).nombre }];
+    this.#cambio();
   }
 
   /** Abre el turno de quien toca; los ausentes actúan solos y sin esperar. */
@@ -330,6 +405,7 @@ export class Mesa {
 
   #terminarMano() {
     this.turnoId = null;
+    this.#abrirSorteo();
     for (const { id, fichas } of this.mano.jugadores) this.jugadores.get(id).fichas = fichas;
     for (const j of this.jugadores.values()) {
       if (j.recompra === 'aprobada') this.#aplicarRecompra(j);
@@ -370,7 +446,10 @@ export class Mesa {
       mano: this.mano && {
         numero: this.numero, fase: this.mano.fase, comunes: this.mano.comunes, turno: this.mano.turno,
         bote: this.mano.resultado ? this.mano.resultado.botes.reduce((s, b) => s + b.monto, 0) : this.mano.jugadores.reduce((s, x) => s + x.total, 0), resultado: this.mano.resultado,
+        codigo: this.#registro?.codigo ?? null, pruebas: this.#pruebas(id),
       },
+      sorteo: dentro && !activa ? this.#sorteo?.vista() ?? null : null,
+      revisiones: this.revisiones,
       turnoId: activa ? this.turnoId : null,
       segundosRestantes: activa ? Math.ceil((this.pausada ? this.#restante : Math.max(0, this.#limite - Date.now())) / 1000) : null,
       legales: activa && !this.pausada ? accionesLegales(this.mano, id) : null,

@@ -77,7 +77,7 @@ test('solo veo las noches en que jugué, la más reciente primero', () => {
   a.cerrarNoche('m1', [f('x', 5), f('y', -5)], 1000);
   a.cerrarNoche('m2', [f('y', 1), f('z', -1)], 2000);
   assert.deepEqual(a.noches('y').map(n => n.fecha), [2000, 1000]);
-  assert.deepEqual(a.noches('x'), [{ fecha: 1000, tabla: [f('x', 5), f('y', -5)] }]);
+  assert.deepEqual(a.noches('x'), [{ mesa: 'm1', fecha: 1000, tabla: [f('x', 5), f('y', -5)], manos: 0, revisadas: 0 }]);
 });
 test('el avatar se guarda en la cuenta', () => {
   const a = nuevo();
@@ -141,4 +141,20 @@ test('dar y quitar el permiso; el dueño no se lo puede quitar', () => {
   a.permitirAnfitrion(beto.id, false); assert.equal(a.sesion(beto.token).esAnfitrion, false);
   assert.throws(() => a.permitirAnfitrion(ana.id, false), /dueño/);
   assert.throws(() => a.permitirAnfitrion('nadie', true), /no existe/);
+});
+test('revisión: solo se guarda el secreto de las manos pedidas por quien las jugó', () => {
+  const a = nuevo();
+  const orden = ['x', 'y'].map(id => ({ id, nombre: id }));
+  for (const mano of [1, 2]) a.registrarMano('m1', { mano, secreto: `s${mano}`, codigo: `c${mano}`, orden });
+  a.registrarMano('m1', { mano: 3, secreto: 's3', codigo: 'c3', orden: [orden[1]] });
+  for (const malo of [9, '1', null, 1.5]) assert.throws(() => a.pedirRevision('m1', malo, 'x'), /no existe/);
+  assert.throws(() => a.pedirRevision('m1', 3, 'x'), /quien jugó/);
+  a.pedirRevision('m1', 2, 'x');
+  assert.throws(() => a.registro('m1', 'x'), /no existe/); // con la noche abierta no se revela nada
+  const fila = id => ({ id, nombre: id, comprado: 1, final: 1, neto: 0 });
+  a.cerrarNoche('m1', [fila('x'), fila('y')], 5);
+  const r = a.registro('m1', 'x');
+  assert.deepEqual(r.manos.map(m => [m.mano, m.secreto, m.codigo]), [[1, undefined, 'c1'], [2, 's2', 'c2'], [3, undefined, 'c3']]);
+  assert.throws(() => a.registro('m1', 'z'), /no existe/);
+  assert.deepEqual([a.noches('x')[0].manos, a.noches('x')[0].revisadas], [3, 1]);
 });
