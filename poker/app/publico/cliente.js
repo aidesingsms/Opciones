@@ -4,6 +4,7 @@ import { FICHAS, agregar, apuestaDelBote, aDolares, aUnidades, ajustar, darCambi
 import { carta, el } from './dom.js';
 import { avisar, avisoFijo, intentar, pedir, quitarAviso } from './red.js';
 import './toque.js';
+import { contenidoInstalar, yaInstalada } from './instalar.js';
 import { contenidoRegistro, guardarCodigo, panelSello, resumenSello } from './registro.js';
 import { planear } from './reparto.js';
 import { crearVerificador } from './verificador.js';
@@ -94,12 +95,26 @@ async function pantallaInicio(yo) {
     if (mesa) ir(`/m/${mesa.id}`);
   }));
   pantalla.replaceChildren(el('div', { class: 'hoja' }, el('h1', {}, `Hola, ${yo.nombre}`), ...volver, crear,
-    !volver.length && !crear && el('p', {}, 'Para jugar, abre el enlace que te mande el anfitrión.'),
+    !volver.length && formularioEnlace(),
+    !yaInstalada() && el('button', { type: 'button', onclick: () => ir('/instalar') }, 'Instalar la app en este teléfono'),
     yo.esDueno && seccionAnfitriones(),
     noches.length > 0 && el('div', { class: 'grupo' }, el('h2', {}, 'Noches anteriores'),
       noches.map(n => el('div', { class: 'noche' }, el('p', {}, fecha(n.fecha)), tablaResultado(n.tabla),
         n.manos > 0 && el('button', { type: 'button', class: 'comprobar', onclick: () => pantallaRegistro(n, fecha(n.fecha)) },
           n.revisadas ? `Ver ${n.revisadas === 1 ? 'la mano revisada' : `las ${n.revisadas} manos revisadas`}` : 'Comprobar la baraja'))))));
+}
+
+/** En la app instalada los enlaces de WhatsApp pueden abrirse en el navegador: aquí se pegan. */
+function formularioEnlace() {
+  const formulario = el('form', { onsubmit: e => {
+    e.preventDefault();
+    const ruta = /\/([mi])\/([\w-]{12,})/.exec(new FormData(formulario).get('enlace'));
+    if (ruta) ir(`/${ruta[1]}/${ruta[2]}`); else avisar('Ese enlace no es de una mesa');
+  } },
+  el('h2', {}, 'Entrar a una mesa'), el('p', {}, 'Abre el enlace que te mande el anfitrión, o pégalo aquí.'),
+  el('input', { name: 'enlace', required: true, autocomplete: 'off', placeholder: 'https://…', 'aria-label': 'Enlace de la mesa' }),
+  el('button', {}, 'Entrar a la mesa'));
+  return formulario;
 }
 
 async function pantallaRegistro(noche, cuando) {
@@ -804,6 +819,11 @@ async function iniciar() {
   monton = null;
   jugada = null;
   plan = { llegadas: new Map(), resultado: 0 };
+  if (location.pathname === '/instalar') {
+    pantalla.replaceChildren(el('div', { class: 'hoja' }, contenidoInstalar({ alAbrir: () => ir('/'),
+      alCompartir: () => compartir('Instala nuestra app de poker:', `${location.origin}/instalar`) })));
+    return;
+  }
   try {
     const yo = await pedir('/api/yo');
     if (mesaId()) {

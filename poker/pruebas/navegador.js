@@ -18,6 +18,13 @@ export async function preparar({ puerto, voz = null, args = [] }) {
   const navegador = await chromium.launch({ args });
   const errores = [];
 
+  async function abrir(url, { userAgent, antes, viewport = { width: 390, height: 844 } } = {}) {
+    const p = await (await navegador.newContext({ viewport, userAgent, deviceScaleFactor: process.argv[2] ? 2 : 1 })).newPage();
+    if (antes) await p.addInitScript(antes);
+    p.on('pageerror', e => errores.push(e.message));
+    await p.goto(url);
+    return p;
+  }
   async function entrar(nombre, { url = base, antes, viewport = { width: 390, height: 844 } } = {}) {
     const p = await (await navegador.newContext({ viewport, deviceScaleFactor: process.argv[2] ? 2 : 1 })).newPage();
     if (antes) await p.addInitScript(antes);
@@ -35,5 +42,5 @@ export async function preparar({ puerto, voz = null, args = [] }) {
     await servidor.apagar();
     almacen.cerrar();
   }
-  return { entrar, cerrar, errores };
+  return { abrir, entrar, cerrar, errores, base };
 }

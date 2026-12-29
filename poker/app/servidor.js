@@ -22,6 +22,9 @@ const ARCHIVOS = new Map([
   ['/cliente.js', ['cliente.js', 'text/javascript']], ['/voz.js', ['voz.js', 'text/javascript']], ['/fichas.js', ['fichas.js', 'text/javascript']],
   ['/sello.js', ['sello.js', 'text/javascript']], ['/verificador.js', ['verificador.js', 'text/javascript']],
   ['/dom.js', ['dom.js', 'text/javascript']], ['/red.js', ['red.js', 'text/javascript']], ['/toque.js', ['toque.js', 'text/javascript']], ['/registro.js', ['registro.js', 'text/javascript']],
+  ['/instalar', ['index.html', 'text/html']], ['/instalar.js', ['instalar.js', 'text/javascript']],
+  ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
+  ...['icono-180', 'icono-192', 'icono-512', 'icono-mascara-512'].map(n => [`/${n}.png`, [`${n}.png`, 'image/png']]),
   ['/formula.txt', ['formula.txt', 'text/plain']], ['/verificar.py', ['verificar.py', 'text/plain']],
   ['/dibujos.js', ['dibujos.js', 'text/javascript']], ['/reparto.js', ['reparto.js', 'text/javascript']], ['/icono.svg', ['icono.svg', 'image/svg+xml']],
 ]);

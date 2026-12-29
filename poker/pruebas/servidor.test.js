@@ -388,3 +388,18 @@ test('sorteo, revisión y registro de la noche, de punta a punta', async () => {
   assert.equal((await fetch(`${base}/api/noche/${id}`, { headers: { cookie: caro } })).status, 404);
   ea.cerrar();
 });
+test('la app se puede instalar: enlace, manifiesto e íconos del tamaño que dicen', async () => {
+  const pagina = await fetch(`${base}/instalar`);
+  assert.equal(pagina.status, 200);
+  assert.match(await pagina.text(), /rel="manifest"/);
+  const r = await fetch(`${base}/manifest.webmanifest`);
+  assert.match(r.headers.get('content-type'), /application\/manifest\+json/);
+  const m = await r.json();
+  assert.deepEqual([m.start_url, m.scope, m.display], ['/', '/', 'standalone']);
+  assert.ok(m.icons.some(i => i.purpose === 'maskable'));
+  for (const { src, sizes } of [...m.icons, { src: '/icono-180.png', sizes: '180x180' }]) {
+    const png = Buffer.from(await (await fetch(base + src)).arrayBuffer());
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, sizes);
+  }
+});
