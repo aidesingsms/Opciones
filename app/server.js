@@ -2,7 +2,7 @@
 // Next phases add the market-data adapters (Webull, IBKR), the 24/7 trigger engine and the Claude review endpoint.
 import express from 'express';
 import session from 'express-session';
-import createMemoryStore from 'memorystore';
+import createFileStore from 'session-file-store'; // sesiones-disco v1
 import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -31,11 +31,12 @@ app.disable('x-powered-by');
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use(express.json({ limit: '2mb' })); // journal footprint docs and review prompts can be large
 
-const MemoryStore = createMemoryStore(session);
+const FileStore = createFileStore(session); // sesiones-disco v1: sobreviven a reinicios
+const SESSIONS_DIR = path.join(process.env.DATA_DIR || './data', 'sessions');
 app.use(session({
   name: 'opc.sid',
   secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
-  store: new MemoryStore({ checkPeriod: 3600e3 }),
+  store: new FileStore({ path: SESSIONS_DIR, ttl: 3 * 24 * 3600, retries: 1, reapInterval: 3600, logFn: () => {} }),
   resave: false,
   saveUninitialized: false,
   rolling: true, // idle timeout: renewed on each request
@@ -186,4 +187,7 @@ app.get(/^\/api\/cadena\//, needLogin, proxyGet(process.env.CADENA_URL || 'http:
 app.get(/^\/api\/contexto\//, needLogin, proxyGet(process.env.CONTEXTO_URL || 'http://contexto:8300/api'));
 app.use(needLogin, express.static(path.join(__dirname, 'private'), { index: 'index.html' }));
 
-app.listen(PORT, () => console.log(`Panel escuchando en :${PORT} (${PROD ? 'producción' : 'desarrollo'})`));
+const server = app.listen(PORT, () => console.log(`Panel escuchando en :${PORT} (${PROD ? 'producción' : 'desarrollo'})`));
+// keepalive-caddy v1: Node cierra conexiones inactivas a los 5 s y Caddy las reutiliza (502 'connection reset')
+server.keepAliveTimeout = 125e3;
+server.headersTimeout = 126e3;
