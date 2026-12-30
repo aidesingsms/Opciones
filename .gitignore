@@ -32,3 +32,6 @@ oficina/porque/index.html
 
 # rueda v1: página generada por el servicio rueda
 oficina/rueda/
+
+# sesiones del panel (contienen ids de sesion activos)
+data/sessions/
