@@ -26,3 +26,9 @@ oficina/tarjeta/index.html
 
 # porque v1: página generada por ops/porque/generar.py
 oficina/porque/index.html
+
+# respaldo v1: copias cifradas para el PC
+/respaldos/
+
+# rueda v1: página generada por el servicio rueda
+oficina/rueda/

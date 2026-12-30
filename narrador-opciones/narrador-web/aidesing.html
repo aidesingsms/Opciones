@@ -561,7 +561,7 @@ function draw() {
   const vac = Math.max(0, -V.off), fin = all.length - Math.max(0, V.off), bars = all.slice(Math.max(0, fin - (n - vac)), fin), lb = bars[bars.length - 1], la = all[all.length - 1]; V.len = all.length; V.vis = bars.length;
   const BB = bollinger(all);
   const B1 = closedBars(), pv = pivots(B1), C5 = S.cur[5], C15 = S.cur[15];
-  const axW = narrow ? 92 : 112, m = { t: 10, b: 22, l: 4 }, pr = W - axW - 2, xa = pr, lane = Math.max(narrow ? 92 : 140, Math.min(big ? 230 : 1e9, (pr - m.l) * 0.27)), xr = pr - 10, xl = pr - lane; // btc-ancho v1: velas hasta la escala; avisos encima a la derecha
+  const axW = narrow ? 92 : 112, tagW = narrow ? 0 : 62, m = { t: 10, b: 22, l: tagW + 4 }, pr = W - axW - 2, xa = pr, lane = Math.max(narrow ? 92 : 140, Math.min(big ? 230 : 1e9, (pr - m.l) * 0.27)), xr = pr - 10, xl = pr - lane; // btc-ancho v1: velas hasta la escala; avisos encima a la derecha
   const LV = [['r', 'R', pv.r, '#c98ba0', '4 4'], ['t5', '5m', C5 && C5.target, 'var(--gold)', null], ['vwap', 'VWAP', la.vwap, 'var(--accent)', '2 3'],
     ['t15', '15m', C15 && C15.target, 'var(--blue)', '9 4'], ['s', 'S', pv.s, '#8fbfa7', '4 4']].filter((l) => l[2] != null && isFinite(l[2]));
   const NH = []; if (S.tf <= 15) {   // extras v1: soportes y resistencias de 15 min y 1 h
@@ -603,8 +603,6 @@ function draw() {
       sv(svg, 'path', { d: 'M' + up.join(' L') + ' L' + dn.join(' L') + ' Z', fill: '#7fa8ff', 'fill-opacity': 0.07, stroke: 'none' });
       for (const [k, c, dash] of [[1, '#7fa8ff', null], [2, '#7fa8ff', null], [0, '#f2c14e', '4 3']])
         sv(svg, 'path', { d: 'M' + P.map(([i, e]) => `${cx(i)},${y(cl(e[k]))}`).join(' L'), fill: 'none', stroke: c, 'stroke-width': 1.3, 'stroke-dasharray': dash, 'stroke-opacity': 0.85 });
-      const u = P[P.length - 1][1];
-      sv(svg, 'text', { x: m.l + 3, y: m.t + 10, 'font-size': 10.5, 'font-family': 'var(--display)', fill: '#7fa8ff', stroke: '#061210', 'stroke-width': 3, 'paint-order': 'stroke' }, 'BB 15, 2 · ' + f2(u[1]) + ' / ' + f2(u[0]) + ' / ' + f2(u[2]));
     }
   }
   if (V.n || V.off || V.yd) sv(svg, 'text', { x: xr - 4, y: m.t + 24, 'text-anchor': 'end', 'font-size': 10, 'font-family': 'var(--display)', fill: 'var(--muted)', stroke: '#061210', 'stroke-width': 3, 'paint-order': 'stroke' },
@@ -665,16 +663,27 @@ function draw() {
     const yp = y(Math.max(Y0, Math.min(Y1, pa)));
     sv(svg, 'line', { x1: m.l, x2: xa, y1: yp, y2: yp, stroke: cp, 'stroke-dasharray': '2 3', 'stroke-opacity': 0.9 });
     const tags = LV.filter((t) => inY(t[2])).map((t) => ({ k: t[0], n: t[1], v: t[2], c: t[3], y: y(t[2]) }));
+    const eBB = BB.get(la.t); if (eBB) for (const [n, v, c] of [['BB ▲', eBB[1], '#7fa8ff'], ['BB', eBB[0], '#f2c14e'], ['BB ▼', eBB[2], '#7fa8ff']]) if (inY(v)) tags.push({ k: 'bb', n, v, c, y: y(v) });   // etiquetas v2: Bollinger en la escala
+    const rest = la.t + ms - now, cdh = hh - 3;   // contador de la vela bajo el precio
     tags.push({ k: 'px', n: '', v: pa, c: cp, y: yp });
     tags.sort((a, b) => a.y - b.y);
-    for (let i = 1; i < tags.length; i++) if (tags[i].y < tags[i - 1].y + hh + 1) tags[i].y = tags[i - 1].y + hh + 1;
-    { const last = tags[tags.length - 1], ov = last ? last.y + hh / 2 - (H - m.b) : 0; if (ov > 0) tags.forEach((t) => (t.y -= ov)); }
+    const gap = (t) => hh + 1 + (t.k === 'px' && rest > 0 ? cdh : 0);
+    for (let i = 1; i < tags.length; i++) if (tags[i].y < tags[i - 1].y + gap(tags[i - 1])) tags[i].y = tags[i - 1].y + gap(tags[i - 1]);
+    { const last = tags[tags.length - 1], ov = last ? last.y + hh / 2 + (last.k === 'px' && rest > 0 ? cdh : 0) - (H - m.b) : 0; if (ov > 0) tags.forEach((t) => (t.y -= ov)); }
     { const first = tags[0], un = first ? m.t + hh / 2 - first.y : 0; if (un > 0) tags.forEach((t) => (t.y += un)); }
     for (const t of tags) {
       const px = t.k === 'px';
       if (Math.abs(t.y - y(t.v)) > 1) sv(svg, 'path', { d: `M${xa},${y(t.v)} L${xa + 4},${t.y}`, stroke: t.c, fill: 'none', 'stroke-opacity': 0.8 });
       sv(svg, 'rect', { x: xa + 4, y: t.y - hh / 2, width: axW - 6, height: hh, rx: 3, fill: px ? t.c : 'rgb(6 18 16 / .95)', stroke: t.c, 'stroke-width': isT(t.k) ? 1.6 : 1 });
-      if (px) sv(svg, 'text', { x: xa + 4 + (axW - 6) / 2, y: t.y, dy: '0.35em', 'text-anchor': 'middle', 'font-size': fs + 1, 'font-weight': 800, 'font-family': 'var(--display)', fill: '#04110c' }, fmtE(t.v));
+      if (px) { sv(svg, 'text', { x: xa + 4 + (axW - 6) / 2, y: t.y, dy: '0.35em', 'text-anchor': 'middle', 'font-size': fs + 1, 'font-weight': 800, 'font-family': 'var(--display)', fill: '#04110c' }, fmtE(t.v));
+        if (rest > 0) { const q = Math.ceil(rest / 1000), tt = q >= 3600 ? Math.floor(q / 3600) + ':' + String(Math.floor((q % 3600) / 60)).padStart(2, '0') + ':' + String(q % 60).padStart(2, '0') : mmss(rest);
+          sv(svg, 'rect', { x: xa + 4, y: t.y + hh / 2 - 1, width: axW - 6, height: cdh, rx: 3, fill: t.c, 'fill-opacity': 0.75 });
+          sv(svg, 'text', { x: xa + 4 + (axW - 6) / 2, y: t.y + hh / 2 - 1 + cdh / 2, dy: '0.35em', 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, 'font-family': 'var(--display)', fill: '#04110c' }, tt); } }
+      else if (!narrow) {   // etiquetas v2: nombre a la izquierda, precio a la derecha
+        if (Math.abs(t.y - y(t.v)) > 1) sv(svg, 'path', { d: `M${m.l},${y(t.v)} L${m.l - 4},${t.y}`, stroke: t.c, fill: 'none', 'stroke-opacity': 0.8 });
+        sv(svg, 'rect', { x: 2, y: t.y - hh / 2, width: tagW - 4, height: hh, rx: 3, fill: 'rgb(6 18 16 / .95)', stroke: t.c, 'stroke-width': isT(t.k) ? 1.6 : 1 });
+        sv(svg, 'text', { x: 2 + (tagW - 4) / 2, y: t.y, dy: '0.35em', 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, 'font-family': 'var(--display)', fill: t.c }, t.n);
+        sv(svg, 'text', { x: xa + 4 + (axW - 6) / 2, y: t.y, dy: '0.35em', 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, 'font-family': 'var(--display)', fill: 'var(--ink)' }, fmtE(t.v)); }
       else { sv(svg, 'text', { x: xa + 8, y: t.y, dy: '0.35em', 'font-size': fs, 'font-weight': 700, 'font-family': 'var(--display)', fill: t.c }, t.n);
         sv(svg, 'text', { x: xa + axW - 5, y: t.y, dy: '0.35em', 'text-anchor': 'end', 'font-size': fs, 'font-weight': 700, 'font-family': 'var(--display)', fill: 'var(--ink)' }, fmtE(t.v)); }
     }

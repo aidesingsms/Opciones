@@ -13,6 +13,7 @@ services:
     volumes:
       - ./datos/sync:/var/syncthing/config
       - ./datos/vault:/var/syncthing/vault
+      - ../respaldos/salida:/var/syncthing/respaldos   # respaldo v1: copias cifradas para el PC
     ports:
       - "127.0.0.1:8384:8384"   # interfaz web solo por túnel SSH
       - "22000:22000/tcp"        # conexión directa con el PC (si ufw lo permite; si no, usa relays)
