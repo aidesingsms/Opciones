@@ -7,6 +7,7 @@ max_por_trade = 200.0         # tu plan: pérdida máxima por trade (USD)
 max_diario = 450.0            # tu plan: pérdida máxima por día (USD)
 ventana_senal_min = 30        # un trade cuenta como "siguiendo señal" si entraste hasta X min después de la señal de Vigía
 enviar_telegram = true
+anual_hora = "16:30"          # hora ET (lun-vie) en que se actualiza el dashboard /reporte/
 
 # Cumplimiento v1 (23-dic-2026): horario de entrada (igual que ops/agenda/agenda.toml) y desde cuándo cuentan las 100 operaciones
 entrada_desde = "10:00"

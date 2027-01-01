@@ -39,7 +39,8 @@ def log(*a):
 def cfg():
     base = {"dia": 5, "hora": "16:30", "reintentar_hasta": "23:30", "max_por_trade": 200.0,
             "max_diario": 450.0, "ventana_senal_min": 30, "enviar_telegram": True,
-            "entrada_desde": "10:00", "entrada_hasta": "14:00", "cumplimiento_desde": "2026-12-23"}
+            "entrada_desde": "10:00", "entrada_hasta": "14:00", "cumplimiento_desde": "2026-12-23",
+            "anual_hora": "16:30"}
     try:
         with open(DIR_CFG, "rb") as f:
             base.update(tomllib.load(f).get("reporte", {}))
@@ -377,13 +378,30 @@ def correr(enviar=True, pasada=False):
     return texto
 
 
-def generar_anual():
-    """Dashboard anual (anual.py). Un fallo aquí no debe frenar el reporte semanal."""
+def ultimo_cierre(ahora, hora):
+    """Último día hábil (lun-vie) cuya hora de actualización ya pasó."""
+    d = ahora.date()
+    if ahora.strftime("%H:%M") < hora:
+        d -= dt.timedelta(days=1)
+    while d.isoweekday() > 5:
+        d -= dt.timedelta(days=1)
+    return d
+
+
+def anual_diario(e, ahora, c):
+    """diario v1 — Regenera el dashboard una vez por cierre. Si falla (p. ej. sin sesión de E*TRADE)
+    reintenta cada 30 min, también al día siguiente, hasta ponerse al día."""
+    cierre = ultimo_cierre(ahora, c["anual_hora"]).isoformat()
+    if e.get("anual_hecho") == cierre or ahora.timestamp() < e.get("anual_proximo", 0):
+        return
     try:
         import anual
         anual.generar()
+        e["anual_hecho"] = cierre
     except Exception as ex:  # noqa: BLE001
-        log("dashboard anual falló:", ex)
+        log("dashboard pendiente, reintento en 30 min:", ex)
+        e["anual_proximo"] = ahora.timestamp() + 1800
+    guardar_estado(e)
 
 
 PUERTO_WEB = int(os.environ.get("REPORTE_PUERTO", "8300"))
@@ -439,7 +457,6 @@ def servicio():
                 try:
                     correr()
                     e["enviado"] = clave
-                    generar_anual()
                 except SinSesion:
                     log("sin sesión de E*TRADE; reintento en 30 min")
                     if e.get("aviso") != clave:
@@ -451,6 +468,7 @@ def servicio():
                     log("error:", ex)
                     e["proximo"] = time.time() + 1800
                 guardar_estado(e)
+            anual_diario(e, ahora, c)
         except Exception as ex:  # noqa: BLE001
             log("error en el ciclo:", ex)
         time.sleep(60)

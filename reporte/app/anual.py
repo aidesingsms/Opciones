@@ -2,7 +2,7 @@
 """reporte v2 — Dashboard anual de trades reales de E*TRADE (solo lectura).
 
 - Baja las transacciones del año SEMANA POR SEMANA (la API corta las listas largas a ~500 filas)
-  y guarda en caché las semanas cerradas: cada viernes solo vuelve a pedir las 2 últimas.
+  y guarda en caché las semanas cerradas: cada día solo vuelve a pedir las 2 o 3 últimas.
 - Calcula P&L por posición (mismo criterio que el reporte semanal: contrato + día).
 - Escribe /datos/anual.json y /datos/anual.html (el servicio lo sirve en /reporte/).
 
@@ -210,9 +210,15 @@ def escribir(datos):
 
 def generar(anio=None):
     hoy = dt.datetime.now(r.ET).date()
-    anio = anio or hoy.year
+    pedido, anio = anio, anio or hoy.year
     txs, valor = descargar(anio, hoy)
     datos = analizar(txs, valor, anio, r.cfg())
+    if not pedido and not datos["total"]["n"]:
+        # En enero, hasta cerrar el primer trade, se sigue mostrando el año anterior
+        txs, valor = descargar(anio - 1, hoy)
+        previo = analizar(txs, valor, anio - 1, r.cfg())
+        if previo["total"]["n"]:
+            anio, datos = anio - 1, previo
     escribir(datos)
     r.log(f"dashboard anual {anio}: {datos['total']['n']} posiciones, neto {datos['total']['neto']}")
     return datos
